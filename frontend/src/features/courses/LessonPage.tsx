@@ -292,10 +292,10 @@ function LessonContent({
 
   return (
     <div className="student-surface-lesson min-h-[calc(100vh-4rem)]">
-      <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <Link
           to={`/courses/${courseId}`}
-          className="text-sm font-semibold text-brand-600 hover:underline"
+          className="inline-flex min-h-10 items-center text-sm font-semibold text-brand-600 hover:underline"
         >
           ← Back to course overview
         </Link>
@@ -330,17 +330,14 @@ function LessonContent({
           </section>
         ) : lesson && course ? (
           <>
-            <header className="mt-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
-                Lesson
-              </p>
-              <h1 className="mt-1.5 break-words text-2xl font-bold text-slate-900">
+            <header className="mt-3">
+              <h1 className="break-words text-2xl font-bold text-slate-900 sm:text-[28px]">
                 {lesson.learningItem.title}
               </h1>
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                {course.title} · By {course.creator.displayName}
-              </p>
-              <div className="mt-1">
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
+                <span>
+                  {course.title} · By {course.creator.displayName}
+                </span>
                 <ReportButton
                   targetType="LEARNING_ITEM"
                   targetId={lessonId}
@@ -352,25 +349,23 @@ function LessonContent({
             <div className="mt-4 flex flex-wrap gap-2 lg:hidden">
               <a
                 href="#course-lessons-sidebar"
-                className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800"
+                className="inline-flex min-h-10 items-center rounded-lg border border-brand-200 bg-brand-50 px-3.5 text-xs font-semibold text-brand-800"
               >
                 Course lessons ({lessons.length}) &darr;
               </a>
             </div>
 
             <div className="mt-4 grid items-start gap-6 lg:mt-6 lg:grid-cols-[2fr_1fr]">
-              <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+              <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-6 shadow-card sm:p-8">
                 {lesson.summary && (
-                  <div className="rounded-lg border border-brand-100 bg-brand-50/70 px-4 py-3 text-sm leading-6 text-slate-700">
+                  <p className="mb-6 border-b border-slate-100 pb-5 text-base leading-7 text-slate-600">
                     {lesson.summary}
-                  </div>
+                  </p>
                 )}
 
-                <div
-                  className={`${lesson.summary ? "mt-5" : ""} space-y-6 rounded-xl border border-slate-200/80 bg-slate-50 p-5 sm:p-6`}
-                >
+                <div className="max-w-[68ch] space-y-6">
                   {lesson.lessonMaterials.length === 0 ? (
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-slate-600">
                       No learning materials available yet.
                     </p>
                   ) : (
@@ -385,7 +380,7 @@ function LessonContent({
                   )}
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-6">
                   {completionSaved ? (
                     <CompletionBadge />
                   ) : (
@@ -393,7 +388,7 @@ function LessonContent({
                       type="button"
                       disabled={saving}
                       onClick={() => void handleComplete()}
-                      className="rounded-lg bg-brand-600 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="ui-btn-primary"
                     >
                       {saving ? "Saving..." : "Mark complete"}
                     </button>
@@ -424,7 +419,7 @@ function LessonContent({
                     {previousLesson && (
                       <Link
                         to={`/courses/${courseId}/lessons/${previousLesson.id}`}
-                        className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                        className="ui-btn-secondary"
                       >
                         ← Previous lesson
                       </Link>
@@ -433,7 +428,7 @@ function LessonContent({
                     {nextLesson && (
                       <Link
                         to={`/courses/${courseId}/lessons/${nextLesson.id}`}
-                        className="ml-auto rounded-lg border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100"
+                        className="ml-auto inline-flex min-h-10 items-center rounded-lg border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100"
                       >
                         Next lesson →
                       </Link>
@@ -444,38 +439,40 @@ function LessonContent({
 
               <aside
                 id="course-lessons-sidebar"
-                className="min-w-0 scroll-mt-20 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="min-w-0 scroll-mt-20 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card"
               >
-                <h2 className="text-lg font-semibold">Course lessons</h2>
+                <div className="border-b border-slate-100 px-5 py-4">
+                  <h2 className="text-base font-bold text-slate-900">
+                    Course lessons
+                  </h2>
+                  <p className="mt-0.5 text-xs tabular-nums text-slate-500">
+                    {lessons.length} published{" "}
+                    {lessons.length === 1 ? "lesson" : "lessons"}
+                  </p>
+                </div>
 
-                <p className="mt-2 text-sm text-slate-500">
-                  {lessons.length} published{" "}
-                  {lessons.length === 1 ? "lesson" : "lessons"}
-                </p>
-
-                <nav aria-label="Course lessons" className="mt-4 space-y-2">
+                <nav aria-label="Course lessons" className="divide-y divide-slate-100">
                   {lessons.map((item, index) => (
-                    <div key={item.id} className="space-y-2">
-                      <Link
-                        to={`/courses/${courseId}/lessons/${item.id}`}
-                        aria-current={item.id === lessonId ? "page" : undefined}
-                        className={
-                          "block break-words rounded-lg border p-3 text-sm leading-6 no-underline " +
-                          (item.id === lessonId
-                            ? "border-brand-200 bg-brand-50 font-semibold text-brand-700"
-                            : "border-slate-200 text-slate-600 hover:bg-slate-50")
-                        }
-                      >
-                        <span className="block">
-                          {index + 1}. {item.title}
+                    <Link
+                      key={item.id}
+                      to={`/courses/${courseId}/lessons/${item.id}`}
+                      aria-current={item.id === lessonId ? "page" : undefined}
+                      className={
+                        "flex min-h-11 flex-col justify-center break-words px-5 py-3 text-sm leading-6 no-underline transition-colors " +
+                        (item.id === lessonId
+                          ? "border-l-2 border-l-brand-600 bg-brand-50/70 font-semibold text-brand-900"
+                          : "text-slate-700 hover:bg-slate-50")
+                      }
+                    >
+                      <span className="block">
+                        {index + 1}. {item.title}
+                      </span>
+                      {item.progress?.status === "COMPLETED" && (
+                        <span className="mt-1.5 block">
+                          <CompletionBadge />
                         </span>
-                        {item.progress?.status === "COMPLETED" && (
-                          <span className="mt-2 block">
-                            <CompletionBadge />
-                          </span>
-                        )}
-                      </Link>
-                    </div>
+                      )}
+                    </Link>
                   ))}
                 </nav>
               </aside>
@@ -486,7 +483,7 @@ function LessonContent({
                 courseId={courseId}
                 contextItemId={lessonId}
                 heading="Questions about this lesson"
-                description="Ask your instructor or classmates about this lesson. All course threads are on the course page."
+                description="Lesson Q&A. Course-wide threads are on the course page."
               />
             </div>
           </>

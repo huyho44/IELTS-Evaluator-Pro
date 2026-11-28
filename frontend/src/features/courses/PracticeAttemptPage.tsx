@@ -148,14 +148,16 @@ function AnswerInput({
           );
         })}
 
-        <button
-          type="button"
-          disabled={disabled || answer.optionIds.length === 0}
-          onClick={() => onChange({ textAnswer: "", optionIds: [] })}
-          className="text-xs font-semibold text-brand-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Clear selection
-        </button>
+        {!disabled && (
+          <button
+            type="button"
+            disabled={answer.optionIds.length === 0}
+            onClick={() => onChange({ textAnswer: "", optionIds: [] })}
+            className="text-xs font-semibold text-brand-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Clear selection
+          </button>
+        )}
       </fieldset>
     );
   }
@@ -513,7 +515,7 @@ function AttemptContent({
     <div
       className={`${isSubmittedView ? "student-surface-attempt-review" : "student-surface-attempt-active"} min-h-[calc(100vh-4rem)]`}
     >
-    <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-8 sm:py-8">
+    <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <nav aria-label="Practice navigation">
         <Link
           onClick={protectNavigation}
@@ -522,7 +524,7 @@ function AttemptContent({
               ? `/courses/${encodeURIComponent(version.assignment.courseId)}`
               : "/courses"
           }
-          className="inline-flex w-fit text-sm font-semibold text-brand-600 hover:underline"
+          className="inline-flex min-h-10 w-fit items-center text-sm font-semibold text-brand-600 hover:underline"
         >
           {accessToken && version
             ? "← Back to course overview"
@@ -647,13 +649,13 @@ function AttemptContent({
           >
             <a
               href="#reading-passage-panel"
-              className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-center text-xs font-semibold text-slate-800 hover:bg-slate-100"
+              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-center text-xs font-semibold text-slate-800 hover:bg-slate-100"
             >
               Reading passage
             </a>
             <a
               href="#reading-questions-panel"
-              className="flex-1 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-center text-xs font-semibold text-brand-800 hover:bg-brand-100"
+              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-brand-200 bg-brand-50 px-3 text-center text-xs font-semibold text-brand-800 hover:bg-brand-100"
             >
               Questions {isSubmittedView ? "& result" : "& submit"}
             </a>
@@ -662,7 +664,7 @@ function AttemptContent({
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <section
               id="reading-passage-panel"
-              className={`min-w-0 scroll-mt-24 rounded-xl border border-slate-200 border-l-4 border-l-slate-300 bg-slate-50 p-5 shadow-sm sm:p-6 ${
+              className={`min-w-0 scroll-mt-24 rounded-xl border border-slate-200 bg-slate-50/70 p-5 shadow-card sm:p-6 ${
                 isSubmittedView ? "order-2 lg:order-1" : ""
               }`}
             >
@@ -712,43 +714,63 @@ function AttemptContent({
                     />
                   )}
 
-                  {receipt && (
-                    <div
-                      role="status"
-                      className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900"
-                    >
-                      <p className="font-semibold">
-                        Your submission has been received.
-                      </p>
-                      <p className="mt-2">
-                        Processing:{" "}
-                        <AttemptStatusBadge status={receipt.status} />
-                      </p>
-                      <details className="mt-2 text-xs">
-                        <summary className="cursor-pointer">
-                          Submission reference
-                        </summary>
-                        <p className="mt-2 break-all font-mono">
-                          {receipt.submissionId}
-                        </p>
-                      </details>
-
-                      <button
-                        type="button"
-                        disabled={checkingStatus}
-                        onClick={() => void handleCheckStatus()}
-                        className="mt-3 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                  {receipt &&
+                    (receipt.status === "COMPLETED" ? (
+                      <div
+                        role="status"
+                        className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-900"
                       >
-                        {checkingStatus ? "Checking..." : "Refresh status"}
-                      </button>
-
-                      {statusError && (
-                        <p role="alert" className="mt-3 text-red-700">
-                          {statusError}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold">
+                            Submission recorded · Completed
+                          </span>
+                          <details>
+                            <summary className="cursor-pointer font-medium text-emerald-800 hover:underline">
+                              Reference ID
+                            </summary>
+                            <p className="mt-1.5 break-all font-mono text-[11px]">
+                              {receipt.submissionId}
+                            </p>
+                          </details>
+                        </div>
+                      </div>
+                    ) : (
+                      <div
+                        role="status"
+                        className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900"
+                      >
+                        <p className="font-semibold">
+                          Your submission has been received.
                         </p>
-                      )}
-                    </div>
-                  )}
+                        <p className="mt-2">
+                          Processing:{" "}
+                          <AttemptStatusBadge status={receipt.status} />
+                        </p>
+                        <details className="mt-2 text-xs">
+                          <summary className="cursor-pointer">
+                            Submission reference
+                          </summary>
+                          <p className="mt-2 break-all font-mono">
+                            {receipt.submissionId}
+                          </p>
+                        </details>
+
+                        <button
+                          type="button"
+                          disabled={checkingStatus}
+                          onClick={() => void handleCheckStatus()}
+                          className="mt-3 min-h-10 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                        >
+                          {checkingStatus ? "Checking..." : "Refresh status"}
+                        </button>
+
+                        {statusError && (
+                          <p role="alert" className="mt-3 text-red-700">
+                            {statusError}
+                          </p>
+                        )}
+                      </div>
+                    ))}
 
                   <div>
                     <Link
@@ -830,21 +852,12 @@ function AttemptContent({
                     >
                       {submitting ? "Submitting..." : "Submit answers"}
                     </button>
-
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${draftBadge.className}`}
-                    >
-                      {draftBadge.label}
-                    </span>
                   </div>
 
                   {draftMessage && (
-                    <p
-                      role="status"
-                      className="text-sm font-medium text-emerald-700"
-                    >
+                    <span role="status" className="sr-only">
                       {draftMessage}
-                    </p>
+                    </span>
                   )}
 
                   {draftError && (

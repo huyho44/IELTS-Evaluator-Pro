@@ -53,35 +53,29 @@ function HistoryContent({ accessToken, onSessionExpired }: Props) {
 
     return (
         <div className="student-surface-overview min-h-[calc(100vh-4rem)]">
-        <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8">
+        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
             <Link
                 to="/courses"
-                className="text-sm font-semibold text-brand-600 hover:underline"
+                className="inline-flex min-h-10 items-center text-sm font-semibold text-brand-600 hover:underline"
             >
                 ← Back to courses
             </Link>
 
-            <header className="mt-4 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200/80 pb-5">
+            <header className="mt-2 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200/80 pb-5">
                 <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
-                        Practice history
-                    </p>
-                    <h1 className="mt-1.5 text-2xl font-bold text-slate-900">
+                    <h1 className="text-2xl font-bold text-slate-900 sm:text-[28px]">
                         My practice attempts
                     </h1>
-                    <p className="mt-1 text-sm text-slate-500">
-                        Up to 100 recent attempts for your signed-in account.
-                    </p>
                 </div>
                 {accessToken && !loading && !error && entries.length > 0 && (
-                    <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-xs">
+                    <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold tabular-nums text-slate-600 shadow-2xs">
                         {entries.length} {entries.length === 1 ? "attempt" : "attempts"}
                     </span>
                 )}
             </header>
 
             {!accessToken ? (
-                <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-card">
                     <p className="text-sm text-slate-600">
                         Sign in to view your practice history.
                     </p>
@@ -89,12 +83,12 @@ function HistoryContent({ accessToken, onSessionExpired }: Props) {
             ) : loading ? (
                 <p
                     role="status"
-                    className="mt-6 rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-sm"
+                    className="mt-6 rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-card"
                 >
                     Loading history...
                 </p>
             ) : error ? (
-                <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-card">
                     <p role="alert" className="text-sm text-red-700">
                         {error}
                     </p>
@@ -107,41 +101,45 @@ function HistoryContent({ accessToken, onSessionExpired }: Props) {
                     </button>
                 </section>
             ) : entries.length === 0 ? (
-                <p className="mt-6 rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-sm">
+                <p className="mt-6 rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-card">
                     No practice attempts yet.
                 </p>
             ) : (
-                <ul className="mt-6 space-y-4">
-                    {entries.map((entry) => (
-                        <li
-                            key={entry.id}
-                            className={`flex flex-col gap-4 rounded-xl border border-slate-200 border-l-4 ${
-                                entry.status === "IN_PROGRESS"
-                                    ? "border-l-brand-600"
-                                    : "border-l-emerald-500"
-                            } bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:flex-row sm:items-center sm:justify-between`}
-                        >
-                            <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2.5">
-                                    <h2 className="text-base font-bold text-slate-900">
-                                        Attempt {entry.attemptNo}
-                                    </h2>
-                                    <AttemptStatusBadge status={entry.status} />
-                                </div>
-                                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-                                    <span>Started: {new Date(entry.startedAt).toLocaleString()}</span>
-                                    <span>Submissions: {entry.submissionRevisions.length}</span>
-                                </div>
-                            </div>
-                            <Link
-                                to={`/attempts/${encodeURIComponent(entry.id)}`}
-                                className="inline-flex w-full shrink-0 justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-brand-600 hover:bg-brand-50/50 hover:text-brand-600 sm:w-auto"
+                <section
+                    aria-label="Practice attempts list"
+                    className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card"
+                >
+                    <ul className="divide-y divide-slate-100">
+                        {entries.map((entry) => (
+                            <li
+                                key={entry.id}
+                                className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70 sm:flex-row sm:items-center sm:justify-between"
                             >
-                                Open attempt →
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
+                                <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2.5">
+                                        <h2 className="text-base font-bold tabular-nums text-slate-900">
+                                            Attempt {entry.attemptNo}
+                                        </h2>
+                                        <AttemptStatusBadge status={entry.status} />
+                                    </div>
+                                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-slate-600">
+                                        <span>Started {new Date(entry.startedAt).toLocaleString()}</span>
+                                        <span>
+                                            {entry.submissionRevisions.length}{" "}
+                                            {entry.submissionRevisions.length === 1 ? "submission" : "submissions"}
+                                        </span>
+                                    </div>
+                                </div>
+                                <Link
+                                    to={`/attempts/${encodeURIComponent(entry.id)}`}
+                                    className="ui-btn-secondary w-full shrink-0 sm:w-auto"
+                                >
+                                    Open →
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
             )}
         </main>
         </div>

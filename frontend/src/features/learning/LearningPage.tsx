@@ -160,58 +160,45 @@ function LearningContent({
 
   return (
     <div className="student-surface-catalog min-h-[calc(100vh-4rem)]">
-      <main className="mx-auto max-w-[1280px] space-y-5 px-4 py-4 sm:space-y-6 sm:px-8 sm:py-7">
-        <header className="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-200 border-l-4 border-l-brand-600 bg-gradient-to-r from-slate-50 to-white p-3.5 shadow-sm sm:flex-row sm:items-start sm:gap-4 sm:p-5">
-        <div className="min-w-0 space-y-1.5">
-          <span className="block text-xs font-semibold uppercase tracking-wide text-brand-600">
-            Your learning
-          </span>
-          <h1 className="text-xl font-semibold leading-tight text-slate-900 sm:text-[28px] sm:font-bold">
-            Skills and next steps
-          </h1>
-          <p className="max-w-3xl text-sm leading-relaxed text-slate-500">
-            Build on confirmed feedback. Start with a diagnostic activity when
-            you have little or no evidence.
-          </p>
-        </div>
-        <button
-          type="button"
-          disabled={loading || !!opening}
-          onClick={() => setReloadKey((value) => value + 1)}
-          className="shrink-0 rounded-[10px] border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-brand-800 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-50"
-        >
-          {loading ? (
-            "Updating..."
-          ) : (
-            <>
-              <span className="sm:hidden">Refresh</span>
-              <span className="hidden sm:inline">
-                Refresh skills and suggestions
-              </span>
-            </>
-          )}
-        </button>
-      </header>
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <header className="flex flex-col gap-3 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0 space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
+              My Learning
+            </h1>
+            <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
+              Continue your courses or practice recommended skills.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={loading || !!opening}
+            onClick={() => setReloadKey((value) => value + 1)}
+            className="ui-btn-secondary shrink-0"
+          >
+            {loading ? "Updating..." : "Refresh"}
+          </button>
+        </header>
 
-      <LearningOverviewPanel accessToken={accessToken} reloadKey={reloadKey} />
+        <LearningOverviewPanel accessToken={accessToken} reloadKey={reloadKey} />
 
-      <nav
-        aria-label="Quick student links"
-        className="flex flex-wrap items-center gap-2 xl:hidden"
-      >
-        <Link
-          to="/courses"
-          className="rounded-[10px] border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
+        <nav
+          aria-label="Quick student links"
+          className="flex flex-wrap items-center gap-2 lg:hidden"
         >
-          Courses
-        </Link>
-        <Link
-          to="/practice-history"
-          className="rounded-[10px] border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
-        >
-          My Practice Attempts
-        </Link>
-      </nav>
+          <Link
+            to="/courses"
+            className="ui-btn-secondary"
+          >
+            Courses
+          </Link>
+          <Link
+            to="/practice-history"
+            className="ui-btn-secondary"
+          >
+            My Practice Attempts
+          </Link>
+        </nav>
 
       {error && (
         <div
@@ -250,28 +237,23 @@ function LearningContent({
       {recommendations && (
         <section
           aria-labelledby="suggested-activities-heading"
-          className="space-y-3.5 rounded-2xl border border-brand-200/80 bg-gradient-to-b from-brand-50/70 to-white p-4 shadow-sm sm:p-6"
+          className="space-y-4"
         >
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div className="space-y-1">
-              <span className="text-xs font-semibold uppercase tracking-wide text-brand-600">
-                Recommended next steps
-              </span>
-              <h2
-                id="suggested-activities-heading"
-                className="text-xl font-bold text-slate-900"
-              >
-                Suggested next activities
-              </h2>
-              <p className="text-sm leading-relaxed text-slate-500">
-                Based on your confirmed learning evidence and available course
-                activities.
-              </p>
-            </div>
+          <div className="space-y-1">
+            <h2
+              id="suggested-activities-heading"
+              className="text-lg font-bold text-slate-900"
+            >
+              Suggested next activities
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-600">
+              Based on your confirmed learning evidence and available course
+              activities.
+            </p>
           </div>
 
           {hasSuggestedPractice && (
-            <p className="rounded-xl border border-brand-200 bg-white/90 px-3.5 py-2.5 text-xs leading-relaxed text-brand-800">
+            <p className="rounded-xl border border-brand-200 bg-brand-50/50 px-3.5 py-2.5 text-xs leading-relaxed text-brand-900">
               Starting a suggested practice uses an available attempt and begins
               its time limit. An existing in-progress attempt for that version
               will resume.
@@ -279,12 +261,18 @@ function LearningContent({
           )}
 
           {!recommendations.recommendedActivities.length ? (
-            <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">
+            <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
               No suitable activity is available right now. Browse your enrolled
               courses or ask your instructor about the next practice.
             </p>
           ) : (
-            <div className="grid items-stretch gap-3.5 lg:grid-cols-3">
+            <div
+              className={
+                recommendations.recommendedActivities.length === 1
+                  ? "grid gap-4"
+                  : "grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              }
+            >
               {recommendations.recommendedActivities.map((item) => {
                 const badge =
                   REASON_BADGES[item.reasonCode] ?? DEFAULT_REASON_BADGE;
@@ -292,7 +280,7 @@ function LearningContent({
                 return (
                   <article
                     key={item.id}
-                    className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+                    className="ui-card flex flex-col p-5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
@@ -307,7 +295,7 @@ function LearningContent({
                     <h3 className="mt-3 text-base font-bold leading-snug text-slate-900 sm:text-lg">
                       {item.learningItem.title}
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
                       {item.reasonText}
                     </p>
                     <div className="mt-auto pt-4">
@@ -317,8 +305,8 @@ function LearningContent({
                         onClick={() => void open(item)}
                         className={
                           isLesson
-                            ? "w-full rounded-[10px] border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-50"
-                            : "w-full rounded-[10px] bg-brand-600 px-3.5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-50"
+                            ? "ui-btn-secondary w-full"
+                            : "ui-btn-primary w-full"
                         }
                       >
                         {opening === item.id
@@ -339,37 +327,16 @@ function LearningContent({
       {profile && (
         <section
           aria-labelledby="skill-evidence-heading"
-          className="space-y-4 rounded-2xl border border-slate-200 bg-gradient-to-b from-slate-50/70 to-white p-4 shadow-sm sm:p-6"
+          className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-card sm:p-6"
         >
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-600"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M3 3v18h18" />
-                  <path d="m19 9-5 5-4-4-3 3" />
-                </svg>
-              </span>
-              <h2
-                id="skill-evidence-heading"
-                className="text-xl font-bold text-slate-900"
-              >
-                Your skill evidence
-              </h2>
-            </div>
-            <p className="text-sm leading-relaxed text-slate-500">
+            <h2
+              id="skill-evidence-heading"
+              className="text-lg font-bold text-slate-900"
+            >
+              Your skill evidence
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-600">
               Only accepted, published assessments update these observations.
               They describe the evidence so far and are not an IELTS band
               prediction.
@@ -377,7 +344,7 @@ function LearningContent({
           </div>
 
           {!profile.skills.length ? (
-            <p className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
+            <p className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-600">
               Your instructor has not published any skills yet.
             </p>
           ) : (
@@ -388,7 +355,7 @@ function LearningContent({
               return (
                 <div className="space-y-4">
                   <div
-                    className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs"
+                    className="inline-flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1"
                     role="tablist"
                     aria-label="Skill evidence filter"
                   >
@@ -410,10 +377,10 @@ function LearningContent({
                         role="tab"
                         aria-selected={activeSkillTab === tab.id}
                         onClick={() => setSkillEvidenceTab(tab.id)}
-                        className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                        className={`min-h-10 rounded-lg px-3.5 py-2 text-xs font-semibold tabular-nums transition ${
                           activeSkillTab === tab.id
                             ? "bg-brand-600 text-white shadow-2xs"
-                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                            : "text-slate-600 hover:bg-white hover:text-slate-900"
                         }`}
                       >
                         {tab.label}
@@ -460,31 +427,21 @@ function LearningContent({
                         })}
                       </div>
                     ) : (
-                      <p className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
+                      <p className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-600">
                         No confirmed observations recorded yet. Complete a practice or graded activity to start building skill evidence.
                       </p>
                     )
                   ) : unobservedSkills.length > 0 ? (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-semibold text-slate-900">
-                            Not observed yet
-                          </h3>
-                          <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-xs font-semibold text-slate-700">
-                            {unobservedSkills.length}
-                          </span>
-                        </div>
-                        <p className="text-xs leading-relaxed text-slate-500">
-                          Complete a diagnostic activity or receive confirmed
-                          instructor feedback to build evidence for these skills.
-                        </p>
-                      </div>
-                      <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="space-y-3">
+                      <p className="text-xs leading-relaxed text-slate-600">
+                        Complete a diagnostic activity or receive confirmed
+                        instructor feedback to build evidence for these skills.
+                      </p>
+                      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                         {unobservedSkills.map((skill) => (
                           <li
                             key={skill.skillId}
-                            className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                            className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs"
                           >
                             <span className="font-medium text-slate-900">
                               {skill.name}

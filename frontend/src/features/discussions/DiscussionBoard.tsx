@@ -48,7 +48,7 @@ export default function DiscussionBoard({
   courseId,
   contextItemId,
   heading = "Discussion",
-  description = "Ask questions and discuss the course with classmates and instructors.",
+  description = "",
   selectedThreadId,
   onSelectThread,
   noAccessMessage = "Enroll in this course to read and join its discussion.",
@@ -114,7 +114,9 @@ function BoardFrame({
       className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
     >
       <h2 className="text-lg font-semibold text-slate-900">{heading}</h2>
-      <p className="mt-1 text-sm text-slate-500">{description}</p>
+      {description && (
+        <p className="mt-1 text-sm text-slate-600">{description}</p>
+      )}
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -598,7 +600,7 @@ function PostCard({
           />
         </div>
       ) : placeholder ? (
-        <p className="mt-2 text-sm italic text-slate-400">{placeholder}</p>
+        <p className="mt-2 text-sm italic text-slate-500">{placeholder}</p>
       ) : (
         <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
           {post.body}

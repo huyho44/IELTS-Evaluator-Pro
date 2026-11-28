@@ -53,23 +53,16 @@ function isActivePath(pathname: string, item: ShellNavItem) {
 function SidebarNav({
   groups,
   accountBase,
-  currentRole,
-  roles,
   navLabel,
   unreadBadge,
   onNavigate,
 }: {
   groups: ShellNavGroup[];
   accountBase: string;
-  currentRole: string;
-  roles: readonly string[];
   navLabel: string;
   unreadBadge: string | null;
   onNavigate?: () => void;
 }) {
-  const hasOtherWorkspaces = roles.some(
-    (role) => role !== currentRole && ["ADMIN", "INSTRUCTOR", "LEARNER"].includes(role),
-  );
   const accountItems: ShellNavItem[] = [
     { to: `${accountBase}/dashboard`, label: "Account overview", icon: "layout" },
     { to: `${accountBase}/profile`, label: "Profile", icon: "user" },
@@ -147,19 +140,6 @@ function SidebarNav({
         </p>
         {accountItems.map((item) => renderItem(item, true))}
       </div>
-      {hasOtherWorkspaces && (
-        <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-2">
-          <p className="px-2 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
-            Switch workspace
-          </p>
-          <WorkspaceLinks
-            roles={roles}
-            currentRole={currentRole}
-            onNavigate={onNavigate}
-            className="flex min-h-10 items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-white hover:text-slate-900"
-          />
-        </div>
-      )}
     </nav>
   );
 }
@@ -182,6 +162,7 @@ export default function WorkspaceShell({
   const [accountOpen, setAccountOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const accountButtonRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const user = session?.user;
   const roles = user?.roles ?? [];
@@ -206,7 +187,10 @@ export default function WorkspaceShell({
     }
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
-      setAccountOpen(false);
+      setAccountOpen((open) => {
+        if (open) accountButtonRef.current?.focus();
+        return false;
+      });
       setMobileOpen((open) => {
         if (open) menuButtonRef.current?.focus();
         return false;
@@ -249,8 +233,6 @@ export default function WorkspaceShell({
           <SidebarNav
             groups={groups}
             accountBase={accountBase}
-            currentRole={currentRole}
-            roles={roles}
             navLabel={labels.nav}
             unreadBadge={unreadBadge}
           />
@@ -285,8 +267,6 @@ export default function WorkspaceShell({
             <SidebarNav
               groups={groups}
               accountBase={accountBase}
-              currentRole={currentRole}
-              roles={roles}
               navLabel={`${labels.nav} (mobile)`}
               unreadBadge={unreadBadge}
               onNavigate={closeDrawer}
@@ -347,6 +327,7 @@ export default function WorkspaceShell({
 
             <div ref={menuRef} className="relative">
               <button
+                ref={accountButtonRef}
                 type="button"
                 aria-label={labels.accountMenu}
                 aria-haspopup="menu"
@@ -413,12 +394,12 @@ export default function WorkspaceShell({
                         </span>
                       )}
                     </Link>
-                    <WorkspaceLinks
-                      roles={roles}
-                      currentRole={currentRole}
-                      className="ui-menu-item"
-                    />
                   </div>
+                  <WorkspaceLinks
+                    roles={roles}
+                    currentRole={currentRole}
+                    onNavigate={() => setAccountOpen(false)}
+                  />
                   <div className="border-t border-slate-100 p-1.5">
                     <button
                       type="button"

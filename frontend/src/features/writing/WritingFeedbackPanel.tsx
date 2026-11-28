@@ -134,13 +134,6 @@ export default function WritingFeedbackPanel({
     !!revision && ["QUEUED", "RUNNING"].includes(revision.processing.status);
   const processingFailed = revision?.processing.status === "FAILED";
   const awaitingInstructorReview = !official && reviewPending;
-  const topAccentClass = official
-    ? "border-t-4 border-t-emerald-500"
-    : hasProvisionalAi
-      ? "border-t-4 border-t-amber-500"
-      : processingFailed
-        ? "border-t-4 border-t-rose-500"
-        : "border-t-4 border-t-brand-600";
   const primaryStatus = official
     ? {
         label: "Official instructor assessment",
@@ -230,7 +223,7 @@ export default function WritingFeedbackPanel({
     <div className="space-y-5">
       <section
         aria-labelledby="feedback-panel-heading"
-        className={`space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 ${topAccentClass}`}
+        className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-card sm:p-6"
       >
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
           <div className="space-y-2">
@@ -257,7 +250,7 @@ export default function WritingFeedbackPanel({
               )}
             </div>
             {revision && (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs tabular-nums text-slate-500">
                 Submitted {new Date(revision.submittedAt).toLocaleString()}
               </p>
             )}
@@ -266,7 +259,7 @@ export default function WritingFeedbackPanel({
           <button
             type="button"
             onClick={() => setReloadKey((value) => value + 1)}
-            className="shrink-0 rounded-lg border border-brand-200 bg-brand-50/70 px-3 py-1.5 text-xs font-semibold text-brand-800 transition-colors hover:bg-brand-50"
+            className="ui-btn-secondary min-h-9 shrink-0 px-3 py-1.5 text-xs"
           >
             {assessments.length > 0 ? "Refresh feedback" : "Check for feedback"}
           </button>
@@ -331,7 +324,7 @@ export default function WritingFeedbackPanel({
                     : "border-slate-200 bg-white"
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                   <div className="space-y-1">
                     <span
                       className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
@@ -345,7 +338,7 @@ export default function WritingFeedbackPanel({
                         : "Provisional AI feedback"}
                     </span>
                     {!assessment.isOfficial && (
-                      <p className="text-xs leading-5 text-slate-500">
+                      <p className="text-xs leading-5 text-slate-600">
                         AI feedback is an estimate. Only a published instructor
                         decision is official.
                       </p>
@@ -356,7 +349,7 @@ export default function WritingFeedbackPanel({
                       <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                         Overall band
                       </span>
-                      <p className="text-3xl font-bold tracking-tight text-slate-900">
+                      <p className="text-3xl font-bold tracking-tight tabular-nums text-slate-900">
                         Band {Number(assessment.overallScore).toFixed(1)}
                       </p>
                     </div>
@@ -373,13 +366,13 @@ export default function WritingFeedbackPanel({
                   {assessment.criterionScores.map((criterion) => (
                     <div
                       key={criterion.id}
-                      className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5"
+                      className="rounded-lg border border-slate-200 bg-slate-50/50 p-3.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <dt className="text-xs font-semibold text-slate-900">
                           {criterion.criterion.code} · {criterion.criterion.name}
                         </dt>
-                        <dd className="shrink-0 rounded-md bg-white px-2 py-0.5 text-sm font-bold text-brand-800 shadow-sm">
+                        <dd className="shrink-0 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-sm font-bold tabular-nums text-brand-800">
                           {Number(criterion.score).toFixed(1)}
                         </dd>
                       </div>
@@ -550,7 +543,7 @@ export default function WritingFeedbackPanel({
                 <span className="text-sm font-bold text-slate-900">
                   Submitted essay · Revision {revision.revisionNo}
                 </span>
-                <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-600">
                   {essayWordCount} {essayWordCount === 1 ? "word" : "words"} ·{" "}
                   {essayParagraphCount}{" "}
                   {essayParagraphCount === 1 ? "paragraph" : "paragraphs"}
@@ -569,7 +562,7 @@ export default function WritingFeedbackPanel({
                   key={paragraph.id}
                   className="whitespace-pre-wrap text-sm leading-7 text-slate-700"
                 >
-                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Paragraph {paragraph.paragraphNo}
                   </span>
                   {paragraph.text}

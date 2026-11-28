@@ -38,11 +38,15 @@ function SyllabusItems({ items }: { items: CourseLearningItem[] }) {
       {items.map((item) => {
         const skillArea = item.practiceActivity?.skillArea;
         const isLesson = item.kind === "LESSON";
-        return (
-          <li
-            key={item.id}
-            className="space-y-2 px-3.5 py-4 transition-colors hover:bg-slate-50/70"
-          >
+        const targetPath =
+          courseId && (isLesson || item.kind === "PRACTICE")
+            ? `/courses/${encodeURIComponent(courseId)}/` +
+              (isLesson ? "lessons" : "practices") +
+              `/${encodeURIComponent(item.id)}`
+            : null;
+
+        const rowBody = (
+          <>
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-2.5">
                 <span
@@ -85,30 +89,19 @@ function SyllabusItems({ items }: { items: CourseLearningItem[] }) {
                     </svg>
                   )}
                 </span>
-                <div className="min-w-0 break-words text-sm font-medium text-slate-800">
-                  {courseId && (isLesson || item.kind === "PRACTICE") ? (
-                    <Link
-                      to={
-                        `/courses/${encodeURIComponent(courseId)}/` +
-                        (isLesson ? "lessons" : "practices") +
-                        `/${encodeURIComponent(item.id)}`
-                      }
-                      className="font-semibold text-brand-700 hover:underline"
-                    >
-                      {item.title}
-                    </Link>
-                  ) : (
-                    item.title
-                  )}
+                <div className="min-w-0 break-words text-sm font-semibold text-slate-900">
+                  <span className={targetPath ? "text-brand-700 group-hover/item:underline" : ""}>
+                    {item.title}
+                  </span>
                   {isLesson
                     ? item.progress?.status === "COMPLETED" && (
-                        <div className="mt-2">
+                        <div className="mt-1.5">
                           <CompletionBadge />
                         </div>
                       )
                     : item.kind === "PRACTICE" &&
                       item.practiceCompleted === true && (
-                        <div className="mt-2">
+                        <div className="mt-1.5">
                           <CompletionBadge />
                         </div>
                       )}
@@ -140,9 +133,24 @@ function SyllabusItems({ items }: { items: CourseLearningItem[] }) {
             </div>
 
             {item.lesson?.summary && (
-              <p className="pl-9 text-xs leading-5 text-slate-500">
+              <p className="mt-1.5 pl-9 text-xs leading-5 text-slate-600">
                 {item.lesson.summary}
               </p>
+            )}
+          </>
+        );
+
+        return (
+          <li key={item.id}>
+            {targetPath ? (
+              <Link
+                to={targetPath}
+                className="group/item block min-h-11 px-3.5 py-3.5 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600"
+              >
+                {rowBody}
+              </Link>
+            ) : (
+              <div className="px-3.5 py-3.5">{rowBody}</div>
             )}
           </li>
         );
@@ -293,10 +301,10 @@ export default function CourseDetailPage({
 
   return (
     <div className="student-surface-overview min-h-[calc(100vh-4rem)]">
-    <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8">
+    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <Link
         to="/courses"
-        className="mb-5 inline-block text-sm font-semibold text-brand-600 hover:underline"
+        className="mb-4 inline-flex min-h-10 items-center text-sm font-semibold text-brand-600 hover:underline"
       >
         ← Back to courses
       </Link>
@@ -337,11 +345,7 @@ export default function CourseDetailPage({
         </div>
       ) : course ? (
         <>
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
-            Course overview
-          </p>
-
-          <h1 className="mt-1.5 break-words text-2xl font-bold text-slate-900">
+          <h1 className="break-words text-2xl font-bold text-slate-900 sm:text-[28px]">
             {course.title}
           </h1>
 
@@ -389,7 +393,7 @@ export default function CourseDetailPage({
           <div className="mt-4 flex flex-wrap gap-2 lg:hidden">
             <a
               href="#course-syllabus-heading"
-              className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800"
+              className="inline-flex min-h-10 items-center rounded-lg border border-brand-200 bg-brand-50 px-3.5 text-xs font-semibold text-brand-800"
             >
               Course syllabus ({items.length}) &darr;
             </a>
@@ -398,7 +402,7 @@ export default function CourseDetailPage({
           <div className="mt-4 grid items-start gap-6 lg:mt-6 lg:grid-cols-[2fr_1fr]">
             <section
               aria-labelledby="course-overview-heading"
-              className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-card sm:p-6"
             >
               <h2
                 id="course-overview-heading"
@@ -407,22 +411,22 @@ export default function CourseDetailPage({
                 About this course
               </h2>
 
-              <p className="mt-4 whitespace-pre-wrap break-words text-base leading-7 text-slate-600">
+              <p className="mt-3 whitespace-pre-wrap break-words text-base leading-7 text-slate-600">
                 {course.description || "No description available yet."}
               </p>
 
               {hasLessonProgress && (
-                <div className="mt-5 rounded-xl border border-brand-200/90 border-l-4 border-l-brand-600 bg-brand-50/65 p-4 shadow-sm">
+                <div className="mt-5 rounded-xl border border-brand-200/80 bg-brand-50/40 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span className="font-semibold text-slate-900">
                       Lesson progress
                     </span>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 tabular-nums">
                       <span className="font-semibold text-brand-800">
                         {completedLessons} of {lessonCount}{" "}
                         {lessonCount === 1 ? "lesson" : "lessons"} completed
                       </span>
-                      <span className="rounded-full border border-brand-200 bg-white px-2.5 py-0.5 text-xs font-bold text-brand-600">
+                      <span className="rounded-full border border-brand-200 bg-white px-2.5 py-0.5 text-xs font-bold text-brand-700">
                         {lessonProgressPct}%
                       </span>
                     </div>
@@ -433,16 +437,15 @@ export default function CourseDetailPage({
                     aria-valuenow={completedLessons}
                     aria-valuemin={0}
                     aria-valuemax={lessonCount}
-                    className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-brand-100"
+                    className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-brand-100"
                   >
                     <div
                       className="h-full rounded-full bg-brand-600 transition-all"
                       style={{ width: `${lessonProgressPct}%` }}
                     />
                   </div>
-                  <p className="mt-2 text-xs text-slate-500">
-                    Tracks published lessons marked complete. Required practice
-                    results are verified separately via course completion.
+                  <p className="mt-2 text-xs text-slate-600">
+                    Published lessons marked complete. Required practices are checked separately.
                   </p>
                 </div>
               )}
@@ -457,7 +460,7 @@ export default function CourseDetailPage({
                     <dt className="text-[11px] font-medium leading-4 text-slate-500 sm:text-xs">
                       {fact.label}
                     </dt>
-                    <dd className="mt-1 text-xl font-bold tracking-tight text-slate-900">
+                    <dd className="mt-1 text-xl font-bold tracking-tight tabular-nums text-slate-900">
                       {fact.value}
                     </dd>
                   </div>
@@ -580,13 +583,6 @@ export default function CourseDetailPage({
                   </p>
                 )}
               </div>
-
-              <Link
-                to="/courses"
-                className="mt-5 inline-flex rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-              >
-                ← Back to courses
-              </Link>
             </aside>
           </div>
 

@@ -100,34 +100,34 @@ export default function ReviewQueuePage() {
     switch (item.status) {
       case "CLAIMED":
         return isMine ? (
-          <span className="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-800">
-            <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-brand-600" />
+          <span className="inline-flex items-center whitespace-nowrap rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-800">
+            <span className="mr-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-600" />
             Claimed · Assigned to you
           </span>
         ) : (
-          <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">
-            <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-indigo-500" />
+          <span className="inline-flex items-center whitespace-nowrap rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">
+            <span className="mr-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
             Claimed · Another instructor
           </span>
         );
       case "CONFIRMED":
         return (
-          <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-            <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          <span className="inline-flex items-center whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+            <span className="mr-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
             Confirmed
           </span>
         );
       case "CANCELLED":
         return (
-          <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-            <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-slate-400" />
+          <span className="inline-flex items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+            <span className="mr-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" />
             Cancelled
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-            <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-amber-500" />
+          <span className="inline-flex items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+            <span className="mr-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
             Pending claim
           </span>
         );
@@ -156,26 +156,22 @@ export default function ReviewQueuePage() {
   ).length;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-7xl space-y-6">
+    <main className="p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl space-y-5">
         <header className="flex flex-col gap-4 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
               Review Queue
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Claim pending submissions, verify AI provisional findings, and publish confirmed assessments.
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Shows up to 100 matching reviews. Switch to{" "}
-              <span className="font-semibold text-slate-700">Confirmed</span> to inspect past decisions or open corrections.
+              Claim pending submissions, verify AI findings, and publish official assessments.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
             <Link
               to="/teacher/reports"
-              className="rounded-lg border border-brand-200 bg-white px-3.5 py-2 text-xs font-semibold text-brand-800 shadow-2xs transition hover:bg-brand-50"
+              className="ui-btn-secondary min-h-10 whitespace-nowrap"
             >
               Grading operations report
             </Link>
@@ -183,87 +179,43 @@ export default function ReviewQueuePage() {
               type="button"
               disabled={loading}
               onClick={() => setReloadKey((value) => value + 1)}
-              className="rounded-lg bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-brand-800 disabled:opacity-50"
+              className="ui-btn-secondary min-h-10 whitespace-nowrap"
             >
               {loading ? "Refreshing..." : "Refresh queue"}
             </button>
           </div>
         </header>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="flex items-center justify-between rounded-xl border border-amber-200/80 bg-white p-5 shadow-2xs">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Pending Claim
-              </p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
-                {pendingCount}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Ready for any assigned instructor
-              </p>
-            </div>
-            <div
-              aria-hidden="true"
-              className="grid size-10 place-items-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/70"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-            </div>
+        <div className="grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="flex items-center justify-between gap-3 px-5 py-3.5">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Pending claim
+            </span>
+            <span className="text-xl font-bold tabular-nums text-amber-700">
+              {pendingCount}
+            </span>
           </div>
-
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                In Progress (Claimed)
-              </p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
-                {claimedCount}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Currently locked for review
-              </p>
-            </div>
-            <div
-              aria-hidden="true"
-              className="grid size-10 place-items-center rounded-xl bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/70"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z" />
-              </svg>
-            </div>
+          <div className="flex items-center justify-between gap-3 px-5 py-3.5">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              In progress (claimed)
+            </span>
+            <span className="text-xl font-bold tabular-nums text-slate-900">
+              {claimedCount}
+            </span>
           </div>
-
-          <div className="flex items-center justify-between rounded-xl border border-brand-200 bg-white p-5 shadow-2xs">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">
-                Assigned to Me
-              </p>
-              <p className="mt-1 text-2xl font-bold text-brand-950">
-                {mineCount}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Active drafts claimed by you
-              </p>
-            </div>
-            <div
-              aria-hidden="true"
-              className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-200"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 11l3 3L22 4" />
-                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
-            </div>
+          <div className="flex items-center justify-between gap-3 px-5 py-3.5">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+              Assigned to me
+            </span>
+            <span className="text-xl font-bold tabular-nums text-brand-900">
+              {mineCount}
+            </span>
           </div>
         </div>
 
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-          <div className="flex flex-col justify-between gap-4 border-b border-slate-200 p-4 md:flex-row md:items-center">
-            <div className="flex flex-wrap items-center gap-1 self-start rounded-lg bg-slate-100 p-1">
+          <div className="flex flex-col gap-3 border-b border-slate-200 p-4 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex items-center gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1">
               {(
                 ["OPEN", "PENDING", "CLAIMED", "CONFIRMED", "ALL"] as const
               ).map((tab) => (
@@ -271,7 +223,7 @@ export default function ReviewQueuePage() {
                   key={tab}
                   type="button"
                   onClick={() => setStatusFilter(tab)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`min-h-9 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                     statusFilter === tab
                       ? "bg-brand-700 text-white shadow-2xs"
                       : "text-slate-600 hover:text-slate-900"
@@ -290,17 +242,17 @@ export default function ReviewQueuePage() {
               ))}
             </div>
 
-            <div className="flex w-full items-center gap-3 md:w-auto">
-              <div className="relative w-full md:w-72">
+            <div className="flex w-full items-center gap-2.5 xl:w-auto">
+              <div className="relative w-full sm:w-72">
                 <input
                   type="search"
-                  placeholder="Search student, assignment, or reason..."
+                  placeholder="Search student or assignment..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-3 pr-3 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
                 />
               </div>
-              <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">
+              <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-600">
                 {filteredReviews.length}
               </span>
             </div>
@@ -393,11 +345,11 @@ export default function ReviewQueuePage() {
                         </td>
 
                         <td className="px-4 py-4">
-                          <div className="text-xs font-medium text-slate-700">
+                          <div className="text-xs font-medium tabular-nums text-slate-700">
                             {new Date(item.revision.submittedAt).toLocaleString()}
                           </div>
                           <span
-                            className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${reasonBadge.className}`}
+                            className={`mt-1 inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${reasonBadge.className}`}
                           >
                             {reasonBadge.label}
                           </span>
@@ -408,7 +360,7 @@ export default function ReviewQueuePage() {
                         <td className="px-4 py-4 text-right">
                           <Link
                             to={`/teacher/reviews/${encodeURIComponent(item.id)}`}
-                            className={`inline-flex items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                            className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
                               isPending
                                 ? "bg-brand-700 text-white shadow-2xs hover:bg-brand-800"
                                 : isMine
@@ -433,6 +385,6 @@ export default function ReviewQueuePage() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import WorkspaceLinks from "../features/auth/components/WorkspaceLinks";
 import { useSession } from "../features/auth/session";
 import {
   formatNotificationContext,
@@ -108,32 +109,6 @@ export default function StudentNavbar() {
             onClick={() => setMenu(null)}
           >
             My Practice Attempts
-          </Link>
-        )}
-        {user?.roles.includes("INSTRUCTOR") && (
-          <Link
-            to="/teacher/reviews"
-            aria-current={
-              location.pathname.startsWith("/teacher/reviews")
-                ? "page"
-                : undefined
-            }
-            className={tab(location.pathname.startsWith("/teacher/reviews"))}
-            onClick={() => setMenu(null)}
-          >
-            Review queue
-          </Link>
-        )}
-        {user?.roles.includes("ADMIN") && (
-          <Link
-            to="/admin"
-            aria-current={
-              location.pathname.startsWith("/admin") ? "page" : undefined
-            }
-            className={tab(location.pathname.startsWith("/admin"))}
-            onClick={() => setMenu(null)}
-          >
-            Administration
           </Link>
         )}
       </>
@@ -328,10 +303,11 @@ export default function StudentNavbar() {
               <button
                 type="button"
                 aria-label="Open account menu"
+                aria-haspopup="menu"
                 aria-expanded={menu === "account"}
                 aria-controls="account-menu"
                 onClick={(e) => toggle("account", e.currentTarget)}
-                className={`flex min-h-10 max-w-[160px] items-center gap-2.5 rounded-xl p-1 text-left transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 sm:max-w-[260px] sm:pr-2.5 ${menu === "account" ? "bg-slate-100" : ""}`}
+                className={`flex min-h-10 max-w-[180px] items-center gap-2.5 rounded-xl p-1 text-left transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 sm:max-w-[280px] sm:pr-2.5 ${menu === "account" ? "bg-slate-100" : ""}`}
               >
                 <span
                   aria-hidden="true"
@@ -349,6 +325,13 @@ export default function StudentNavbar() {
                     </span>
                   )}
                 </span>
+                <Icon
+                  name="chevronDown"
+                  size={16}
+                  className={`hidden shrink-0 text-slate-500 transition-transform sm:block ${
+                    menu === "account" ? "rotate-180" : ""
+                  }`}
+                />
               </button>
               {menu === "account" && (
                 <div
@@ -381,23 +364,12 @@ export default function StudentNavbar() {
                     >
                       Account overview
                     </Link>
-                    {user.roles.includes("INSTRUCTOR") && (
-                      <Link
-                        className={link}
-                        to="/teacher/reviews"
-                      >
-                        Instructor reviews
-                      </Link>
-                    )}
-                    {user.roles.includes("ADMIN") && (
-                      <Link
-                        className={link}
-                        to="/admin"
-                      >
-                        Administration
-                      </Link>
-                    )}
                   </div>
+                  <WorkspaceLinks
+                    roles={user.roles}
+                    currentRole="LEARNER"
+                    onNavigate={() => setMenu(null)}
+                  />
                   <div className="border-t border-slate-100 p-1.5">
                     <button
                       type="button"

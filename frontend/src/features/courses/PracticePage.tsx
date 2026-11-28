@@ -52,7 +52,7 @@ function StartResumeButton({
             type="button"
             disabled={disabled || startingId !== null}
             onClick={() => onStart(assignmentId)}
-            className="inline-flex w-full shrink-0 items-center justify-center rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 sm:w-auto"
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 sm:w-auto"
         >
             {startingId === assignmentId ? "Opening..." : label}
         </button>
@@ -196,10 +196,10 @@ function PracticeContent({
     return (
         <div className="student-surface-overview min-h-[calc(100vh-4rem)]">
         <main className="mx-auto max-w-4xl px-4 py-8 sm:px-8">
-            <nav aria-label="Practice navigation" className="mb-6">
+            <nav aria-label="Practice navigation" className="mb-4">
                 <Link
                     to={`/courses/${encodeURIComponent(courseId)}`}
-                    className="inline-flex text-sm font-semibold text-brand-600 hover:underline"
+                    className="inline-flex min-h-10 items-center text-sm font-semibold text-brand-600 hover:underline"
                 >
                     ← Back to course overview
                 </Link>
@@ -269,38 +269,31 @@ function PracticeContent({
             ) : singleAssignment && singleVersion && singleStatus ? (
                 <section
                     aria-labelledby="assignment-heading"
-                    className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+                    className="rounded-xl border border-slate-200 bg-white p-6 shadow-card sm:p-8"
                 >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
-                            Practice preparation
-                        </p>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-start gap-3.5">
+                            <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                                <PracticeClipboardIcon />
+                            </span>
+                            <div className="min-w-0">
+                                <h1
+                                    id="assignment-heading"
+                                    className="break-words text-2xl font-bold leading-snug text-slate-900 sm:text-[26px]"
+                                >
+                                    {singleAssignment.title}
+                                </h1>
+                            </div>
+                        </div>
                         <div className="flex flex-wrap items-center gap-2">
                             <span
                                 className={`rounded-full border px-3 py-1 text-xs font-semibold ${statusPillClass(singleStatus.statusKind)}`}
                             >
                                 {singleStatus.statusBadge}
                             </span>
-                            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
+                            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold tabular-nums text-slate-600">
                                 Published version {singleVersion.versionNo}
                             </span>
-                        </div>
-                    </div>
-
-                    <div className="mt-4 flex items-start gap-3.5">
-                        <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-                            <PracticeClipboardIcon />
-                        </span>
-                        <div className="min-w-0">
-                            <h1
-                                id="assignment-heading"
-                                className="break-words text-2xl font-bold leading-snug text-slate-900 sm:text-[26px]"
-                            >
-                                {singleAssignment.title}
-                            </h1>
-                            <p className="mt-1.5 text-sm leading-6 text-slate-600">
-                                Review your remaining attempts and timing limits below before opening this activity.
-                            </p>
                         </div>
                     </div>
 
@@ -310,14 +303,14 @@ function PracticeContent({
                                 singleStatus.statusKind === "exhausted"
                                     ? "border-amber-200 bg-amber-50/45"
                                     : singleStatus.activeAttempt
-                                      ? "border-brand-200 bg-brand-50/65"
-                                      : "border-brand-200/80 bg-brand-50/40"
+                                      ? "border-brand-200 bg-brand-50/50"
+                                      : "border-slate-200 bg-slate-50/60"
                             }`}
                         >
                             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                                 Remaining new attempts
                             </dt>
-                            <dd className="mt-1.5 text-base font-bold text-slate-900">
+                            <dd className="mt-1.5 text-base font-bold tabular-nums text-slate-900">
                                 {singleStatus.remainingValue}
                             </dd>
                             <p className="mt-1 text-xs leading-5 text-slate-600">
@@ -325,29 +318,26 @@ function PracticeContent({
                             </p>
                         </div>
 
-                        <div className="rounded-xl border border-slate-200/90 bg-slate-50 p-4">
+                        <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
                             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                                 Attempt limit
                             </dt>
-                            <dd className="mt-1.5 text-base font-bold text-slate-900">
+                            <dd className="mt-1.5 text-base font-bold tabular-nums text-slate-900">
                                 {formatMaxAttempts(singleVersion.maxAttempts)}
                             </dd>
-                            <p className="mt-1 text-xs leading-5 text-slate-500">
-                                Maximum new attempts allowed per learner.
-                            </p>
                         </div>
 
-                        <div className="rounded-xl border border-slate-200/90 bg-slate-50 p-4">
+                        <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
                             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                                 Time limit
                             </dt>
-                            <dd className="mt-1.5 text-base font-bold text-slate-900">
+                            <dd className="mt-1.5 text-base font-bold tabular-nums text-slate-900">
                                 {formatTimeLimit(singleVersion.timeLimitSeconds)}
                             </dd>
-                            <p className="mt-1 text-xs leading-5 text-slate-500">
+                            <p className="mt-1 text-xs leading-5 text-slate-600">
                                 {singleVersion.timeLimitSeconds === null
-                                    ? "No countdown applies once an attempt starts."
-                                    : "Timer runs once you begin an attempt."}
+                                    ? "Untimed."
+                                    : "Timer starts when you begin."}
                             </p>
                         </div>
                     </dl>
@@ -361,13 +351,7 @@ function PracticeContent({
                         </p>
                     )}
 
-                    <div
-                        className={`mt-6 rounded-xl border p-4 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-5 ${
-                            singleStatus.statusKind === "exhausted"
-                                ? "border-amber-200 bg-amber-50/55"
-                                : "border-brand-100 bg-brand-50/50"
-                        }`}
-                    >
+                    <div className="mt-6 border-t border-slate-200 pt-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
                         <div className="min-w-0">
                             <p className="text-sm font-semibold text-slate-900">
                                 {singleStatus.actionHeadline}
@@ -408,7 +392,7 @@ function PracticeContent({
                         </p>
                     )}
 
-                    <ul className="space-y-4">
+                    <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
                         {assignments.map((assignment) => {
                             const version = assignment.assignmentVersions[0];
                             const status =
@@ -417,11 +401,7 @@ function PracticeContent({
                             return (
                                 <li
                                     key={assignment.id}
-                                    className={`rounded-xl border border-slate-200 border-l-4 bg-white p-5 shadow-sm transition-shadow hover:shadow-md ${
-                                        status.statusKind === "exhausted"
-                                            ? "border-l-amber-400"
-                                            : "border-l-brand-600"
-                                    }`}
+                                    className="p-5 transition-colors hover:bg-slate-50/60"
                                 >
                                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                         <div className="flex min-w-0 items-start gap-3.5">
@@ -445,12 +425,12 @@ function PracticeContent({
                                                     >
                                                         {status.statusBadge}
                                                     </span>
-                                                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                                                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-600">
                                                         Published version{" "}
                                                         {version.versionNo}
                                                     </span>
                                                 </div>
-                                                <p className="mt-2 text-sm font-semibold text-brand-800">
+                                                <p className="mt-2 text-sm font-semibold tabular-nums text-brand-800">
                                                     {status.remainingValue} ·{" "}
                                                     {formatMaxAttempts(
                                                         version.maxAttempts,
@@ -460,7 +440,7 @@ function PracticeContent({
                                                         version.timeLimitSeconds,
                                                     )}
                                                 </p>
-                                                <p className="mt-1 text-xs leading-5 text-slate-500">
+                                                <p className="mt-1 text-xs leading-5 text-slate-600">
                                                     {status.actionDescription}
                                                 </p>
                                             </div>

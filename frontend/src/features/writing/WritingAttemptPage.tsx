@@ -397,12 +397,12 @@ export default function WritingAttemptPage({
     <div
       className={`${editing ? "student-surface-attempt-active" : "student-surface-attempt-review"} min-h-[calc(100vh-4rem)]`}
     >
-    <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-8 sm:py-8">
+    <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <nav aria-label="Writing practice navigation">
         <Link
           onClick={protectNavigation}
           to={`/courses/${encodeURIComponent(version.assignment.courseId)}`}
-          className="inline-flex text-sm font-semibold text-brand-600 hover:underline"
+          className="inline-flex min-h-10 items-center text-sm font-semibold text-brand-600 hover:underline"
         >
           ← Back to course overview
         </Link>
@@ -585,14 +585,19 @@ export default function WritingAttemptPage({
           {error}
         </p>
       )}
-      {message && (
-        <p
-          role="status"
-          className="rounded-lg border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900"
-        >
-          {message}
-        </p>
-      )}
+      {message &&
+        (message === "Draft saved." ? (
+          <span role="status" className="sr-only">
+            {message}
+          </span>
+        ) : (
+          <p
+            role="status"
+            className="rounded-lg border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900"
+          >
+            {message}
+          </p>
+        ))}
       {(conflict || uncertain) && (
         <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <p>
@@ -627,13 +632,13 @@ export default function WritingAttemptPage({
           >
             <a
               href="#writing-prompt-panel"
-              className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-center text-xs font-semibold text-slate-800 hover:bg-slate-100"
+              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-center text-xs font-semibold text-slate-800 hover:bg-slate-100"
             >
               Task prompt
             </a>
             <a
               href="#writing-editor-panel"
-              className="flex-1 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-center text-xs font-semibold text-brand-800 hover:bg-brand-100"
+              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-brand-200 bg-brand-50 px-3 text-center text-xs font-semibold text-brand-800 hover:bg-brand-100"
             >
               Essay editor &amp; submit
             </a>
@@ -642,7 +647,7 @@ export default function WritingAttemptPage({
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <section
               id="writing-prompt-panel"
-              className="scroll-mt-24 space-y-4 rounded-xl border border-slate-200 border-l-4 border-l-slate-300 bg-slate-50 p-5 shadow-sm sm:p-6"
+              className="scroll-mt-24 space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-5 shadow-card sm:p-6"
             >
               <h2 className="text-lg font-bold text-slate-900">Writing task</h2>
               <p className="whitespace-pre-wrap text-sm leading-7 text-slate-800">
@@ -651,12 +656,6 @@ export default function WritingAttemptPage({
               <p className="whitespace-pre-wrap text-sm leading-6 text-slate-600">
                 {version.activityVersion.instructions}
               </p>
-              {version.rubricVersion && (
-                <p className="text-xs text-slate-500">
-                  {version.rubricVersion.rubricCode} · version{" "}
-                  {version.rubricVersion.versionNo}
-                </p>
-              )}
             </section>
 
             <section
@@ -683,7 +682,7 @@ export default function WritingAttemptPage({
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-medium text-slate-500">
+                  <span className="font-medium tabular-nums text-slate-600">
                     {wordCount} words
                   </span>
                   <span
@@ -741,11 +740,6 @@ export default function WritingAttemptPage({
                   >
                     {busy === "submitting" ? "Submitting..." : "Submit essay"}
                   </button>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${draftBadge.className}`}
-                  >
-                    {draftBadge.label}
-                  </span>
                 </div>
                 {saveError && (
                   <p
@@ -821,25 +815,25 @@ export default function WritingAttemptPage({
           >
             <a
               href="#writing-feedback-panel"
-              className="rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800"
+              className="inline-flex min-h-10 items-center rounded-lg border border-brand-200 bg-brand-50 px-3 text-xs font-semibold text-brand-800"
             >
               Feedback
             </a>
             <a
               href="#writing-next-step"
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800"
+              className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800"
             >
               Next step
             </a>
             <a
               href="#writing-submitted-essay"
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800"
+              className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800"
             >
               Submitted essay
             </a>
             <a
               href="#writing-task-reference"
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800"
+              className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800"
             >
               Task prompt
             </a>
@@ -947,7 +941,7 @@ export default function WritingAttemptPage({
 
             <section
               id="writing-task-reference"
-              className="scroll-mt-20 rounded-xl border border-slate-200 border-l-4 border-l-slate-300 bg-slate-50 p-4 sm:p-5"
+              className="scroll-mt-20 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5"
             >
               <details className="group">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
