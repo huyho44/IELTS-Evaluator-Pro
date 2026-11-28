@@ -286,59 +286,52 @@ function PracticeContent({
                             </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
-                            <span
-                                className={`rounded-full border px-3 py-1 text-xs font-semibold ${statusPillClass(singleStatus.statusKind)}`}
-                            >
-                                {singleStatus.statusBadge}
-                            </span>
+                            {singleStatus.statusKind !== "available" && (
+                                <span
+                                    className={`rounded-full border px-3 py-1 text-xs font-semibold ${statusPillClass(singleStatus.statusKind)}`}
+                                >
+                                    {singleStatus.statusBadge}
+                                </span>
+                            )}
                             <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold tabular-nums text-slate-600">
                                 Published version {singleVersion.versionNo}
                             </span>
                         </div>
                     </div>
 
-                    <dl className="mt-6 grid gap-3 sm:grid-cols-3">
-                        <div
-                            className={`rounded-xl border p-4 ${
-                                singleStatus.statusKind === "exhausted"
-                                    ? "border-amber-200 bg-amber-50/45"
-                                    : singleStatus.activeAttempt
-                                      ? "border-brand-200 bg-brand-50/50"
-                                      : "border-slate-200 bg-slate-50/60"
-                            }`}
-                        >
+                    <dl className="mt-6 grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/50 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                        <div className="px-4 py-3.5">
                             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                Remaining new attempts
+                                Remaining
                             </dt>
-                            <dd className="mt-1.5 text-base font-bold tabular-nums text-slate-900">
+                            <dd
+                                className={`mt-1 text-base font-bold tabular-nums ${
+                                    singleStatus.statusKind === "exhausted" ||
+                                    singleStatus.statusKind === "resume_only"
+                                        ? "text-amber-800"
+                                        : "text-slate-900"
+                                }`}
+                            >
                                 {singleStatus.remainingValue}
                             </dd>
-                            <p className="mt-1 text-xs leading-5 text-slate-600">
-                                {singleStatus.remainingSubtext}
-                            </p>
                         </div>
 
-                        <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                        <div className="px-4 py-3.5">
                             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                                 Attempt limit
                             </dt>
-                            <dd className="mt-1.5 text-base font-bold tabular-nums text-slate-900">
+                            <dd className="mt-1 text-base font-bold tabular-nums text-slate-900">
                                 {formatMaxAttempts(singleVersion.maxAttempts)}
                             </dd>
                         </div>
 
-                        <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                        <div className="px-4 py-3.5">
                             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                                 Time limit
                             </dt>
-                            <dd className="mt-1.5 text-base font-bold tabular-nums text-slate-900">
+                            <dd className="mt-1 text-base font-bold tabular-nums text-slate-900">
                                 {formatTimeLimit(singleVersion.timeLimitSeconds)}
                             </dd>
-                            <p className="mt-1 text-xs leading-5 text-slate-600">
-                                {singleVersion.timeLimitSeconds === null
-                                    ? "Untimed."
-                                    : "Timer starts when you begin."}
-                            </p>
                         </div>
                     </dl>
 
@@ -351,24 +344,28 @@ function PracticeContent({
                         </p>
                     )}
 
-                    <div className="mt-6 border-t border-slate-200 pt-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
-                        <div className="min-w-0">
-                            <p className="text-sm font-semibold text-slate-900">
-                                {singleStatus.actionHeadline}
-                            </p>
-                            <p className="mt-1 text-xs leading-5 text-slate-600">
+                    <div className="mt-6 flex flex-col gap-4 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                        <div
+                            className={`min-w-0 ${
+                                singleStatus.statusKind === "resume_only" ||
+                                singleStatus.statusKind === "exhausted"
+                                    ? "border-l-2 border-l-amber-500 pl-3"
+                                    : ""
+                            }`}
+                        >
+                            <p className="text-sm leading-6 text-slate-700">
                                 {singleStatus.actionDescription}
                             </p>
                             {singleStatus.statusKind === "exhausted" && (
                                 <Link
                                     to="/practice-history"
-                                    className="mt-2 inline-flex text-xs font-semibold text-brand-600 hover:underline"
+                                    className="mt-1.5 inline-flex text-xs font-semibold text-brand-600 hover:underline"
                                 >
                                     View my practice attempts →
                                 </Link>
                             )}
                         </div>
-                        <div className="mt-4 shrink-0 sm:mt-0">
+                        <div className="shrink-0">
                             <StartResumeButton
                                 assignmentId={singleAssignment.id}
                                 startingId={startingId}
@@ -420,11 +417,13 @@ function PracticeContent({
                                                     <h2 className="break-words text-lg font-bold text-slate-900">
                                                         {assignment.title}
                                                     </h2>
-                                                    <span
-                                                        className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusPillClass(status.statusKind)}`}
-                                                    >
-                                                        {status.statusBadge}
-                                                    </span>
+                                                    {status.statusKind !== "available" && (
+                                                        <span
+                                                            className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusPillClass(status.statusKind)}`}
+                                                        >
+                                                            {status.statusBadge}
+                                                        </span>
+                                                    )}
                                                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-600">
                                                         Published version{" "}
                                                         {version.versionNo}

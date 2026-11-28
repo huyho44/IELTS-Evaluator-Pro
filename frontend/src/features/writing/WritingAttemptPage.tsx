@@ -477,38 +477,31 @@ export default function WritingAttemptPage({
                     : "Writing practice · Reviewing final submission"}
               </span>
               <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                    revisions.length > 0
-                      ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
-                      : "border border-amber-200 bg-amber-50 text-amber-800"
-                  }`}
-                >
-                  {revisions.length > 0
-                    ? `Viewing revision ${selectedRevisionObj?.revisionNo ?? 1} of ${revisions.length}`
-                    : "Attempt closed — Read only"}
-                </span>
-                {revisions.length > 0 && !canRevise && (
-                  <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                    {pastDue
-                      ? "Deadline passed"
-                      : nextRevision > version.maxRevisions
-                        ? "All revisions used"
-                        : "Attempt closed"}
+                {revisions.length === 0 ? (
+                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                    Attempt closed — Read only
                   </span>
+                ) : (
+                  !canRevise && (
+                    <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                      {pastDue
+                        ? "Deadline passed"
+                        : nextRevision > version.maxRevisions
+                          ? "All revisions used"
+                          : "Attempt closed"}
+                    </span>
+                  )
                 )}
               </div>
             </div>
             <h1 className="mt-1.5 text-2xl font-bold text-slate-900">
               {version.assignment.title}
             </h1>
-            <p className="mt-1.5 text-xs leading-5 text-slate-600">
-              {revisions.length === 0
-                ? "No revisions were submitted before this attempt closed."
-                : canRevise
-                  ? "Review your selected submission and evaluation status below, or open a new revision when ready."
-                  : "Review your selected submission and evaluation details below."}
-            </p>
+            {revisions.length === 0 && (
+              <p className="mt-1.5 text-xs leading-5 text-slate-600">
+                No revisions were submitted before this attempt closed.
+              </p>
+            )}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
               <span className="font-semibold text-slate-900">
                 Attempt {attempt.attemptNo}
@@ -810,7 +803,7 @@ export default function WritingAttemptPage({
       ) : (
         <div className="space-y-4">
           <div
-            className="flex flex-wrap gap-1.5 rounded-xl border border-brand-200 bg-white px-3 py-2 shadow-2xs lg:hidden"
+            className="flex flex-wrap gap-2 lg:hidden"
             aria-label="Review quick jump"
           >
             <a

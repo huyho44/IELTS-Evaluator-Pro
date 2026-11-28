@@ -57,51 +57,49 @@ export default function LearningOverviewPanel({
   const allCourses = [...inProgress, ...completed];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {(continueLearning || resumeAttempts.length > 0) && (
-        <section
-          aria-labelledby="continue-learning-heading"
-          className={
-            continueLearning && resumeAttempts.length > 0
-              ? "grid gap-4 lg:grid-cols-2"
-              : "grid gap-4"
-          }
-        >
+        <section aria-labelledby="continue-learning-heading" className="space-y-3">
           <h2 id="continue-learning-heading" className="sr-only">
             Continue learning
           </h2>
           {continueLearning && (
-            <Link
-              to={continueLearning.path}
-              className="group flex flex-col justify-between gap-3 rounded-xl border border-brand-200 bg-white p-5 shadow-card transition-colors hover:border-brand-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wide text-brand-700">
-                  Continue learning
-                </span>
-                <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">
-                  {continueLearning.kind === "LESSON" ? "Lesson" : "Practice"}
-                </span>
-              </div>
-              <span>
-                <span className="block break-words text-lg font-bold text-slate-900">
+            <div className="flex flex-col gap-4 rounded-2xl border border-brand-200/90 bg-white p-5 shadow-card sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-brand-700">
+                    Continue learning
+                  </span>
+                  <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">
+                    {continueLearning.kind === "LESSON" ? "Lesson" : "Practice"}
+                  </span>
+                </div>
+                <p className="break-words text-lg font-bold text-slate-900 sm:text-xl">
                   {continueLearning.title}
-                </span>
-                <span className="mt-0.5 block text-sm text-slate-600">
+                </p>
+                <p className="text-sm text-slate-600">
                   {continueLearning.courseTitle}
-                </span>
-              </span>
-              <span className="inline-flex items-center text-sm font-semibold text-brand-700 group-hover:underline">
+                </p>
+              </div>
+              <Link
+                to={continueLearning.path}
+                className="ui-btn-primary w-full shrink-0 sm:w-auto"
+              >
                 {continueLearning.lastAccessedAt ? "Resume" : "Start"} →
-              </span>
-            </Link>
+              </Link>
+            </div>
           )}
           {resumeAttempts.length > 0 && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-5 shadow-card">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-amber-800">
-                Unfinished attempts
-              </h3>
-              <ul className="mt-3 divide-y divide-amber-200/70">
+            <div className="rounded-xl border border-amber-200 bg-amber-50/50 px-5 py-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+                  Unfinished attempts
+                </h3>
+                <span className="text-xs font-semibold tabular-nums text-amber-800">
+                  {resumeAttempts.length}
+                </span>
+              </div>
+              <ul className="mt-2.5 divide-y divide-amber-200/60">
                 {resumeAttempts.slice(0, 4).map((attempt) => (
                   <li
                     key={attempt.id}
@@ -120,7 +118,7 @@ export default function LearningOverviewPanel({
                     </span>
                     <Link
                       to={attempt.path}
-                      className="inline-flex min-h-10 items-center rounded-lg bg-white px-3.5 text-xs font-semibold text-amber-900 ring-1 ring-amber-300 transition-colors hover:bg-amber-100"
+                      className="inline-flex min-h-10 items-center rounded-xl border border-amber-300 bg-white px-3.5 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100"
                     >
                       Resume
                     </Link>
@@ -150,12 +148,21 @@ export default function LearningOverviewPanel({
           <ul className="divide-y divide-slate-100">
             {allCourses.map((course) => {
               const isCompleted = course.status === "COMPLETED";
+              const matchesPrimaryContinue =
+                course.status === "ACTIVE" &&
+                course.nextItem &&
+                continueLearning &&
+                course.nextItem.path === continueLearning.path;
               const actionPath =
-                course.status === "ACTIVE" && course.nextItem
+                course.status === "ACTIVE" &&
+                course.nextItem &&
+                !matchesPrimaryContinue
                   ? course.nextItem.path
                   : `/courses/${course.courseId}`;
               const actionLabel =
-                course.status === "ACTIVE" && course.nextItem
+                course.status === "ACTIVE" &&
+                course.nextItem &&
+                !matchesPrimaryContinue
                   ? `Continue: ${course.nextItem.title} →`
                   : "Open course →";
 
@@ -206,7 +213,11 @@ export default function LearningOverviewPanel({
                   </div>
                   <Link
                     to={actionPath}
-                    className="inline-flex min-h-10 shrink-0 items-center text-sm font-semibold text-brand-700 hover:underline"
+                    className={`inline-flex min-h-10 shrink-0 items-center text-sm font-semibold hover:underline ${
+                      matchesPrimaryContinue || isCompleted
+                        ? "text-slate-600 hover:text-brand-700"
+                        : "text-brand-700"
+                    }`}
                   >
                     {actionLabel}
                   </Link>

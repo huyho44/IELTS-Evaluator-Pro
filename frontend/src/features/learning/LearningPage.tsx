@@ -160,7 +160,7 @@ function LearningContent({
 
   return (
     <div className="student-surface-catalog min-h-[calc(100vh-4rem)]">
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <main className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <header className="flex flex-col gap-3 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0 space-y-1">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
@@ -253,7 +253,7 @@ function LearningContent({
           </div>
 
           {hasSuggestedPractice && (
-            <p className="rounded-xl border border-brand-200 bg-brand-50/50 px-3.5 py-2.5 text-xs leading-relaxed text-brand-900">
+            <p className="border-l-2 border-l-brand-500 bg-slate-50 px-3.5 py-2 text-xs leading-relaxed text-slate-700">
               Starting a suggested practice uses an available attempt and begins
               its time limit. An existing in-progress attempt for that version
               will resume.
@@ -303,11 +303,7 @@ function LearningContent({
                         type="button"
                         disabled={!!opening || loading}
                         onClick={() => void open(item)}
-                        className={
-                          isLesson
-                            ? "ui-btn-secondary w-full"
-                            : "ui-btn-primary w-full"
-                        }
+                        className="ui-btn-secondary w-full"
                       >
                         {opening === item.id
                           ? "Opening..."
@@ -355,7 +351,7 @@ function LearningContent({
               return (
                 <div className="space-y-4">
                   <div
-                    className="inline-flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1"
+                    className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1"
                     role="tablist"
                     aria-label="Skill evidence filter"
                   >
@@ -379,8 +375,8 @@ function LearningContent({
                         onClick={() => setSkillEvidenceTab(tab.id)}
                         className={`min-h-10 rounded-lg px-3.5 py-2 text-xs font-semibold tabular-nums transition ${
                           activeSkillTab === tab.id
-                            ? "bg-brand-600 text-white shadow-2xs"
-                            : "text-slate-600 hover:bg-white hover:text-slate-900"
+                            ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/80"
+                            : "text-slate-600 hover:text-slate-900"
                         }`}
                       >
                         {tab.label}
@@ -412,15 +408,14 @@ function LearningContent({
                               >
                                 {statusLabel}
                               </span>
-                              <p className="text-xs leading-relaxed text-slate-600">
-                                Based on {skill.evidenceCount} confirmed
-                                learning{" "}
+                              <p className="text-xs tabular-nums text-slate-600">
+                                {skill.evidenceCount} confirmed{" "}
                                 {skill.evidenceCount === 1
-                                  ? "opportunity"
-                                  : "opportunities"}
-                                .
-                                {skill.observationStatus === "INSUFFICIENT" &&
-                                  " More observations are needed before drawing a stable conclusion."}
+                                  ? "observation"
+                                  : "observations"}
+                                {skill.observationStatus === "INSUFFICIENT"
+                                  ? " · Early evidence"
+                                  : ""}
                               </p>
                             </article>
                           );

@@ -149,7 +149,9 @@ export function resolveAssignmentAttemptStatus(
                     : `${attemptsUsed} of ${maxAttempts} ${maxAttempts === 1 ? "attempt" : "attempts"} used.`,
             actionHeadline: `${formatMaxAttempts(maxAttempts)} · ${attemptsRemaining} new ${attemptsRemaining === 1 ? "attempt" : "attempts"} remaining · ${formatTimeLimit(version?.timeLimitSeconds ?? null)}`,
             actionDescription:
-                "Opening this preparation page never consumes an attempt. Starting a new attempt begins the timer immediately if one is configured.",
+                version?.timeLimitSeconds !== null
+                    ? "Starting a new attempt uses 1 attempt and begins the timer immediately."
+                    : "Starting a new attempt uses 1 attempt. No time limit applies.",
             ctaLabel: "Start new attempt",
         };
     }

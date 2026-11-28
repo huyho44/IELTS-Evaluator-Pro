@@ -40,6 +40,8 @@ export default function WritingFeedbackPanel({
   const [requested, setRequested] = useState(false);
   const [submittedAppealId, setSubmittedAppealId] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [essayOpen, setEssayOpen] = useState<boolean | null>(null);
+  const [highlightedParagraphId, setHighlightedParagraphId] = useState("");
   const action = useRef(false);
   const feedbackCallbackRef = useRef(onFeedbackStatusChange);
 
@@ -178,6 +180,19 @@ export default function WritingFeedbackPanel({
         ? essayText.trim().split(/\n\s*\n/).filter(Boolean).length
         : 0)
     : 0;
+  const isEssayExpanded = essayOpen ?? (!compact && !assessments.length);
+
+  function jumpToParagraph(paragraphId: string) {
+    setEssayOpen(true);
+    setHighlightedParagraphId(paragraphId);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById(`essay-paragraph-${paragraphId}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+  }
 
   async function handleRequest() {
     if (action.current || !revision || !reason.trim()) return;
@@ -225,34 +240,27 @@ export default function WritingFeedbackPanel({
         aria-labelledby="feedback-panel-heading"
         className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-card sm:p-6"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2
-                id="feedback-panel-heading"
-                className="text-lg font-bold text-slate-900"
-              >
-                {revision
-                  ? `Feedback · Revision ${revision.revisionNo}`
-                  : "Feedback"}
-              </h2>
-              {revision && (
-                <span
-                  className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${primaryStatus.className}`}
-                >
-                  {primaryStatus.label}
-                </span>
-              )}
-              {official && pendingAppeal && (
-                <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
-                  Appeal in review
-                </span>
-              )}
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2
+              id="feedback-panel-heading"
+              className="text-lg font-bold text-slate-900"
+            >
+              {revision
+                ? `Feedback · Revision ${revision.revisionNo}`
+                : "Feedback"}
+            </h2>
             {revision && (
-              <p className="text-xs tabular-nums text-slate-500">
-                Submitted {new Date(revision.submittedAt).toLocaleString()}
-              </p>
+              <span
+                className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${primaryStatus.className}`}
+              >
+                {primaryStatus.label}
+              </span>
+            )}
+            {official && pendingAppeal && (
+              <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                Appeal in review
+              </span>
             )}
           </div>
 
@@ -315,139 +323,242 @@ export default function WritingFeedbackPanel({
               </div>
             )}
 
-            {assessments.map((assessment) => (
-              <article
-                key={assessment.id}
-                className={`space-y-4 rounded-xl border p-4 sm:p-5 ${
-                  assessment.isOfficial
-                    ? "border-emerald-200 bg-emerald-50/20"
-                    : "border-slate-200 bg-white"
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                  <div className="space-y-1">
-                    <span
-                      className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
-                        assessment.isOfficial
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-amber-100 text-amber-900"
-                      }`}
-                    >
-                      {assessment.isOfficial
-                        ? "Official"
-                        : "Provisional AI feedback"}
-                    </span>
-                    {!assessment.isOfficial && (
-                      <p className="text-xs leading-5 text-slate-600">
-                        AI feedback is an estimate. Only a published instructor
-                        decision is official.
-                      </p>
-                    )}
-                  </div>
-                  {assessment.overallScore !== null && (
-                    <div className="text-right">
-                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        Overall band
-                      </span>
-                      <p className="text-3xl font-bold tracking-tight tabular-nums text-slate-900">
-                        Band {Number(assessment.overallScore).toFixed(1)}
-                      </p>
-                    </div>
-                  )}
-                </div>
+            {assessments.length > 0 && (
+              <div className="divide-y divide-slate-200">
+                {assessments.map((assessment) => {
+                  const numericScores = assessment.criterionScores.map((c) =>
+                    Number(c.score),
+                  );
+                  const minScore = numericScores.length
+                    ? Math.min(...numericScores)
+                    : null;
+                  const maxScore = numericScores.length
+                    ? Math.max(...numericScores)
+                    : null;
+                  const lowestCount =
+                    minScore !== null
+                      ? numericScores.filter((score) => score === minScore)
+                          .length
+                      : 0;
+                  const criterionByScoreId = new Map(
+                    assessment.criterionScores.map((c) => [c.id, c.criterion]),
+                  );
 
-                {assessment.summary && (
-                  <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">
-                    {assessment.summary}
-                  </p>
-                )}
-
-                <dl className="grid gap-3 sm:grid-cols-2">
-                  {assessment.criterionScores.map((criterion) => (
-                    <div
-                      key={criterion.id}
-                      className="rounded-lg border border-slate-200 bg-slate-50/50 p-3.5"
+                  return (
+                    <article
+                      key={assessment.id}
+                      className="space-y-5 pt-4 first:pt-0"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <dt className="text-xs font-semibold text-slate-900">
-                          {criterion.criterion.code} · {criterion.criterion.name}
-                        </dt>
-                        <dd className="shrink-0 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-sm font-bold tabular-nums text-brand-800">
-                          {Number(criterion.score).toFixed(1)}
-                        </dd>
-                      </div>
-                      {criterion.explanation && (
-                        <dd className="mt-2 whitespace-pre-wrap text-xs leading-5 text-slate-600">
-                          {criterion.explanation}
-                        </dd>
+                      {(assessments.length > 1 || !assessment.isOfficial) && (
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          {assessments.length > 1 && (
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                assessment.isOfficial
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : "bg-amber-100 text-amber-900"
+                              }`}
+                            >
+                              {assessment.isOfficial
+                                ? "Official"
+                                : "Provisional AI feedback"}
+                            </span>
+                          )}
+                          {!assessment.isOfficial && (
+                            <p className="text-xs text-slate-600">
+                              AI feedback is an estimate. Only a published
+                              instructor decision is official.
+                            </p>
+                          )}
+                        </div>
                       )}
-                    </div>
-                  ))}
-                </dl>
 
-                {!!assessment.findings.length && (
-                  <div className="space-y-3 pt-1">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Feedback and quoted evidence
-                    </h3>
-                    <div className="space-y-3">
-                      {assessment.findings.map((finding) => (
-                        <div
-                          key={finding.id}
-                          className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/40 p-3.5"
-                        >
-                          <p className="whitespace-pre-wrap text-sm leading-6 text-slate-900">
-                            {finding.explanation}
-                          </p>
-                          {finding.findingAnchors.map((anchor, index) => {
-                            const paragraph = revision.paragraphs.find(
-                              (item) => item.id === anchor.paragraphId,
-                            );
+                      {(assessment.overallScore !== null ||
+                        assessment.summary) && (
+                        <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-6">
+                          {assessment.overallScore !== null && (
+                            <div
+                              className={`shrink-0 ${
+                                assessment.summary
+                                  ? "sm:border-r sm:border-slate-200 sm:pr-6"
+                                  : ""
+                              }`}
+                            >
+                              <span className="block text-[11px] font-semibold uppercase leading-4 tracking-wide text-slate-500">
+                                Overall band
+                              </span>
+                              <p className="mt-1.5 text-4xl font-bold leading-none tracking-tight tabular-nums text-slate-900">
+                                {Number(assessment.overallScore).toFixed(1)}
+                              </p>
+                            </div>
+                          )}
+                          {assessment.summary && (
+                            <div className="min-w-0">
+                              <span className="block text-[11px] font-semibold uppercase leading-4 tracking-wide text-slate-500">
+                                Summary
+                              </span>
+                              <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6 text-slate-800">
+                                {assessment.summary}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {assessment.criterionScores.length > 0 && (
+                        <dl className="grid gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-2">
+                          {assessment.criterionScores.map((criterion) => {
+                            const scoreValue = Number(criterion.score);
+                            const isUniqueLowest =
+                              assessment.criterionScores.length >= 2 &&
+                              minScore !== null &&
+                              maxScore !== null &&
+                              minScore < maxScore &&
+                              lowestCount === 1 &&
+                              scoreValue === minScore;
                             return (
-                              <blockquote
-                                key={`${anchor.paragraphId}-${index}`}
-                                className="rounded-r-lg border-l-4 border-brand-600 bg-brand-50/50 px-3 py-2 text-xs leading-5 text-slate-700"
+                              <div
+                                key={criterion.id}
+                                className={`p-4 ${
+                                  isUniqueLowest
+                                    ? "bg-amber-50/45"
+                                    : "bg-white"
+                                }`}
                               >
-                                <span className="font-semibold text-brand-800">
-                                  {paragraph
-                                    ? `Paragraph ${paragraph.paragraphNo}: `
-                                    : "Quoted evidence: "}
-                                </span>
-                                “{anchor.exactQuote}”
-                              </blockquote>
+                                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
+                                  <dt className="min-w-0 text-sm font-semibold leading-snug text-slate-900">
+                                    <span className="mr-1.5 text-xs font-bold tracking-wide text-slate-500">
+                                      {criterion.criterion.code}
+                                    </span>
+                                    <span>{criterion.criterion.name}</span>
+                                  </dt>
+                                  <dd
+                                    className={`text-right text-lg font-bold leading-snug tabular-nums ${
+                                      isUniqueLowest
+                                        ? "text-amber-900"
+                                        : "text-slate-900"
+                                    }`}
+                                  >
+                                    {scoreValue.toFixed(1)}
+                                  </dd>
+                                </div>
+                                {criterion.explanation && (
+                                  <dd className="mt-2 whitespace-pre-wrap text-xs leading-5 text-slate-600">
+                                    {criterion.explanation}
+                                  </dd>
+                                )}
+                              </div>
                             );
                           })}
+                        </dl>
+                      )}
+
+                      {!!assessment.findings.length && (
+                        <div className="space-y-3 border-t border-slate-100 pt-4">
+                          <h3 className="text-sm font-bold text-slate-900">
+                            Feedback and quoted evidence
+                          </h3>
+                          <ul className="divide-y divide-slate-100">
+                            {assessment.findings.map((finding) => {
+                              const linkedCriterion = finding.criterionScoreId
+                                ? criterionByScoreId.get(
+                                    finding.criterionScoreId,
+                                  )
+                                : undefined;
+                              return (
+                                <li
+                                  key={finding.id}
+                                  className="space-y-2 py-3.5 first:pt-0 last:pb-0"
+                                >
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    {linkedCriterion && (
+                                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                                        {linkedCriterion.code} ·{" "}
+                                        {linkedCriterion.name}
+                                      </span>
+                                    )}
+                                    {finding.findingAnchors.length === 0 && (
+                                      <span className="rounded-md bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+                                        General note
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="whitespace-pre-wrap text-sm leading-6 text-slate-900">
+                                    {finding.explanation}
+                                  </p>
+                                  {finding.findingAnchors.map(
+                                    (anchor, index) => {
+                                      const paragraph =
+                                        revision.paragraphs.find(
+                                          (item) =>
+                                            item.id === anchor.paragraphId,
+                                        );
+                                      return (
+                                        <div
+                                          key={`${anchor.paragraphId}-${index}`}
+                                          className="space-y-1.5"
+                                        >
+                                          <blockquote className="border-l-2 border-brand-600 py-0.5 pl-3 text-xs leading-5 text-slate-700">
+                                            <span className="font-semibold text-brand-800">
+                                              {paragraph
+                                                ? `Paragraph ${paragraph.paragraphNo}: `
+                                                : "Quoted evidence: "}
+                                            </span>
+                                            “{anchor.exactQuote}”
+                                          </blockquote>
+                                          {paragraph && (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                jumpToParagraph(paragraph.id)
+                                              }
+                                              className="inline-flex min-h-8 items-center text-xs font-semibold text-brand-700 hover:underline"
+                                            >
+                                              View in Paragraph{" "}
+                                              {paragraph.paragraphNo} ↓
+                                            </button>
+                                          )}
+                                        </div>
+                                      );
+                                    },
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </article>
-            ))}
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
 
             {!!appeals.length && (
-              <section className="space-y-3 border-t border-slate-100 pt-4">
+              <section className="space-y-2 border-t border-slate-200 pt-5">
                 <h3 className="text-sm font-bold text-slate-900">
                   Review requests
                 </h3>
-                {appeals.map((appeal) => (
-                  <div
-                    key={appeal.id}
-                    className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm"
-                  >
-                    <p className="font-semibold text-slate-900">
-                      {appeal.status.replaceAll("_", " ")}
-                    </p>
-                    <p className="mt-1 whitespace-pre-wrap text-slate-700">
-                      {appeal.reason}
-                    </p>
-                    {appeal.resolution && (
-                      <p className="mt-2 whitespace-pre-wrap text-slate-600">
-                        Instructor response: {appeal.resolution}
+                <ul className="divide-y divide-slate-100">
+                  {appeals.map((appeal) => (
+                    <li
+                      key={appeal.id}
+                      className="space-y-1 py-3 text-sm first:pt-1 last:pb-0"
+                    >
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+                        {appeal.status.replaceAll("_", " ")}
                       </p>
-                    )}
-                  </div>
-                ))}
+                      <p className="whitespace-pre-wrap text-slate-700">
+                        {appeal.reason}
+                      </p>
+                      {appeal.resolution && (
+                        <p className="mt-1.5 whitespace-pre-wrap text-slate-600">
+                          Instructor response: {appeal.resolution}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
 
@@ -534,47 +645,54 @@ export default function WritingFeedbackPanel({
           id="writing-submitted-essay"
           className="scroll-mt-20 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs"
         >
-          <details open={!compact && !assessments.length} className="group">
-            <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 bg-slate-50 px-5 py-3.5 transition-colors hover:bg-slate-100/70 [&::-webkit-details-marker]:hidden">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Document
-                </span>
-                <span className="text-sm font-bold text-slate-900">
-                  Submitted essay · Revision {revision.revisionNo}
-                </span>
-                <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-600">
-                  {essayWordCount} {essayWordCount === 1 ? "word" : "words"} ·{" "}
-                  {essayParagraphCount}{" "}
-                  {essayParagraphCount === 1 ? "paragraph" : "paragraphs"}
-                </span>
-              </div>
-              <span className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-brand-800 shadow-2xs group-open:hidden">
-                Read submitted essay
+          <button
+            type="button"
+            aria-expanded={isEssayExpanded}
+            onClick={() => setEssayOpen(!isEssayExpanded)}
+            className="flex w-full flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 bg-slate-50 px-5 py-3.5 text-left transition-colors hover:bg-slate-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600"
+          >
+            <span className="flex flex-wrap items-center gap-2.5">
+              <span className="text-sm font-bold text-slate-900">
+                Submitted essay · Revision {revision.revisionNo}
               </span>
-              <span className="hidden rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-2xs group-open:inline">
-                Hide essay
+              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-600">
+                {essayWordCount} {essayWordCount === 1 ? "word" : "words"} ·{" "}
+                {essayParagraphCount}{" "}
+                {essayParagraphCount === 1 ? "paragraph" : "paragraphs"}
               </span>
-            </summary>
+            </span>
+            <span className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-brand-800 shadow-2xs">
+              {isEssayExpanded ? "Hide essay" : "Read submitted essay"}
+            </span>
+          </button>
+          {isEssayExpanded && (
             <div className="space-y-4 p-5 sm:p-6">
-              {revision.paragraphs.map((paragraph) => (
-                <p
-                  key={paragraph.id}
-                  className="whitespace-pre-wrap text-sm leading-7 text-slate-700"
-                >
-                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Paragraph {paragraph.paragraphNo}
-                  </span>
-                  {paragraph.text}
-                </p>
-              ))}
+              {revision.paragraphs.map((paragraph) => {
+                const isHighlighted = highlightedParagraphId === paragraph.id;
+                return (
+                  <p
+                    key={paragraph.id}
+                    id={`essay-paragraph-${paragraph.id}`}
+                    className={`whitespace-pre-wrap rounded-lg px-3 py-2 text-sm leading-7 text-slate-700 transition-colors ${
+                      isHighlighted
+                        ? "bg-brand-50/70 ring-1 ring-brand-200"
+                        : ""
+                    }`}
+                  >
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Paragraph {paragraph.paragraphNo}
+                    </span>
+                    {paragraph.text}
+                  </p>
+                );
+              })}
               {!revision.paragraphs.length && (
                 <p className="whitespace-pre-wrap text-sm leading-7 text-slate-700">
                   {revision.writingText}
                 </p>
               )}
             </div>
-          </details>
+          )}
         </section>
       )}
     </div>

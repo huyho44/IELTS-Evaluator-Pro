@@ -90,6 +90,7 @@ export type WritingAssessment = {
   }[];
   findings: {
     id: string;
+    criterionScoreId?: string | null;
     explanation: string;
     findingKind: string;
     findingAnchors: { paragraphId: string; exactQuote: string }[];
@@ -313,6 +314,9 @@ export function parseWritingAssessments(
         (f) =>
           isRecord(f) &&
           typeof f.id === "string" &&
+          (f.criterionScoreId === undefined ||
+            f.criterionScoreId === null ||
+            typeof f.criterionScoreId === "string") &&
           typeof f.explanation === "string" &&
           Array.isArray(f.findingAnchors) &&
           f.findingAnchors.every(
