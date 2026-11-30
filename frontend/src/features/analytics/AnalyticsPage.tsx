@@ -11,32 +11,54 @@ import {
 // A7: course analytics. Admins see every course; instructors see their own.
 export default function AnalyticsPage() {
   const [report, setReport] = useState<AnalyticsReport | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let active = true;
     analyticsApi
       .report()
       .then((data) => {
-        if (active) setReport(data);
+        if (active) {
+          setReport(data);
+          setError("");
+        }
       })
       .catch((cause) => {
         if (active) setError(discussionError(cause, "Unable to load analytics."));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [refreshKey]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-      <header>
-        <p className="ui-eyebrow">Insights</p>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900">Course analytics</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Enrollment, completion, activity, submissions, official band averages
-          and the review backlog for each course.
-        </p>
+    <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-8 sm:py-7">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/80 pb-5">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
+            Course analytics
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Enrollment, completion, activity, submissions, official band averages
+            and the review backlog for each course.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => {
+            setLoading(true);
+            setRefreshKey((value) => value + 1);
+          }}
+          className="ui-btn-secondary min-h-10 shrink-0 whitespace-nowrap"
+        >
+          {loading ? "Refreshing..." : "Refresh"}
+        </button>
       </header>
       {error ? (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -48,7 +70,7 @@ export default function AnalyticsPage() {
         </p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
             {[
               ["Courses", report.totals.courses],
               ["Active enrollments", report.totals.activeEnrollments],
@@ -57,9 +79,12 @@ export default function AnalyticsPage() {
               ["Submissions", report.totals.submissions],
               ["Review backlog", report.totals.reviewBacklog],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <div
+                key={label}
+                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-2xs"
+              >
                 <dt className="text-xs font-medium text-slate-500">{label}</dt>
-                <dd className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{value}</dd>
+                <dd className="mt-2 text-2xl font-bold tabular-nums text-slate-900">{value}</dd>
               </div>
             ))}
           </dl>
@@ -72,13 +97,13 @@ export default function AnalyticsPage() {
               ))}
             </div>
           )}
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             Generated {new Date(report.generatedAt).toLocaleString()}. Band
             averages use current published official results only.
           </p>
         </>
       )}
-    </div>
+    </main>
   );
 }
 

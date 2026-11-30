@@ -338,31 +338,44 @@ export default function StudentNavbar() {
                   id="account-menu"
                   className="ui-menu absolute right-4 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] sm:right-0"
                 >
-                  <div className="break-words border-b border-slate-100 px-4 py-3.5">
-                    <p className="text-sm font-semibold text-slate-900">
-                      {user.displayName}
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-slate-500">
-                      {user.email}
-                    </p>
-                    {hasTargetBand && (
-                      <p className="mt-2 inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                        Target band: {user.targetBand}
+                  <div className="flex items-start gap-3 border-b border-slate-100 px-4 py-3.5">
+                    <span
+                      aria-hidden="true"
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-600 text-sm font-bold text-white"
+                    >
+                      {user.displayName.charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">
+                        {user.displayName}
                       </p>
-                    )}
+                      <p className="mt-0.5 truncate text-xs text-slate-500">
+                        {user.email}
+                      </p>
+                      {hasTargetBand && (
+                        <p className="mt-2 inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                          Target band: {user.targetBand}
+                        </p>
+                      )}
+                    </div>
                   </div>
                   <div className="p-1.5" onClick={() => setMenu(null)}>
-                    <Link
-                      className={link}
-                      to="/student/profile"
-                    >
-                      Profile & learning goals
-                    </Link>
-                    <Link
-                      className={link}
-                      to="/student/dashboard"
-                    >
+                    <Link className={link} to="/student/dashboard">
+                      <Icon name="layout" size={17} className="text-slate-400" />
                       Account overview
+                    </Link>
+                    <Link className={link} to="/student/profile">
+                      <Icon name="user" size={17} className="text-slate-400" />
+                      Profile &amp; learning goals
+                    </Link>
+                    <Link className={link} to="/student/notifications">
+                      <Icon name="bell" size={17} className="text-slate-400" />
+                      <span className="flex-1">Notifications</span>
+                      {unread.count > 0 && (
+                        <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-800 tabular-nums">
+                          {unread.badgeText}
+                        </span>
+                      )}
                     </Link>
                   </div>
                   <WorkspaceLinks

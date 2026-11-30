@@ -13,6 +13,8 @@ type CourseEnrollmentPanelProps = {
   courseId: string;
   enrollmentOpen: boolean;
   accessToken: string | null;
+  completedLessonSummary?: string;
+  onStatusChange?: (status: EnrollmentStatus | null) => void;
 };
 
 type PanelProps = CourseEnrollmentPanelProps;
@@ -21,6 +23,8 @@ function EnrollmentPanel({
   courseId,
   enrollmentOpen,
   accessToken,
+  completedLessonSummary,
+  onStatusChange,
 }: PanelProps) {
   const { session } = useSession();
   const [status, setStatus] = useState<EnrollmentStatus | null>(null);
@@ -33,6 +37,11 @@ function EnrollmentPanel({
   const completionInFlight = useRef(false);
   const [checkingCompletion, setCheckingCompletion] = useState(false);
   const [completionMessage, setCompletionMessage] = useState("");
+  const onStatusChangeRef = useRef(onStatusChange);
+
+  useEffect(() => {
+    onStatusChangeRef.current = onStatusChange;
+  }, [onStatusChange]);
 
   useEffect(() => {
     mounted.current = true;
@@ -65,7 +74,9 @@ function EnrollmentPanel({
             (item) => item.courseId === courseId,
           );
 
-          setStatus(enrollment?.status ?? null);
+          const nextStatus = enrollment?.status ?? null;
+          setStatus(nextStatus);
+          onStatusChangeRef.current?.(nextStatus);
         }
       } catch (cause) {
         if (!controller.signal.aborted) {
@@ -111,6 +122,7 @@ function EnrollmentPanel({
 
       if (mounted.current) {
         setStatus(enrollment.status);
+        onStatusChangeRef.current?.(enrollment.status);
       }
     } catch (cause) {
       if (mounted.current) {
@@ -147,6 +159,7 @@ function EnrollmentPanel({
       const result = await checkCourseCompletion(courseId, accessToken);
       if (!mounted.current) return;
       setStatus(result.status);
+      onStatusChangeRef.current?.(result.status);
       setCompletionMessage(
         result.status === "COMPLETED"
           ? "Course completed. Your progress has been saved."
@@ -255,7 +268,12 @@ function EnrollmentPanel({
           }
         />
 
-        <p>{description}</p>
+        <p>
+          {description}
+          {status === "COMPLETED" && completedLessonSummary
+            ? ` ${completedLessonSummary}.`
+            : ""}
+        </p>
       </div>
 
       {status === "ACTIVE" &&

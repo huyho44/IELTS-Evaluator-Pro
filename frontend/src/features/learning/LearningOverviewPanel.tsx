@@ -185,24 +185,26 @@ export default function LearningOverviewPanel({
                         </span>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <div
-                        role="progressbar"
-                        aria-label={`${course.title} progress`}
-                        aria-valuenow={course.progress.percent}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        className="h-1.5 w-32 overflow-hidden rounded-full bg-slate-100 sm:w-44"
-                      >
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <div className="flex items-center gap-2.5">
                         <div
-                          className={`h-full rounded-full ${isCompleted ? "bg-emerald-500" : "bg-brand-600"}`}
-                          style={{ width: `${course.progress.percent}%` }}
-                        />
+                          role="progressbar"
+                          aria-label={`${course.title} progress`}
+                          aria-valuenow={course.progress.percent}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          className="h-1.5 w-32 shrink-0 overflow-hidden rounded-full bg-slate-100 sm:w-40"
+                        >
+                          <div
+                            className={`h-full rounded-full ${isCompleted ? "bg-emerald-500" : "bg-brand-600"}`}
+                            style={{ width: `${course.progress.percent}%` }}
+                          />
+                        </div>
+                        <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-700">
+                          {course.progress.percent}%
+                        </span>
                       </div>
-                      <span className="text-xs font-semibold tabular-nums text-slate-700">
-                        {course.progress.percent}%
-                      </span>
-                      <span className="text-xs tabular-nums text-slate-500">
+                      <span className="whitespace-nowrap text-xs tabular-nums text-slate-500">
                         {course.progress.completedItems} of{" "}
                         {course.progress.totalItems} items done
                         {isCompleted && course.completedAt
@@ -213,7 +215,7 @@ export default function LearningOverviewPanel({
                   </div>
                   <Link
                     to={actionPath}
-                    className={`inline-flex min-h-10 shrink-0 items-center text-sm font-semibold hover:underline ${
+                    className={`inline-flex min-h-10 max-w-full shrink-0 items-center truncate text-sm font-semibold hover:underline sm:max-w-[16rem] ${
                       matchesPrimaryContinue || isCompleted
                         ? "text-slate-600 hover:text-brand-700"
                         : "text-brand-700"

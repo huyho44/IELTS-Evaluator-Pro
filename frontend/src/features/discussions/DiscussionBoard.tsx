@@ -36,6 +36,8 @@ type BoardProps = {
   contextItemId?: string;
   heading?: string;
   description?: string;
+  /** Label for the primary new-thread button (defaults to "Ask a question"). */
+  newThreadLabel?: string;
   /** Controlled selection, e.g. from the URL. Omit for internal state. */
   selectedThreadId?: string | null;
   onSelectThread?: (threadId: string | null) => void;
@@ -49,6 +51,7 @@ export default function DiscussionBoard({
   contextItemId,
   heading = "Discussion",
   description = "",
+  newThreadLabel = "Ask a question",
   selectedThreadId,
   onSelectThread,
   noAccessMessage = "Enroll in this course to read and join its discussion.",
@@ -91,6 +94,7 @@ export default function DiscussionBoard({
         <ThreadListView
           courseId={courseId}
           contextItemId={contextItemId}
+          newThreadLabel={newThreadLabel}
           onOpen={select}
           noAccessMessage={noAccessMessage}
         />
@@ -159,11 +163,13 @@ function useAccessError(noAccessMessage: string) {
 function ThreadListView({
   courseId,
   contextItemId,
+  newThreadLabel,
   onOpen,
   noAccessMessage,
 }: {
   courseId: string;
   contextItemId?: string;
+  newThreadLabel: string;
   onOpen: (threadId: string) => void;
   noAccessMessage: string;
 }) {
@@ -218,7 +224,7 @@ function ThreadListView({
             onClick={() => setAsking(true)}
             className="ui-btn-primary"
           >
-            Ask a question
+            {newThreadLabel}
           </button>
         ))}
       {!data.canPost && (

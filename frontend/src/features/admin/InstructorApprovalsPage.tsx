@@ -75,11 +75,19 @@ export default function InstructorApprovalsPage() {
               >
                 Pending applications
               </h2>
-              <p className="text-xs text-slate-500">
-                Action required · review qualifications and submit an approval or rejection decision.
-              </p>
+              {pending.length > 0 && (
+                <p className="text-xs text-slate-500">
+                  Action required · review qualifications and submit an approval or rejection decision.
+                </p>
+              )}
             </div>
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+            <span
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
+                pending.length > 0
+                  ? "border-amber-200 bg-amber-50 text-amber-800"
+                  : "border-slate-200 bg-slate-100 text-slate-600"
+              }`}
+            >
               {pending.length} pending
             </span>
           </div>

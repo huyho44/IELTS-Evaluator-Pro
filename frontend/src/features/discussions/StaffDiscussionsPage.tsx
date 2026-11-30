@@ -14,6 +14,7 @@ export default function StaffDiscussionsPage() {
   const [params, setParams] = useSearchParams();
   const [courses, setCourses] = useState<StaffCourse[] | null>(null);
   const [error, setError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
   const courseId = params.get("course");
   const threadId = params.get("thread");
 
@@ -22,7 +23,10 @@ export default function StaffDiscussionsPage() {
     discussionsApi
       .staffCourses()
       .then((result) => {
-        if (active) setCourses(result);
+        if (active) {
+          setCourses(result);
+          setError("");
+        }
       })
       .catch((cause) => {
         if (active) setError(discussionError(cause, "Unable to load courses."));
@@ -30,7 +34,7 @@ export default function StaffDiscussionsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [refreshKey]);
 
   const selectedCourse =
     courses?.find((course) => course.id === courseId) ??
@@ -50,13 +54,28 @@ export default function StaffDiscussionsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-      <header>
-        <p className="ui-eyebrow">Course community</p>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900">Discussions</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Answer learner questions and lock threads that are resolved or off-topic.
-        </p>
+    <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-8 sm:py-7">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/80 pb-5">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
+            Discussions
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Answer learner questions and lock threads that are resolved or off-topic.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={!courses && !error}
+          onClick={() => {
+            setCourses(null);
+            setError("");
+            setRefreshKey((value) => value + 1);
+          }}
+          className="ui-btn-secondary min-h-10 shrink-0 whitespace-nowrap"
+        >
+          Refresh
+        </button>
       </header>
 
       {error ? (
@@ -83,7 +102,7 @@ export default function StaffDiscussionsPage() {
               onChange={(event) =>
                 setParams(event.target.value ? { course: event.target.value } : {})
               }
-              className="ui-input"
+              className="ui-select"
             >
               <option value="">Select a course</option>
               {courses.map((course) => (
@@ -97,10 +116,11 @@ export default function StaffDiscussionsPage() {
           </div>
           {selectedCourse ? (
             <DiscussionBoard
-              key={selectedCourse.id}
+              key={`${selectedCourse.id}:${refreshKey}`}
               courseId={selectedCourse.id}
               heading={selectedCourse.title}
               description="All questions and discussion threads in this course."
+              newThreadLabel="Start a thread"
               selectedThreadId={threadId}
               onSelectThread={selectThread}
               noAccessMessage="You are no longer assigned to this course."
@@ -112,6 +132,6 @@ export default function StaffDiscussionsPage() {
           )}
         </>
       )}
-    </div>
+    </main>
   );
 }

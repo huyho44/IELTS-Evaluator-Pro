@@ -38,6 +38,10 @@ const REASON_LABELS: Record<string, { label: string; className: string }> = {
     label: "Practice review",
     className: "border-slate-200 bg-slate-100 text-slate-700",
   },
+  AI_NOT_CONFIGURED: {
+    label: "AI not configured",
+    className: "border-slate-200 bg-slate-100 text-slate-700",
+  },
 };
 
 function formatReasonBadge(reasonCode: string) {
@@ -258,7 +262,7 @@ export default function ReviewQueuePage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div>
             {loading ? (
               <div className="p-10 text-center text-sm text-slate-500">
                 Loading review queue...
@@ -286,17 +290,8 @@ export default function ReviewQueuePage() {
                 </p>
               </div>
             ) : (
-              <table className="w-full border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-brand-100 bg-canvas text-xs font-semibold uppercase tracking-wider text-brand-900">
-                    <th className="px-4 py-3">Assessment Details</th>
-                    <th className="px-4 py-3">Student</th>
-                    <th className="px-4 py-3">Submitted &amp; Routing</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+              <>
+                <div className="divide-y divide-slate-100 xl:hidden">
                   {filteredReviews.map((item) => {
                     const reasonBadge = formatReasonBadge(item.reasonCode);
                     const isMine =
@@ -305,65 +300,56 @@ export default function ReviewQueuePage() {
                     const isPending = item.status === "PENDING";
 
                     return (
-                      <tr
+                      <article
                         key={item.id}
-                        className="transition-colors hover:bg-brand-50/25"
+                        className="space-y-3 p-4 transition-colors hover:bg-brand-50/20"
                       >
-                        <td className="px-4 py-4">
-                          <div className="font-semibold text-slate-900">
-                            {
-                              item.revision.attempt.assignmentVersion.assignment
-                                .title
-                            }
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h2 className="text-sm font-bold text-slate-900">
+                              {
+                                item.revision.attempt.assignmentVersion
+                                  .assignment.title
+                              }
+                            </h2>
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                              <span className="font-semibold text-slate-800">
+                                {item.revision.attempt.learner.displayName}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="tabular-nums">
+                                {new Date(
+                                  item.revision.submittedAt,
+                                ).toLocaleString()}
+                              </span>
+                            </div>
                           </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+                          {renderStatusBadge(item)}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
                               {item.revision.responseMode}
                             </span>
+                            <span
+                              className={`inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${reasonBadge.className}`}
+                            >
+                              {reasonBadge.label}
+                            </span>
                             {item.priority > 0 && (
-                              <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                              <span className="rounded bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
                                 Priority {item.priority}
                               </span>
                             )}
                           </div>
-                        </td>
 
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-2.5">
-                            <span
-                              aria-hidden="true"
-                              className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-800 ring-1 ring-brand-200/80"
-                            >
-                              {item.revision.attempt.learner.displayName
-                                .charAt(0)
-                                .toUpperCase()}
-                            </span>
-                            <span className="font-medium text-slate-800">
-                              {item.revision.attempt.learner.displayName}
-                            </span>
-                          </div>
-                        </td>
-
-                        <td className="px-4 py-4">
-                          <div className="text-xs font-medium tabular-nums text-slate-700">
-                            {new Date(item.revision.submittedAt).toLocaleString()}
-                          </div>
-                          <span
-                            className={`mt-1 inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${reasonBadge.className}`}
-                          >
-                            {reasonBadge.label}
-                          </span>
-                        </td>
-
-                        <td className="px-4 py-4">{renderStatusBadge(item)}</td>
-
-                        <td className="px-4 py-4 text-right">
                           <Link
                             to={`/teacher/reviews/${encodeURIComponent(item.id)}`}
-                            className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                              isPending
+                            className={`inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                              isMine
                                 ? "bg-brand-700 text-white shadow-2xs hover:bg-brand-800"
-                                : isMine
+                                : isPending
                                   ? "border border-brand-300 bg-brand-50 text-brand-900 hover:bg-brand-100"
                                   : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                             }`}
@@ -375,12 +361,114 @@ export default function ReviewQueuePage() {
                                 : "View review"}{" "}
                             &rarr;
                           </Link>
-                        </td>
-                      </tr>
+                        </div>
+                      </article>
                     );
                   })}
-                </tbody>
-              </table>
+                </div>
+
+                <div className="hidden overflow-x-auto xl:block">
+                  <table className="w-full border-collapse text-left">
+                    <thead>
+                      <tr className="border-b border-brand-100 bg-canvas text-xs font-semibold uppercase tracking-wider text-brand-900">
+                        <th className="px-4 py-3">Assessment Details</th>
+                        <th className="px-4 py-3">Student</th>
+                        <th className="px-4 py-3">Submitted &amp; Routing</th>
+                        <th className="px-4 py-3">Status</th>
+                        <th className="px-4 py-3 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {filteredReviews.map((item) => {
+                        const reasonBadge = formatReasonBadge(item.reasonCode);
+                        const isMine =
+                          item.status === "CLAIMED" &&
+                          item.assigneeId === session?.user.id;
+                        const isPending = item.status === "PENDING";
+
+                        return (
+                          <tr
+                            key={item.id}
+                            className="transition-colors hover:bg-brand-50/25"
+                          >
+                            <td className="px-4 py-4">
+                              <div className="font-semibold text-slate-900">
+                                {
+                                  item.revision.attempt.assignmentVersion
+                                    .assignment.title
+                                }
+                              </div>
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+                                  {item.revision.responseMode}
+                                </span>
+                                {item.priority > 0 && (
+                                  <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                                    Priority {item.priority}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            <td className="px-4 py-4">
+                              <div className="flex items-center gap-2.5">
+                                <span
+                                  aria-hidden="true"
+                                  className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-800 ring-1 ring-brand-200/80"
+                                >
+                                  {item.revision.attempt.learner.displayName
+                                    .charAt(0)
+                                    .toUpperCase()}
+                                </span>
+                                <span className="font-medium text-slate-800">
+                                  {item.revision.attempt.learner.displayName}
+                                </span>
+                              </div>
+                            </td>
+
+                            <td className="px-4 py-4">
+                              <div className="text-xs font-medium tabular-nums text-slate-700">
+                                {new Date(
+                                  item.revision.submittedAt,
+                                ).toLocaleString()}
+                              </div>
+                              <span
+                                className={`mt-1 inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${reasonBadge.className}`}
+                              >
+                                {reasonBadge.label}
+                              </span>
+                            </td>
+
+                            <td className="px-4 py-4">
+                              {renderStatusBadge(item)}
+                            </td>
+
+                            <td className="px-4 py-4 text-right">
+                              <Link
+                                to={`/teacher/reviews/${encodeURIComponent(item.id)}`}
+                                className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                                  isMine
+                                    ? "bg-brand-700 text-white shadow-2xs hover:bg-brand-800"
+                                    : isPending
+                                      ? "border border-brand-300 bg-brand-50 text-brand-900 hover:bg-brand-100"
+                                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                                }`}
+                              >
+                                {isPending
+                                  ? "Open review"
+                                  : isMine
+                                    ? "Continue grading"
+                                    : "View review"}{" "}
+                                &rarr;
+                              </Link>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </div>

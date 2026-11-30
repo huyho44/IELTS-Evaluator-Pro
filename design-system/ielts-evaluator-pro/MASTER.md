@@ -49,7 +49,8 @@ Rules:
 ## Primitives (`@layer components` in `index.css`)
 
 `ui-card`, `ui-btn-primary`, `ui-btn-secondary`, `ui-btn-ghost`, `ui-icon-btn`, `ui-label`,
-`ui-input`, `ui-menu`, `ui-menu-item`, `ui-eyebrow`. Use them for new markup.
+`ui-input`, `ui-select`, `ui-menu`, `ui-menu-item`, `ui-eyebrow`. Use them for new markup.
+Always use `ui-select` (or `selectField` in management pages) for single-select `<select>` elements so `appearance-none` prevents Chromium from wrapping native carets onto a second line on `display: block` selects (keep `ui-input`/`field` for `<select multiple>`).
 
 Components: `components/ui/Logo` (mark + wordmark), `components/ui/Icon` (Lucide-style SVG set,
 use these and never emoji or unicode glyphs as icons), `components/ui/Spinner` + `LoadingScreen`,

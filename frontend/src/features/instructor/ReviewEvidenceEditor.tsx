@@ -17,6 +17,8 @@ type Props = {
 
 const inputClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-50";
+const selectClass =
+  "ui-select !min-h-[2.375rem] !rounded-lg !py-2 !pl-3 !pr-9";
 
 const outcomes: { value: ObservationOutcome; label: string }[] = [
   { value: "MET", label: "Demonstrated" },
@@ -117,7 +119,7 @@ export default function ReviewEvidenceEditor({
                       onChange={(event) =>
                         changeFinding(finding.id, { code: event.target.value })
                       }
-                      className={inputClass}
+                      className={selectClass}
                     >
                       <option value="">Choose a criterion</option>
                       {criteria.map((item) => (
@@ -137,7 +139,7 @@ export default function ReviewEvidenceEditor({
                           kind: event.target.value as FindingInput["kind"],
                         })
                       }
-                      className={inputClass}
+                      className={selectClass}
                     >
                       <option value="">Choose a type</option>
                       <option value="LOCAL">Specific passage</option>
@@ -169,7 +171,7 @@ export default function ReviewEvidenceEditor({
                     onChange={(event) =>
                       changeFinding(finding.id, { skillId: event.target.value })
                     }
-                    className={inputClass}
+                    className={selectClass}
                   >
                     <option value="">No skill tag</option>
                     {review.availableSkills.map((skill) => (
@@ -228,7 +230,7 @@ export default function ReviewEvidenceEditor({
                               ),
                             })
                           }
-                          className={inputClass}
+                          className={selectClass}
                         >
                           <option value="">Choose a paragraph</option>
                           {paragraphs.map((paragraph) => (
@@ -378,75 +380,77 @@ export default function ReviewEvidenceEditor({
           </p>
         )}
 
-        {observations.map((observation) => {
-          const skill = review.availableSkills.find(
-            (item) => item.id === observation.skillId,
-          );
-          return (
-            <div
-              key={observation.id}
-              className={`space-y-2 rounded-xl border p-3 transition ${
-                observation.approved
-                  ? "border-brand-200 bg-brand-50/20"
-                  : "border-slate-200 bg-white"
-              }`}
-            >
-              <label className="flex cursor-pointer items-start gap-2 text-sm font-semibold text-slate-800">
-                <input
-                  type="checkbox"
-                  checked={observation.approved}
-                  onChange={(event) =>
-                    changeObservation(observation.id, {
-                      approved: event.target.checked,
-                    })
-                  }
-                  className="mt-0.5 size-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600"
-                />
-                <span>{skill?.name ?? "Unavailable skill"}</span>
-              </label>
-              {skill?.description && (
-                <p className="text-xs text-slate-500">{skill.description}</p>
-              )}
-              {observation.approved && (
-                <>
-                  <label className="block space-y-1 text-xs font-medium text-slate-700">
-                    Observed outcome
-                    <select
-                      value={observation.outcome}
+        {observations.length > 0 && (
+          <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {observations.map((observation) => {
+              const skill = review.availableSkills.find(
+                (item) => item.id === observation.skillId,
+              );
+              return (
+                <div
+                  key={observation.id}
+                  className={`space-y-2 p-3.5 transition ${
+                    observation.approved ? "bg-brand-50/25" : ""
+                  }`}
+                >
+                  <label className="flex cursor-pointer items-start gap-2 text-sm font-semibold text-slate-800">
+                    <input
+                      type="checkbox"
+                      checked={observation.approved}
                       onChange={(event) =>
                         changeObservation(observation.id, {
-                          outcome: event.target.value as ObservationOutcome,
+                          approved: event.target.checked,
                         })
                       }
-                      className={inputClass}
-                    >
-                      {outcomes.map((item) => (
-                        <option key={item.value} value={item.value}>
-                          {item.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block space-y-1 text-xs font-medium text-slate-700">
-                    Evidence for this observation
-                    <textarea
-                      required
-                      rows={2}
-                      maxLength={10000}
-                      value={observation.rationale}
-                      onChange={(event) =>
-                        changeObservation(observation.id, {
-                          rationale: event.target.value,
-                        })
-                      }
-                      className={inputClass}
+                      className="mt-0.5 size-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600"
                     />
+                    <span>{skill?.name ?? "Unavailable skill"}</span>
                   </label>
-                </>
-              )}
-            </div>
-          );
-        })}
+                  {skill?.description && (
+                    <p className="pl-6 text-xs text-slate-500">{skill.description}</p>
+                  )}
+                  {observation.approved && (
+                    <div className="space-y-2 pl-6">
+                      <label className="block space-y-1 text-xs font-medium text-slate-700">
+                        Observed outcome
+                        <select
+                          value={observation.outcome}
+                          onChange={(event) =>
+                            changeObservation(observation.id, {
+                              outcome: event.target.value as ObservationOutcome,
+                            })
+                          }
+                          className={selectClass}
+                        >
+                          {outcomes.map((item) => (
+                            <option key={item.value} value={item.value}>
+                              {item.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="block space-y-1 text-xs font-medium text-slate-700">
+                        Evidence for this observation
+                        <textarea
+                          required
+                          rows={2}
+                          maxLength={10000}
+                          value={observation.rationale}
+                          onChange={(event) =>
+                            changeObservation(observation.id, {
+                              rationale: event.target.value,
+                            })
+                          }
+                          className={inputClass}
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
     </>
   );

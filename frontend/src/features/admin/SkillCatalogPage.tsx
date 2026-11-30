@@ -4,6 +4,7 @@ import {
   field,
   managementRequest,
   panel,
+  selectField,
   type SkillRow,
 } from "../management/managementApi";
 import AdminSection from "./AdminSection";
@@ -154,7 +155,7 @@ export default function SkillCatalogPage() {
               <select
                 value={areaFilter}
                 onChange={(event) => setAreaFilter(event.target.value)}
-                className={`${field} mt-1 font-normal`}
+                className={`${selectField} mt-1 font-normal`}
               >
                 <option value="ALL">All skill areas</option>
                 {["WRITING", "READING", "LISTENING", "SPEAKING"].map((a) => (
@@ -347,7 +348,7 @@ export default function SkillCatalogPage() {
                 </label>
                 <label className="block text-sm font-medium text-slate-800">
                   Skill area <span className="text-red-600">*</span>
-                  <select name="skillArea" className={`${field} mt-1`}>
+                  <select name="skillArea" className={`${selectField} mt-1`}>
                     {["WRITING", "READING", "LISTENING", "SPEAKING"].map((a) => (
                       <option key={a}>{a}</option>
                     ))}
@@ -436,7 +437,7 @@ export default function SkillCatalogPage() {
                   name="skillId"
                   value={targetSkillId}
                   onChange={(event) => selectTargetSkill(event.target.value)}
-                  className={`${field} mt-1`}
+                  className={`${selectField} mt-1`}
                 >
                   <option value="">Choose a skill from catalog or dropdown</option>
                   {skills.map((s) => (
@@ -597,7 +598,7 @@ export default function SkillCatalogPage() {
                               onChange={(event) =>
                                 setCandidateSkillId(event.target.value)
                               }
-                              className={`${field} mt-1`}
+                              className={`${selectField} mt-1`}
                             >
                               <option value="">Select skill to add</option>
                               {eligibleCandidates.map((s) => (

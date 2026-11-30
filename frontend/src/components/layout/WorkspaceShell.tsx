@@ -52,33 +52,21 @@ function isActivePath(pathname: string, item: ShellNavItem) {
 
 function SidebarNav({
   groups,
-  accountBase,
   navLabel,
-  unreadBadge,
   onNavigate,
 }: {
   groups: ShellNavGroup[];
-  accountBase: string;
   navLabel: string;
-  unreadBadge: string | null;
   onNavigate?: () => void;
 }) {
-  const accountItems: ShellNavItem[] = [
-    { to: `${accountBase}/dashboard`, label: "Account overview", icon: "layout" },
-    { to: `${accountBase}/profile`, label: "Profile", icon: "user" },
-    { to: `${accountBase}/notifications`, label: "Notifications", icon: "bell" },
-  ];
-
-  const renderItem = (item: ShellNavItem, compact = false) => (
+  const renderItem = (item: ShellNavItem) => (
     <NavLink
       key={item.to}
       to={item.to}
       end={item.end}
       onClick={onNavigate}
       className={({ isActive }) =>
-        `group relative flex items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500 ${
-          compact ? "min-h-10 py-2" : "min-h-11 py-2.5"
-        } ${
+        `group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500 ${
           isActive
             ? "bg-brand-50 font-semibold text-brand-900"
             : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
@@ -114,11 +102,6 @@ function SidebarNav({
               </span>
             )}
           </span>
-          {item.icon === "bell" && unreadBadge && (
-            <span className="rounded-full bg-brand-600 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white tabular-nums">
-              {unreadBadge}
-            </span>
-          )}
         </>
       )}
     </NavLink>
@@ -134,12 +117,6 @@ function SidebarNav({
           {group.items.map((item) => renderItem(item))}
         </div>
       ))}
-      <div className="space-y-0.5 border-t border-slate-200/80 pt-5">
-        <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
-          Account
-        </p>
-        {accountItems.map((item) => renderItem(item, true))}
-      </div>
     </nav>
   );
 }
@@ -170,14 +147,19 @@ export default function WorkspaceShell({
   const unread = formatUnreadBadge(notifications);
   const unreadBadge = unread.count > 0 ? unread.badgeText : null;
 
+  const isReviewDetail =
+    pathname.startsWith("/teacher/reviews/") &&
+    pathname.length > "/teacher/reviews/".length;
+
   const activeItem = groups
     .flatMap((group) => group.items)
     .filter((item) => isActivePath(pathname, item))
     .sort((a, b) => b.to.length - a.to.length)[0];
-  const pageTitle =
-    activeItem?.label ??
-    ACCOUNT_TITLES.find(([suffix]) => pathname.includes(suffix))?.[1] ??
-    "Account";
+  const pageTitle = isReviewDetail
+    ? "Review detail"
+    : (activeItem?.label ??
+      ACCOUNT_TITLES.find(([suffix]) => pathname.includes(suffix))?.[1] ??
+      "Account");
 
   useEffect(() => {
     function onPointerDown(event: PointerEvent) {
@@ -232,9 +214,7 @@ export default function WorkspaceShell({
         <div className="flex-1 overflow-y-auto">
           <SidebarNav
             groups={groups}
-            accountBase={accountBase}
             navLabel={labels.nav}
-            unreadBadge={unreadBadge}
           />
         </div>
       </aside>
@@ -266,9 +246,7 @@ export default function WorkspaceShell({
             </div>
             <SidebarNav
               groups={groups}
-              accountBase={accountBase}
               navLabel={`${labels.nav} (mobile)`}
-              unreadBadge={unreadBadge}
               onNavigate={closeDrawer}
             />
           </aside>
@@ -296,6 +274,21 @@ export default function WorkspaceShell({
                 <li aria-hidden="true" className="hidden text-slate-300 sm:block">
                   <Icon name="chevronRight" size={14} />
                 </li>
+                {isReviewDetail && (
+                  <>
+                    <li className="hidden shrink-0 sm:block">
+                      <Link
+                        to="/teacher/reviews"
+                        className="font-medium text-slate-500 transition-colors hover:text-brand-700 hover:underline"
+                      >
+                        Review Queue
+                      </Link>
+                    </li>
+                    <li aria-hidden="true" className="hidden text-slate-300 sm:block">
+                      <Icon name="chevronRight" size={14} />
+                    </li>
+                  </>
+                )}
                 <li
                   aria-current="page"
                   className="truncate text-base font-semibold text-slate-900"
@@ -347,7 +340,7 @@ export default function WorkspaceShell({
                   <span className="block max-w-[150px] truncate text-sm font-semibold leading-tight text-slate-900">
                     {user?.displayName ?? caption}
                   </span>
-                  <span className="block text-xs font-medium leading-tight text-slate-500">
+                  <span className="block whitespace-nowrap text-xs font-medium leading-tight text-slate-500">
                     {roleLabel}
                   </span>
                 </span>

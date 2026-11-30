@@ -410,10 +410,10 @@ function Content({ student }: { student: boolean }) {
                         ? "Submit a new instructor application"
                         : "Apply to become an instructor"}
                     </span>
-                    <span className="rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-600 group-open:hidden">
+                    <span className="shrink-0 whitespace-nowrap rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-600 group-open:hidden">
                       Open form
                     </span>
-                    <span className="hidden rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 group-open:inline">
+                    <span className="hidden shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 group-open:inline">
                       Hide form
                     </span>
                   </summary>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { field } from "../managementApi";
+import { field, selectField } from "../managementApi";
 import {
   STATUS_BADGES,
   changedFields,
@@ -223,7 +223,7 @@ function ItemRow({
             onChange={(event) =>
               setDraft({ ...draft, sectionId: event.target.value || null })
             }
-            className={`${field} mt-1`}
+            className={`${selectField} mt-1`}
           >
             <option value="">No section</option>
             {sections.map((row) => (

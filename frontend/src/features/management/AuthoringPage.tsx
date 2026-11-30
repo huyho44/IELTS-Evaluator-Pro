@@ -10,8 +10,13 @@ import {
   managementError,
   field,
   panel,
+  selectField,
   type Catalog,
 } from "./managementApi";
+
+function pluralize(count: number, singular: string, plural = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
 
 type Template = {
   instructions: string;
@@ -58,6 +63,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
   const [curriculumSubTab, setCurriculumSubTab] =
     useState<CurriculumSubTab>("settings");
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showDirectory, setShowDirectory] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -278,146 +284,186 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
       )}
 
       <section className={`${panel} shadow-2xs`} aria-label="Course selector">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Course directory
-            </h2>
-            <p className="text-xs text-slate-500">
-              Switch between courses or filter by{" "}
-              <span className="font-semibold text-slate-700">DRAFT</span> status to reopen unfinished courses.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                { key: "ALL", label: "All" },
-                { key: "DRAFT", label: "Drafts" },
-                { key: "PUBLISHED", label: "Published" },
-                { key: "HIDDEN", label: "Hidden" },
-                { key: "ARCHIVED", label: "Archived" },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setStatusFilter(tab.key)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  statusFilter === tab.key
-                    ? "bg-brand-700 text-white"
-                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                }`}
-              >
-                {tab.label} ({statusCounts[tab.key]})
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
-          <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Search courses
-            <input
-              type="search"
-              value={courseQuery}
-              onChange={(event) => setCourseQuery(event.target.value)}
-              placeholder="Search by course title or instructor..."
-              className={`${field} mt-1 font-normal`}
-            />
-          </label>
-          <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Quick select course
-            <select
-              className={`${field} mt-1 font-normal`}
-              value={courseId}
-              onChange={(e) => setCourseId(e.target.value)}
-            >
-              <option value="">Choose a course</option>
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title} · {c.status}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        {loading && !catalog ? (
-          <p className="text-sm text-slate-500" role="status">
-            Loading catalog...
-          </p>
-        ) : !filteredCourses.length ? (
-          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-5 text-center text-sm text-slate-600">
-            No courses match this status or search query.
-          </div>
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {filteredCourses.map((c) => {
-              const isSelected = c.id === courseId;
-              const mine = c.courseInstructors.find(
-                (i) => i.instructorId === session?.user.id,
-              );
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setCourseId(c.id)}
-                  className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition ${
-                    isSelected
-                      ? "border-brand-400 bg-brand-50/50 ring-2 ring-brand-600/15"
-                      : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900">
+                {selected ? selected.title : "Course directory"}
+              </h2>
+              {selected && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    COURSE_STATUS_BADGES[selected.status] ??
+                    "border border-slate-200 bg-slate-100 text-slate-700"
                   }`}
                 >
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="line-clamp-2 text-sm font-bold text-slate-900">
-                        {c.title}
-                      </span>
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                          COURSE_STATUS_BADGES[c.status] ??
-                          "border border-slate-200 bg-slate-100 text-slate-700"
-                        }`}
-                      >
-                        {c.status}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      {c.chapters.length} sections · {c.learningItems.length}{" "}
-                      items · {c.assignments.length} assignments
-                    </p>
-                  </div>
+                  {selected.status}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-xs tabular-nums text-slate-500">
+              {selected
+                ? `${pluralize(selected.chapters.length, "section")} · ${pluralize(selected.learningItems.length, "item")} · ${pluralize(selected.assignments.length, "assignment")}`
+                : "Select a course below or browse by status to begin authoring."}
+            </p>
+          </div>
 
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px]">
-                    {instructor ? (
-                      <span
-                        className={`font-semibold ${
-                          mine ? "text-brand-800" : "text-slate-500"
-                        }`}
-                      >
-                        {mine
-                          ? `Your role: ${mine.responsibility}`
-                          : "Read-only (not assigned)"}
-                      </span>
-                    ) : (
-                      <span className="text-slate-500">
-                        {c.courseInstructors.length} instructor
-                        {c.courseInstructors.length === 1 ? "" : "s"}
-                      </span>
-                    )}
-                    <span
-                      className={`font-semibold ${
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="w-full sm:w-64">
+              <label className="sr-only" htmlFor="quick-select-course">
+                Quick select course
+              </label>
+              <select
+                id="quick-select-course"
+                className={selectField}
+                value={courseId}
+                onChange={(e) => {
+                  setCourseId(e.target.value);
+                  setShowDirectory(false);
+                }}
+              >
+                <option value="">Choose a course</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title} · {c.status}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowDirectory((prev) => !prev)}
+              aria-expanded={showDirectory || !selected}
+              className="ui-btn-secondary min-h-10 shrink-0 whitespace-nowrap"
+            >
+              {showDirectory
+                ? "Hide directory"
+                : `Browse all courses (${courses.length})`}
+            </button>
+          </div>
+        </div>
+
+        {(showDirectory || !selected) && (
+          <div className="space-y-4 border-t border-slate-100 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { key: "ALL", label: "All" },
+                    { key: "DRAFT", label: "Drafts" },
+                    { key: "PUBLISHED", label: "Published" },
+                    { key: "HIDDEN", label: "Hidden" },
+                    { key: "ARCHIVED", label: "Archived" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setStatusFilter(tab.key)}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                      statusFilter === tab.key
+                        ? "bg-brand-700 text-white"
+                        : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    {tab.label} ({statusCounts[tab.key]})
+                  </button>
+                ))}
+              </div>
+              <div className="w-full sm:w-72">
+                <label className="sr-only" htmlFor="search-courses-directory">
+                  Search courses
+                </label>
+                <input
+                  id="search-courses-directory"
+                  type="search"
+                  value={courseQuery}
+                  onChange={(event) => setCourseQuery(event.target.value)}
+                  placeholder="Search by course title or instructor..."
+                  className={field}
+                />
+              </div>
+            </div>
+
+            {loading && !catalog ? (
+              <p className="text-sm text-slate-500" role="status">
+                Loading catalog...
+              </p>
+            ) : !filteredCourses.length ? (
+              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-5 text-center text-sm text-slate-600">
+                No courses match this status or search query.
+              </div>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {filteredCourses.map((c) => {
+                  const isSelected = c.id === courseId;
+                  const mine = c.courseInstructors.find(
+                    (i) => i.instructorId === session?.user.id,
+                  );
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        setCourseId(c.id);
+                        setShowDirectory(false);
+                      }}
+                      className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition ${
                         isSelected
-                          ? "text-brand-800"
-                          : "text-slate-400"
+                          ? "border-brand-400 bg-brand-50/50 ring-2 ring-brand-600/15"
+                          : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
                       }`}
                     >
-                      {isSelected ? "Opened" : "Open →"}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="line-clamp-2 text-sm font-bold text-slate-900">
+                            {c.title}
+                          </span>
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                              COURSE_STATUS_BADGES[c.status] ??
+                              "border border-slate-200 bg-slate-100 text-slate-700"
+                            }`}
+                          >
+                            {c.status}
+                          </span>
+                        </div>
+                        <p className="text-xs tabular-nums text-slate-500">
+                          {pluralize(c.chapters.length, "section")} ·{" "}
+                          {pluralize(c.learningItems.length, "item")} ·{" "}
+                          {pluralize(c.assignments.length, "assignment")}
+                        </p>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px]">
+                        {instructor ? (
+                          <span
+                            className={`font-semibold ${
+                              mine ? "text-brand-800" : "text-slate-500"
+                            }`}
+                          >
+                            {mine
+                              ? `Your role: ${mine.responsibility}`
+                              : "Read-only (not assigned)"}
+                          </span>
+                        ) : (
+                          <span className="text-slate-500">
+                            {pluralize(c.courseInstructors.length, "instructor")}
+                          </span>
+                        )}
+                        <span
+                          className={`font-semibold ${
+                            isSelected ? "text-brand-800" : "text-slate-500"
+                          }`}
+                        >
+                          {isSelected ? "Opened" : "Open →"}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -617,7 +663,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                             <select
                               name="status"
                               defaultValue={course.status}
-                              className={`${field} mt-1`}
+                              className={`${selectField} mt-1`}
                             >
                               {["DRAFT", "PUBLISHED", "HIDDEN", "ARCHIVED"].map(
                                 (s) => (
@@ -708,7 +754,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                           </label>
                           <label className="block text-sm font-medium text-slate-800">
                             Section
-                            <select name="chapterId" className={`${field} mt-1`}>
+                            <select name="chapterId" className={`${selectField} mt-1`}>
                               <option value="">No section</option>
                               {course.chapters.map((c) => (
                                 <option key={c.id} value={c.id}>
@@ -893,9 +939,9 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                     <h2 className="text-lg font-bold text-slate-900">
                       Content and assignments
                     </h2>
-                    <span className="text-xs text-slate-500">
-                      {course.chapters.length} sections ·{" "}
-                      {course.learningItems.length} items
+                    <span className="text-xs tabular-nums text-slate-500">
+                      {pluralize(course.chapters.length, "section")} ·{" "}
+                      {pluralize(course.learningItems.length, "item")}
                     </span>
                   </div>
 
@@ -1049,7 +1095,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                     >
                       <label className="block text-sm font-medium text-slate-800">
                         Create or update
-                        <select name="assignmentId" className={`${field} mt-1`}>
+                        <select name="assignmentId" className={`${selectField} mt-1`}>
                           <option value="">New assignment</option>
                           {course.assignments.map((a) => (
                             <option key={a.id} value={a.id}>
@@ -1071,7 +1117,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                         <select
                           required
                           name="activityVersionId"
-                          className={`${field} mt-1`}
+                          className={`${selectField} mt-1`}
                         >
                           <option value="">Choose activity</option>
                           {practiceActivities.map((v) => (
@@ -1085,7 +1131,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                         Rubric (Writing only; leave empty for quizzes)
                         <select
                           name="rubricId"
-                          className={`${field} mt-1`}
+                          className={`${selectField} mt-1`}
                         >
                           <option value="">Choose rubric</option>
                           {catalog?.rubrics
@@ -1099,7 +1145,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                       </label>
                       <label className="block text-sm font-medium text-slate-800">
                         Assessment mode
-                        <select name="mode" className={`${field} mt-1`}>
+                        <select name="mode" className={`${selectField} mt-1`}>
                           <option value="PRACTICE">
                             Practice: provisional AI feedback allowed by release policy
                           </option>
@@ -1163,7 +1209,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                       </label>
                       <label className="block text-sm font-medium text-slate-800">
                         Publication policy
-                        <select name="releaseMode" className={`${field} mt-1`}>
+                        <select name="releaseMode" className={`${selectField} mt-1`}>
                           {[
                             "IMMEDIATE",
                             "MANUAL",
@@ -1290,7 +1336,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
               >
                 <label className="block text-sm font-medium text-slate-800">
                   Writing rubric
-                  <select required name="rubricId" className={`${field} mt-1`}>
+                  <select required name="rubricId" className={`${selectField} mt-1`}>
                     <option value="">Choose rubric</option>
                     {catalog?.rubrics
                       .filter((r) => r.taskType.startsWith("WRITING"))
@@ -1304,7 +1350,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="block text-sm font-medium text-slate-800">
                     Provider
-                    <select name="provider" className={`${field} mt-1`}>
+                    <select name="provider" className={`${selectField} mt-1`}>
                       <option value="OPENAI">OpenAI Responses</option>
                       <option value="JSON_HTTP">Custom JSON gateway</option>
                     </select>

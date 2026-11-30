@@ -397,11 +397,6 @@ function ReviewDetailContent() {
                 <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                   {releaseLabel}
                 </span>
-                {rubric && (
-                  <span className="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-800">
-                    {rubric.rubricCode} · v{rubric.versionNo}
-                  </span>
-                )}
               </div>
             </div>
 
@@ -443,7 +438,7 @@ function ReviewDetailContent() {
         )}
 
         <div
-          className="sticky top-14 z-10 -mx-1 flex items-center gap-2 rounded-xl border border-brand-200 bg-white/95 px-3 py-2 shadow-xs backdrop-blur lg:hidden"
+          className="sticky top-14 z-10 -mx-1 flex items-center gap-2 rounded-xl border border-brand-200 bg-white/95 px-3 py-2 shadow-xs backdrop-blur xl:hidden"
           aria-label="Quick section jump"
         >
           <a
@@ -460,10 +455,10 @@ function ReviewDetailContent() {
           </a>
         </div>
 
-        <div className="grid items-start gap-6 lg:grid-cols-12">
+        <div className="grid items-start gap-6 xl:grid-cols-12">
           <div
             id="student-submission-panel"
-            className="min-w-0 space-y-4 scroll-mt-28 lg:col-span-6 lg:scroll-mt-20"
+            className="min-w-0 space-y-4 scroll-mt-28 xl:col-span-6 xl:scroll-mt-20"
           >
             <details
               open
@@ -504,16 +499,16 @@ function ReviewDetailContent() {
               </div>
 
               {paragraphs.length > 0 ? (
-                <div className="space-y-3">
+                <div className="divide-y divide-slate-100">
                   {paragraphs.map((paragraph) => (
                     <div
                       key={paragraph.id}
-                      className="flex items-start gap-3 rounded-lg border border-slate-100 bg-slate-50/80 p-3.5"
+                      className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-baseline gap-3 py-3 first:pt-1 last:pb-1"
                     >
-                      <span className="mt-0.5 shrink-0 rounded-md border border-brand-200 bg-brand-50 px-2 py-0.5 font-mono text-xs font-bold text-brand-800">
+                      <span className="select-none font-mono text-xs font-semibold text-slate-500">
                         P{paragraph.paragraphNo}
                       </span>
-                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
+                      <p className="whitespace-pre-wrap text-[15px] leading-7 text-slate-800">
                         {paragraph.text}
                       </p>
                     </div>
@@ -801,7 +796,7 @@ function ReviewDetailContent() {
 
           <section
             id="instructor-rubric-panel"
-            className="min-w-0 space-y-4 scroll-mt-28 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs sm:p-6 lg:col-span-6 lg:scroll-mt-20"
+            className="min-w-0 space-y-4 scroll-mt-28 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs sm:p-6 xl:col-span-6 xl:scroll-mt-20"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>

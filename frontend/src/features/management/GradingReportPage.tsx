@@ -29,6 +29,7 @@ type Report = {
 
 const METRIC_STATUS_COLOR: Record<string, string> = {
   COMPLETED: "bg-emerald-500",
+  SUCCEEDED: "bg-emerald-500",
   CONFIRMED: "bg-emerald-500",
   PASSED: "bg-emerald-500",
   PENDING: "bg-amber-500",
@@ -39,6 +40,29 @@ const METRIC_STATUS_COLOR: Record<string, string> = {
   FAILED: "bg-rose-500",
   CANCELLED: "bg-slate-400",
 };
+
+const METRIC_STATUS_LABELS: Record<string, string> = {
+  PENDING: "Pending",
+  CLAIMED: "Claimed",
+  CONFIRMED: "Confirmed",
+  CANCELLED: "Cancelled",
+  COMPLETED: "Completed",
+  SUCCEEDED: "Succeeded",
+  PASSED: "Passed",
+  FLAGGED: "Flagged",
+  FAILED: "Failed",
+  QUEUED: "Queued",
+  RUNNING: "Running",
+  AI_NOT_CONFIGURED: "AI not configured",
+};
+
+function formatStatusLabel(status: string): string {
+  const mapped = METRIC_STATUS_LABELS[status];
+  if (mapped) return mapped;
+  const words = status.toLowerCase().split("_").filter(Boolean);
+  if (!words.length) return status;
+  return words[0].charAt(0).toUpperCase() + words[0].slice(1) + (words.length > 1 ? ` ${words.slice(1).join(" ")}` : "");
+}
 
 export default function GradingReportPage() {
   const { pathname } = useLocation();
@@ -76,7 +100,7 @@ export default function GradingReportPage() {
       >
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
-            Grading operations
+            Grading reports
           </h1>
           <p className="mt-1 text-sm text-slate-600">
             Pipeline counts for grading runs, AI quality routing, teacher review cases, and recent provider calls.
@@ -216,11 +240,11 @@ export default function GradingReportPage() {
                           <div key={status} className="space-y-1">
                             <div className="flex items-center justify-between gap-3 text-sm">
                               <dt className="font-medium text-slate-700">
-                                {status}
+                                {formatStatusLabel(status)}
                               </dt>
-                              <dd className="font-bold text-slate-900">
+                              <dd className="font-bold tabular-nums text-slate-900">
                                 {count}{" "}
-                                <span className="text-xs font-normal text-slate-400">
+                                <span className="text-xs font-normal text-slate-500">
                                   ({pct}%)
                                 </span>
                               </dd>

@@ -68,43 +68,53 @@ export default function AuditLogPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-      <header>
-        <p className="ui-eyebrow">Accountability</p>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900">Audit log</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Every sensitive change: accounts, roles, grades, content, moderation
-          and passwords. Newest first.
-        </p>
+    <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-8 sm:py-7">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/80 pb-5">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
+            Audit log
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Every sensitive change: accounts, roles, grades, content, moderation
+            and passwords. Newest first.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => load(filters, null)}
+          className="ui-btn-secondary min-h-10 shrink-0 whitespace-nowrap"
+        >
+          {loading ? "Refreshing..." : "Refresh"}
+        </button>
       </header>
       <form
         onSubmit={submit}
-        className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:grid-cols-2 lg:grid-cols-6"
+        className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
       >
-        {(
-          [
-            ["action", "Action", "e.g. PASSWORD_RESET", "text"],
-            ["entityType", "Entity type", "e.g. Course", "text"],
-            ["entityKey", "Entity id", "", "text"],
-            ["from", "From", "", "datetime-local"],
-            ["to", "To", "", "datetime-local"],
-          ] as const
-        ).map(([key, label, placeholder, type]) => (
-          <label key={key} className="block text-xs font-medium text-slate-700">
-            {label}
-            <input
-              type={type}
-              value={draft[key] ?? ""}
-              placeholder={placeholder}
-              onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
-              className="ui-input mt-1 text-sm"
-            />
-          </label>
-        ))}
-        <div className="flex items-end gap-2">
-          <button type="submit" className="ui-btn-primary">
-            Filter
-          </button>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {(
+            [
+              ["action", "Action", "e.g. PASSWORD_RESET", "text"],
+              ["entityType", "Entity type", "e.g. Course", "text"],
+              ["entityKey", "Entity id", "", "text"],
+              ["from", "From", "", "datetime-local"],
+              ["to", "To", "", "datetime-local"],
+            ] as const
+          ).map(([key, label, placeholder, type]) => (
+            <label key={key} className="block min-w-0 text-xs font-medium text-slate-700">
+              {label}
+              <input
+                type={type}
+                value={draft[key] ?? ""}
+                placeholder={placeholder}
+                onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
+                className="ui-input mt-1 text-sm"
+              />
+            </label>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
           <button
             type="button"
             onClick={() => {
@@ -112,9 +122,12 @@ export default function AuditLogPage() {
               setFilters(EMPTY);
               load(EMPTY, null);
             }}
-            className="ui-btn-secondary"
+            className="ui-btn-secondary min-h-10"
           >
             Clear
+          </button>
+          <button type="submit" className="ui-btn-primary min-h-10">
+            Filter
           </button>
         </div>
       </form>
@@ -123,52 +136,108 @@ export default function AuditLogPage() {
           {error}
         </p>
       )}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-2xs">
-        <table className="w-full min-w-[720px] text-left text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
-            <tr>
-              <th className="px-4 py-2 font-medium">When</th>
-              <th className="px-4 py-2 font-medium">Actor</th>
-              <th className="px-4 py-2 font-medium">Action</th>
-              <th className="px-4 py-2 font-medium">Entity</th>
-              <th className="px-4 py-2 font-medium">Details</th>
-            </tr>
-          </thead>
-          <tbody>
-            {events.map((event) => (
-              <tr key={event.id} className="border-b border-slate-100 align-top">
-                <td className="whitespace-nowrap px-4 py-2 text-slate-600">
-                  {new Date(event.occurredAt).toLocaleString()}
-                </td>
-                <td className="px-4 py-2 text-slate-800">
-                  {event.actor ? event.actor.displayName : "System"}
-                  {event.actor && (
-                    <span className="block text-xs text-slate-400">{event.actor.email}</span>
-                  )}
-                </td>
-                <td className="px-4 py-2 font-mono text-xs font-semibold text-slate-800">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+        <div className="divide-y divide-slate-100 xl:hidden">
+          {events.map((event) => (
+            <article key={event.id} className="space-y-2 p-4 text-sm">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <span className="break-all font-mono text-xs font-semibold text-slate-900">
                   {event.action}
-                </td>
-                <td className="px-4 py-2 text-xs text-slate-600">
+                </span>
+                <span className="text-xs tabular-nums text-slate-500">
+                  {new Date(event.occurredAt).toLocaleString()}
+                </span>
+              </div>
+              <div className="text-xs text-slate-700">
+                <span className="font-semibold">
+                  {event.actor ? event.actor.displayName : "System"}
+                </span>
+                {event.actor && (
+                  <span className="ml-1.5 break-all text-slate-500">
+                    ({event.actor.email})
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700">
                   {event.entityType}
-                  <span className="block break-all font-mono text-slate-400">{event.entityKey}</span>
-                </td>
-                <td className="px-4 py-2">
-                  {event.afterJson != null && (
-                    <details>
-                      <summary className="cursor-pointer text-xs font-semibold text-brand-700">
-                        Show
-                      </summary>
-                      <pre className="mt-1 max-w-md overflow-x-auto whitespace-pre-wrap break-all rounded bg-slate-50 p-2 text-[11px] text-slate-700">
-                        {JSON.stringify({ before: event.beforeJson, after: event.afterJson }, null, 2)}
-                      </pre>
-                    </details>
-                  )}
-                </td>
+                </span>
+                <span
+                  title={event.entityKey}
+                  className="max-w-full break-all font-mono text-[11px] text-slate-500"
+                >
+                  {event.entityKey}
+                </span>
+              </div>
+              {event.afterJson != null && (
+                <details className="pt-1">
+                  <summary className="inline-flex min-h-9 cursor-pointer items-center text-xs font-semibold text-brand-700 hover:underline">
+                    Show details
+                  </summary>
+                  <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-slate-50 p-2.5 text-[11px] text-slate-700">
+                    {JSON.stringify({ before: event.beforeJson, after: event.afterJson }, null, 2)}
+                  </pre>
+                </details>
+              )}
+            </article>
+          ))}
+        </div>
+        <div className="hidden xl:block">
+          <table className="w-full table-auto text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
+              <tr>
+                <th className="px-3 py-2.5 font-semibold">When</th>
+                <th className="px-3 py-2.5 font-semibold">Actor</th>
+                <th className="px-3 py-2.5 font-semibold">Action</th>
+                <th className="px-3 py-2.5 font-semibold">Entity</th>
+                <th className="px-3 py-2.5 text-right font-semibold">Details</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {events.map((event) => (
+                <tr key={event.id} className="align-top">
+                  <td className="whitespace-nowrap px-3 py-2.5 text-xs tabular-nums text-slate-600">
+                    {new Date(event.occurredAt).toLocaleString()}
+                  </td>
+                  <td className="max-w-[11rem] px-3 py-2.5 text-slate-800">
+                    <span className="block truncate font-medium">
+                      {event.actor ? event.actor.displayName : "System"}
+                    </span>
+                    {event.actor && (
+                      <span className="block truncate text-xs text-slate-500" title={event.actor.email}>
+                        {event.actor.email}
+                      </span>
+                    )}
+                  </td>
+                  <td className="max-w-[11rem] break-words px-3 py-2.5 font-mono text-xs font-semibold text-slate-800">
+                    {event.action}
+                  </td>
+                  <td className="max-w-[10rem] px-3 py-2.5 text-xs text-slate-600">
+                    <span className="block font-medium text-slate-700">{event.entityType}</span>
+                    <span
+                      title={event.entityKey}
+                      className="block truncate font-mono text-[11px] text-slate-500"
+                    >
+                      {event.entityKey}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5 text-right">
+                    {event.afterJson != null && (
+                      <details className="text-left">
+                        <summary className="cursor-pointer text-right text-xs font-semibold text-brand-700 hover:underline">
+                          Show
+                        </summary>
+                        <pre className="mt-1.5 max-w-sm overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-slate-50 p-2 text-[11px] text-slate-700">
+                          {JSON.stringify({ before: event.beforeJson, after: event.afterJson }, null, 2)}
+                        </pre>
+                      </details>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {!loading && events.length === 0 && !error && (
           <p className="px-4 py-8 text-center text-sm text-slate-500">No matching events.</p>
         )}
@@ -185,6 +254,6 @@ export default function AuditLogPage() {
           </button>
         )}
       </div>
-    </div>
+    </main>
   );
 }

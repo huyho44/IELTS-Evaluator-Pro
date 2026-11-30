@@ -4,6 +4,7 @@ import {
   field,
   managementRequest,
   panel,
+  selectField,
   type Catalog,
   type UserRow,
 } from "../management/managementApi";
@@ -140,7 +141,7 @@ export default function CourseAssignmentsPage() {
                 setCourseQuery(event.target.value);
                 setFocusSelected(false);
               }}
-              placeholder="Search by course title, status, or assigned instructor..."
+              placeholder="Search title, status, or instructor..."
               className={`${field} mt-1 font-normal`}
             />
           </label>
@@ -303,7 +304,7 @@ export default function CourseAssignmentsPage() {
                 required
                 value={courseId}
                 onChange={(event) => setCourseId(event.target.value)}
-                className={`${field} mt-1.5`}
+                className={`${selectField} mt-1.5`}
               >
                 <option value="">Choose course</option>
                 {courses.map((course) => (
@@ -316,7 +317,7 @@ export default function CourseAssignmentsPage() {
 
             <label className="block text-sm font-medium text-slate-800">
               Active instructor <span className="text-red-600">*</span>
-              <select required name="instructorId" className={`${field} mt-1.5`}>
+              <select required name="instructorId" className={`${selectField} mt-1.5`}>
                 <option value="">Choose instructor</option>
                 {instructors.map((user) => (
                   <option key={user.id} value={user.id}>
@@ -332,12 +333,12 @@ export default function CourseAssignmentsPage() {
 
             <label className="block text-sm font-medium text-slate-800">
               Responsibility
-              <select name="responsibility" className={`${field} mt-1.5`}>
+              <select name="responsibility" className={`${selectField} mt-1.5`}>
                 <option value="REVIEWER">
-                  REVIEWER — Claim &amp; grade in review queue
+                  REVIEWER — Claim &amp; grade reviews
                 </option>
                 <option value="OWNER">
-                  OWNER — Full course authoring &amp; grading
+                  OWNER — Full authoring &amp; grading
                 </option>
               </select>
             </label>

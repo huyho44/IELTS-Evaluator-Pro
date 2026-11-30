@@ -342,6 +342,7 @@ function LessonContent({
                   targetType="LEARNING_ITEM"
                   targetId={lessonId}
                   label="Report this lesson"
+                  className="inline-flex min-h-10 items-center text-xs font-semibold text-slate-600 hover:text-red-600 hover:underline"
                 />
               </div>
             </header>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { field } from "../managementApi";
+import { field, selectField } from "../managementApi";
 import type { AuthoringProps, SkillRow } from "./authoringTypes";
 import {
   changeType,
@@ -104,7 +104,7 @@ export default function QuizBuilder({
                 skillIds: [],
               })
             }
-            className={`${field} mt-1`}
+            className={`${selectField} mt-1`}
           >
             <option value="READING">Reading</option>
             <option value="LISTENING">Listening (audio added later)</option>
@@ -115,7 +115,7 @@ export default function QuizBuilder({
           <select
             value={draft.sectionId}
             onChange={(event) => update({ sectionId: event.target.value })}
-            className={`${field} mt-1`}
+            className={`${selectField} mt-1`}
           >
             <option value="">No section</option>
             {course.chapters.map((chapter) => (
@@ -269,7 +269,7 @@ function QuestionEditor({
             onChange={(event) =>
               onChange(changeType(question, event.target.value as QuestionType))
             }
-            className={`${field} mt-1`}
+            className={`${selectField} mt-1`}
           >
             {Object.entries(TYPE_LABELS).map(([value, label]) => (
               <option key={value} value={value}>

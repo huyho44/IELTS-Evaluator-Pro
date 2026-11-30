@@ -10,6 +10,7 @@ import {
   type CourseLearningItem,
 } from "./courseDetailApi";
 import CourseEnrollmentPanel from "./CourseEnrollmentPanel";
+import type { EnrollmentStatus } from "./enrollmentsApi";
 import {
   getSyllabusStorageKey,
   readStoredOpenSectionIds,
@@ -173,6 +174,8 @@ export default function CourseDetailPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [enrollmentStatus, setEnrollmentStatus] =
+    useState<EnrollmentStatus | null>(null);
   const [openSectionsByKey, setOpenSectionsByKey] = useState<{
     key: string;
     ids: string[];
@@ -386,6 +389,7 @@ export default function CourseDetailPage({
                 targetType="COURSE"
                 targetId={course.id}
                 label="Report course"
+                className="inline-flex min-h-10 items-center text-xs font-semibold text-slate-600 hover:text-red-600 hover:underline"
               />
             )}
           </div>
@@ -415,7 +419,8 @@ export default function CourseDetailPage({
                 {course.description || "No description available yet."}
               </p>
 
-              {hasLessonProgress && (
+              {hasLessonProgress &&
+                !(enrollmentStatus === "COMPLETED" && lessonProgressPct === 100) && (
                 <div className="mt-5 rounded-xl border border-brand-200/80 bg-brand-50/40 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span className="font-semibold text-slate-900">
@@ -507,6 +512,12 @@ export default function CourseDetailPage({
                 courseId={course.id}
                 enrollmentOpen={course.enrollmentOpen}
                 accessToken={accessToken}
+                completedLessonSummary={
+                  lessonCount > 0
+                    ? `${completedLessons} of ${lessonCount} published ${lessonCount === 1 ? "lesson" : "lessons"} completed`
+                    : undefined
+                }
+                onStatusChange={setEnrollmentStatus}
               />
             </section>
 

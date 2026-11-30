@@ -44,15 +44,30 @@ export default function ModerationPage() {
   }, [status, reload]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-      <header>
-        <p className="ui-eyebrow">Content safety</p>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900">Moderation</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Review reported content. Upholding a report about a discussion post
-          hides the post; for lessons and courses you choose whether to hide
-          them. A reason is always required and every decision is audited.
-        </p>
+    <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-8 sm:py-7">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/80 pb-5">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
+            Moderation
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Review reported content. Upholding a report about a discussion post
+            hides the post; for lessons and courses you choose whether to hide
+            them. A reason is always required and every decision is audited.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={!reports && !error}
+          onClick={() => {
+            setReports(null);
+            setError("");
+            setReload((v) => v + 1);
+          }}
+          className="ui-btn-secondary min-h-10 shrink-0 whitespace-nowrap"
+        >
+          Refresh
+        </button>
       </header>
       <div role="tablist" aria-label="Report status" className="flex flex-wrap gap-2">
         {FILTERS.map((filter) => (
@@ -96,7 +111,7 @@ export default function ModerationPage() {
           ))}
         </ul>
       )}
-    </div>
+    </main>
   );
 }
 

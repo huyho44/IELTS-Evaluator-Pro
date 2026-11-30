@@ -4,6 +4,7 @@ import {
   field,
   managementRequest,
   panel,
+  selectField,
   type UserRow,
 } from "../management/managementApi";
 import { getRoleBadgeClass } from "../management/workspaceTheme";
@@ -120,7 +121,7 @@ export default function AccountsPage() {
               <select
                 value={roleFilter}
                 onChange={(event) => setRoleFilter(event.target.value)}
-                className={`${field} mt-1 font-normal`}
+                className={`${selectField} mt-1 font-normal`}
               >
                 <option value="ALL">All roles</option>
                 <option value="LEARNER">LEARNER</option>
@@ -133,7 +134,7 @@ export default function AccountsPage() {
               <select
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value)}
-                className={`${field} mt-1 font-normal`}
+                className={`${selectField} mt-1 font-normal`}
               >
                 <option value="ALL">All statuses</option>
                 <option value="ACTIVE">ACTIVE</option>
@@ -163,7 +164,86 @@ export default function AccountsPage() {
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-lg border border-slate-200/80">
+          <div className="space-y-3 md:hidden">
+            {filtered.map((account) => {
+              const isEditing = selectedId === account.id;
+              return (
+                <article
+                  key={account.id}
+                  className={`rounded-xl border p-3.5 transition ${
+                    isEditing
+                      ? "border-brand-300 bg-brand-50/50"
+                      : "border-slate-200 bg-white"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                          isEditing
+                            ? "bg-brand-700 text-white"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {account.displayName.charAt(0).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {account.displayName}
+                        </p>
+                        <p className="truncate break-all text-xs text-slate-500">
+                          {account.email}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        STATUS_BADGE[account.status] ??
+                        "border border-slate-200 bg-slate-100 text-slate-700"
+                      }`}
+                    >
+                      {account.status}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                    <div className="flex flex-wrap gap-1.5">
+                      {account.roles.length ? (
+                        account.roles.map((role) => (
+                          <span
+                            key={role}
+                            className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${getRoleBadgeClass(role)}`}
+                          >
+                            {role}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-xs text-slate-500">No roles</span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedId(isEditing ? "" : account.id);
+                        setRoleValidationError("");
+                      }}
+                      aria-label={`Edit ${account.displayName}`}
+                      className={`inline-flex min-h-10 shrink-0 items-center rounded-lg px-3.5 text-xs font-semibold transition ${
+                        isEditing
+                          ? "bg-brand-700 text-white"
+                          : "border border-brand-200 bg-white text-brand-900 hover:bg-brand-50"
+                      }`}
+                    >
+                      {isEditing ? "Editing" : "Edit"}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="hidden overflow-x-auto rounded-lg border border-slate-200/80 md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-brand-100 bg-brand-50/70 text-xs font-semibold uppercase tracking-wide text-brand-950">
                 <tr>
@@ -352,7 +432,7 @@ export default function AccountsPage() {
                 <select
                   name="status"
                   defaultValue={selected.status}
-                  className={`${field} mt-1.5`}
+                  className={`${selectField} mt-1.5`}
                 >
                   <option value="ACTIVE">ACTIVE</option>
                   <option value="SUSPENDED">SUSPENDED</option>
