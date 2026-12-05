@@ -8,6 +8,7 @@ import {
   validateRubric,
   type EvaluationRow,
 } from './writing-evaluation.js';
+import { PIPELINE_PROMPTS } from './writing-contract.js';
 
 const row: EvaluationRow = {
   id: 'synthetic-1',
@@ -148,5 +149,66 @@ describe('writing evaluation protocol', () => {
         criteria: DEMO_EVALUATION_RUBRIC.criteria.slice(1),
       }),
     ).toThrow('one of each');
+  });
+  it('accepts public-dataset labels without a rater id and labels the report as a benchmark', () => {
+    const publicRow = {
+      ...row,
+      id: 'public-1',
+      labelSource: 'public-dataset',
+    };
+    const [parsed] = validateDataset([publicRow]);
+    expect(parsed.labelSource).toBe('public-dataset');
+    expect(parsed).not.toHaveProperty('raterId');
+    expect(() =>
+      validateDataset([{ ...publicRow, labelSource: 'teacher-guess' }]),
+    ).toThrow('labelSource');
+    const report = summarizeEvaluation(
+      [parsed],
+      [
+        assessPrediction(
+          parsed,
+          { assessment: prediction() },
+          DEMO_EVALUATION_RUBRIC,
+        ),
+      ],
+      DEMO_EVALUATION_RUBRIC,
+    );
+    expect(report.evaluationType).toBe(
+      'PUBLIC_DATASET_BENCHMARK_NOT_EXPERT_VALIDATED',
+    );
+    expect(report.limitations.join(' ')).toContain(
+      'third-party public dataset',
+    );
+  });
+  it('builds a baseline payload without rubric definitions while keeping the same schema', () => {
+    const proposed = evaluationInput(
+      row,
+      DEMO_EVALUATION_RUBRIC,
+      'OPENAI',
+      'configured-model',
+    );
+    const baseline = evaluationInput(
+      row,
+      DEMO_EVALUATION_RUBRIC,
+      'OPENAI',
+      'configured-model',
+      'baseline',
+    );
+    expect(proposed.input.instructions).toBe(
+      PIPELINE_PROMPTS.proposed.instructions,
+    );
+    expect(baseline.input.instructions).toBe(
+      PIPELINE_PROMPTS.baseline.instructions,
+    );
+    expect(baseline.input.schema).toEqual(proposed.input.schema);
+    expect(baseline.paragraphs).toEqual(proposed.paragraphs);
+    const baselineRubric = JSON.stringify(
+      (baseline.input.context as { rubric: unknown }).rubric,
+    );
+    expect(baselineRubric).toContain('Task Response');
+    expect(baselineRubric).not.toContain('definition');
+    expect(
+      JSON.stringify((proposed.input.context as { rubric: unknown }).rubric),
+    ).toContain('definition');
   });
 });

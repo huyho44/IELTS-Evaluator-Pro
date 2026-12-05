@@ -12,18 +12,23 @@ import type {
 } from '../grading/grading-provider.js';
 import {
   DEMO_CRITERIA,
-  WRITING_INSTRUCTIONS,
+  PIPELINE_PROMPTS,
   WRITING_SCHEMA,
 } from './writing-contract.js';
 
 export const CRITERIA = ['TR', 'CC', 'LR', 'GRA'] as const;
 export type CriterionCode = (typeof CRITERIA)[number];
 export type Scores = Record<CriterionCode, number>;
+// expert: independent qualified raters; public-dataset: third-party labels that the
+// team has not re-rated; synthetic: plumbing fixtures only.
+export const LABEL_SOURCES = ['expert', 'public-dataset', 'synthetic'] as const;
+export type LabelSource = (typeof LABEL_SOURCES)[number];
+export type EvaluationPipeline = 'baseline' | 'proposed';
 export type EvaluationRow = {
   id: string;
   split: 'dev' | 'holdout';
   opportunityGroup: string;
-  labelSource: 'expert' | 'synthetic';
+  labelSource: LabelSource;
   raterId?: string;
   task: string;
   text: string;
@@ -81,8 +86,9 @@ export function validateDataset(input: unknown[]): EvaluationRow[] {
     ids.add(id);
     if (row.split !== 'dev' && row.split !== 'holdout')
       throw new Error(`Invalid split for ${id}`);
-    if (row.labelSource !== 'expert' && row.labelSource !== 'synthetic')
+    if (!LABEL_SOURCES.includes(row.labelSource as LabelSource))
       throw new Error(`Declare labelSource for ${id}`);
+    const labelSource = row.labelSource as LabelSource;
     const opportunityGroup = nonempty(row.opportunityGroup, 'opportunityGroup');
     const split = groups.get(opportunityGroup);
     if (split && split !== row.split)
@@ -101,8 +107,8 @@ export function validateDataset(input: unknown[]): EvaluationRow[] {
       id,
       split: row.split,
       opportunityGroup,
-      labelSource: row.labelSource,
-      ...(row.labelSource === 'expert'
+      labelSource,
+      ...(labelSource === 'expert'
         ? { raterId: nonempty(row.raterId, 'raterId for expert labels') }
         : {}),
       task: nonempty(row.task, 'task'),
@@ -164,6 +170,7 @@ export function evaluationInput(
   rubric: EvaluationRubric,
   provider: string,
   model: string,
+  pipeline: EvaluationPipeline = 'proposed',
 ): {
   input: GradingInput;
   paragraphs: RevisionParagraph[];
@@ -188,7 +195,7 @@ export function evaluationInput(
     input: {
       provider,
       model,
-      instructions: WRITING_INSTRUCTIONS,
+      instructions: PIPELINE_PROMPTS[pipeline].instructions,
       schema: WRITING_SCHEMA,
       settings: {},
       // Deliberately construct the provider payload: no labels, rater IDs or split metadata.
@@ -196,7 +203,18 @@ export function evaluationInput(
         task: row.task,
         taskInstructions:
           'IELTS Writing Task 2: assess the submitted response.',
-        rubric,
+        // The baseline sees criterion names only: no definitions or band descriptors.
+        rubric:
+          pipeline === 'baseline'
+            ? {
+                code: rubric.code,
+                versionNo: rubric.versionNo,
+                criteria: rubric.criteria.map(({ code, name }) => ({
+                  code,
+                  name,
+                })),
+              }
+            : rubric,
         paragraphs: fixedParagraphs,
         skills: [],
         untrustedSubmission: row.text,
@@ -329,10 +347,13 @@ export function summarizeEvaluation(
   const anchorsTotal = results.reduce((n, r) => n + r.anchorsTotal, 0),
     anchorsValid = results.reduce((n, r) => n + r.anchorsValid, 0);
   const synthetic = rows.some((r) => r.labelSource === 'synthetic');
+  const publicDataset = rows.some((r) => r.labelSource === 'public-dataset');
   return {
     evaluationType: synthetic
       ? 'SYNTHETIC_SMOKE_TEST_NOT_ACCURACY_EVIDENCE'
-      : 'EXTERNAL_EXPERT_LABEL_EVALUATION',
+      : publicDataset
+        ? 'PUBLIC_DATASET_BENCHMARK_NOT_EXPERT_VALIDATED'
+        : 'EXTERNAL_EXPERT_LABEL_EVALUATION',
     rubric: {
       code: rubric.code,
       versionNo: rubric.versionNo,
@@ -384,6 +405,11 @@ export function summarizeEvaluation(
       ...(synthetic
         ? [
             'Synthetic labels are illustrative test values, not expert judgments.',
+          ]
+        : []),
+      ...(publicDataset
+        ? [
+            'Labels come from a third-party public dataset and were not re-rated by qualified examiners for this study.',
           ]
         : []),
       ...(rubric.isDemo

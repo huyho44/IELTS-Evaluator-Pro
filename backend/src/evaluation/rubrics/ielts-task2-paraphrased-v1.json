@@ -1,0 +1,156 @@
+{
+  "code": "IELTS_TASK2_PARAPHRASED",
+  "versionNo": 1,
+  "isDemo": false,
+  "note": "Team-written paraphrase of the publicly available IELTS Writing Task 2 band descriptors, used only to brief the model in the B3 evaluation. It is not the official text and not an official IELTS scoring instrument.",
+  "criteria": [
+    {
+      "code": "TR",
+      "name": "Task Response",
+      "definition": "How fully and relevantly the essay answers every part of the question, states a clear position and develops it with explained, supported ideas.",
+      "weight": 0.25,
+      "maxScore": 9,
+      "bandDescriptors": [
+        {
+          "band": 9,
+          "descriptor": "Every part of the question is answered in depth; the position is clear throughout and ideas are fully extended and well supported."
+        },
+        {
+          "band": 8,
+          "descriptor": "All parts are answered well; ideas are relevant, extended and supported, with only occasional gaps."
+        },
+        {
+          "band": 7,
+          "descriptor": "All parts are addressed and a clear position is kept; main ideas are developed, though some may be over-generalised or lack focus."
+        },
+        {
+          "band": 6,
+          "descriptor": "All parts are addressed but some more fully than others; a position is given but conclusions may be unclear; some ideas are underdeveloped."
+        },
+        {
+          "band": 5,
+          "descriptor": "Only part of the question is addressed or the format is not always suitable; the position is not always clear; ideas are limited or repetitive."
+        },
+        {
+          "band": 4,
+          "descriptor": "The question is answered minimally or tangentially; the position is unclear; ideas are few, irrelevant or unsupported."
+        },
+        {
+          "band": 3,
+          "descriptor": "The essay barely responds to the task; ideas are very limited and largely undeveloped."
+        }
+      ]
+    },
+    {
+      "code": "CC",
+      "name": "Coherence and Cohesion",
+      "definition": "How logically information and ideas are organised and linked across and within paragraphs, including use of cohesive devices and referencing.",
+      "weight": 0.25,
+      "maxScore": 9,
+      "bandDescriptors": [
+        {
+          "band": 9,
+          "descriptor": "Organisation is effortless to follow; linking is used so naturally it attracts no attention; paragraphing is skilful."
+        },
+        {
+          "band": 8,
+          "descriptor": "Ideas are sequenced logically; cohesion is well managed and paragraphing is sufficient and appropriate."
+        },
+        {
+          "band": 7,
+          "descriptor": "Ideas progress clearly overall; a range of linking devices is used, with some over- or under-use; each paragraph has a clear central topic."
+        },
+        {
+          "band": 6,
+          "descriptor": "Organisation is coherent with overall progression, but linking can be faulty or mechanical and referencing is not always clear; paragraphing may be uneven."
+        },
+        {
+          "band": 5,
+          "descriptor": "Some organisation is present but progression is weak; linking is limited, inaccurate or repetitive; paragraphing may be missing or illogical."
+        },
+        {
+          "band": 4,
+          "descriptor": "Ideas are not arranged coherently; few basic linking words are used, often inaccurately; paragraphing is unclear."
+        },
+        {
+          "band": 3,
+          "descriptor": "Ideas are not organised logically; linking is very limited and does not show relationships between ideas."
+        }
+      ]
+    },
+    {
+      "code": "LR",
+      "name": "Lexical Resource",
+      "definition": "How wide, precise and appropriate the vocabulary is, including collocation and word formation, and how errors affect communication.",
+      "weight": 0.25,
+      "maxScore": 9,
+      "bandDescriptors": [
+        {
+          "band": 9,
+          "descriptor": "A wide, natural and sophisticated vocabulary is used with full flexibility; slips are very rare."
+        },
+        {
+          "band": 8,
+          "descriptor": "A wide vocabulary conveys precise meaning, including less common items; occasional inaccuracies in choice or collocation."
+        },
+        {
+          "band": 7,
+          "descriptor": "Vocabulary is flexible and fairly precise with some less common items and awareness of style and collocation; some errors in choice or spelling."
+        },
+        {
+          "band": 6,
+          "descriptor": "Vocabulary is adequate for the task; less common words are attempted with some inaccuracy; errors occur but meaning stays clear."
+        },
+        {
+          "band": 5,
+          "descriptor": "Vocabulary is limited but minimally adequate; spelling or word-formation errors are noticeable and may cause some difficulty for the reader."
+        },
+        {
+          "band": 4,
+          "descriptor": "Only basic, often repetitive vocabulary is used; frequent errors in choice, formation or spelling can obscure meaning."
+        },
+        {
+          "band": 3,
+          "descriptor": "Vocabulary is very limited with little control of word formation and spelling; errors severely distort meaning."
+        }
+      ]
+    },
+    {
+      "code": "GRA",
+      "name": "Grammatical Range and Accuracy",
+      "definition": "How varied and accurate sentence structures are, including complex sentences and punctuation, and how errors affect communication.",
+      "weight": 0.25,
+      "maxScore": 9,
+      "bandDescriptors": [
+        {
+          "band": 9,
+          "descriptor": "A wide range of structures is used with full flexibility and accuracy; only rare slips."
+        },
+        {
+          "band": 8,
+          "descriptor": "A wide range of structures is used; most sentences are error-free with only occasional mistakes."
+        },
+        {
+          "band": 7,
+          "descriptor": "A variety of complex structures is used; error-free sentences are frequent, with good control despite a few errors."
+        },
+        {
+          "band": 6,
+          "descriptor": "A mix of simple and complex sentences is used; some grammar and punctuation errors occur but rarely reduce communication."
+        },
+        {
+          "band": 5,
+          "descriptor": "The range of structures is limited; complex sentences are attempted but tend to be less accurate; frequent errors can strain the reader."
+        },
+        {
+          "band": 4,
+          "descriptor": "Only a very limited range of structures is used, with rare subordinate clauses; errors predominate and punctuation is often faulty."
+        },
+        {
+          "band": 3,
+          "descriptor": "Sentence forms are attempted but grammar and punctuation errors dominate and distort meaning."
+        }
+      ]
+    }
+  ]
+}

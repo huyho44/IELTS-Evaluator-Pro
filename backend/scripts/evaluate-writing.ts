@@ -19,7 +19,7 @@ import {
   type EvaluationPrediction,
 } from '../src/evaluation/writing-evaluation.js';
 import {
-  WRITING_INSTRUCTIONS,
+  PIPELINE_PROMPTS,
   WRITING_SCHEMA,
 } from '../src/evaluation/writing-contract.js';
 
@@ -103,15 +103,21 @@ async function main() {
       'Synthetic smoke examples require --allow-synthetic and do not establish accuracy',
     );
   if (new Set(selected.map((row) => row.labelSource)).size > 1)
-    throw new Error('Do not mix synthetic and expert rows in one report');
+    throw new Error(
+      'Do not mix label sources (expert, public-dataset, synthetic) in one report',
+    );
   const rubricFile = option('rubric');
   const rubric = rubricFile
     ? validateRubric(JSON.parse(await readFile(rubricFile, 'utf8')) as unknown)
     : DEMO_EVALUATION_RUBRIC;
-  if (selected.some((row) => row.labelSource === 'expert') && rubric.isDemo)
+  if (selected.some((row) => row.labelSource !== 'synthetic') && rubric.isDemo)
     throw new Error(
-      'Expert evaluation requires --rubric with isDemo:false, the exact rubric used by the raters and a version identifier',
+      'Expert or public-dataset evaluation requires --rubric with isDemo:false, the rubric the labels are judged against and a version identifier',
     );
+  const pipeline = option('pipeline') ?? 'proposed';
+  if (pipeline !== 'proposed' && pipeline !== 'baseline')
+    throw new Error('--pipeline must be proposed or baseline');
+  const prompt = PIPELINE_PROMPTS[pipeline];
   const provider =
     option('provider') ?? process.env.EVALUATION_PROVIDER ?? 'OPENAI';
   const live = args.includes('--live');
@@ -121,9 +127,10 @@ async function main() {
     await save(output, {
       rubric: { code: rubric.code, versionNo: rubric.versionNo },
       split,
+      pipeline,
       contexts: selected.map((row) => ({
         id: row.id,
-        ...evaluationInput(row, rubric, provider, model).input,
+        ...evaluationInput(row, rubric, provider, model, pipeline).input,
       })),
       containsStudentText: true,
       note: 'Prepared provider payloads intentionally exclude labels and rater metadata. Keep this file private.',
@@ -171,7 +178,7 @@ async function main() {
       const started = Date.now();
       try {
         const result = await client.evaluateWithMetadata(
-          evaluationInput(row, rubric, provider, model).input,
+          evaluationInput(row, rubric, provider, model, pipeline).input,
         );
         prediction = {
           assessment: result.assessment,
@@ -197,15 +204,16 @@ async function main() {
   await save(output, {
     generatedAt: new Date().toISOString(),
     split,
+    pipeline,
     mode: live ? 'LIVE_PROVIDER' : 'OFFLINE_PREDICTIONS',
     provider: live ? provider : null,
     model: live ? model : null,
-    promptVersion: 'writing-clinic-demo-v1',
+    promptVersion: prompt.promptVersion,
     datasetSha256,
     promptSha256: createHash('sha256')
       .update(
         JSON.stringify({
-          instructions: WRITING_INSTRUCTIONS,
+          instructions: prompt.instructions,
           schema: WRITING_SCHEMA,
         }),
       )
