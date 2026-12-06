@@ -16,6 +16,7 @@ import {
   type LessonDetail,
   type LessonMaterial,
 } from "./lessonsApi";
+import { youtubeEmbedUrl } from "./videoEmbed";
 
 type LessonPageProps = {
   accessToken?: string | null;
@@ -56,6 +57,36 @@ function MaterialContent({ material }: { material: LessonMaterial }) {
         <p className="text-sm text-slate-500">
           This resource link is unavailable.
         </p>
+      );
+    }
+
+    const embedUrl = youtubeEmbedUrl(safeUrl.href);
+    if (embedUrl) {
+      return (
+        <figure className="max-w-3xl space-y-2">
+          <div className="aspect-video overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
+            <iframe
+              src={embedUrl}
+              title="Lesson video"
+              loading="lazy"
+              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+              className="h-full w-full"
+            />
+          </div>
+          <figcaption className="text-xs text-slate-500">
+            Video not playing?{" "}
+            <a
+              href={safeUrl.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-brand-700 hover:underline"
+            >
+              Open on YouTube ↗
+            </a>
+          </figcaption>
+        </figure>
       );
     }
 

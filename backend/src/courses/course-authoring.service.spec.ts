@@ -118,6 +118,15 @@ function fixture() {
           data,
         ),
       }),
+      create: async ({ data }: { data: Row }) => {
+        const id = '00000000-0000-4000-8000-000000000005';
+        const { lesson, ...item } = data;
+        items.push({ ...item, id });
+        lessons.push({ id, summary: lesson.create.summary });
+        for (const material of lesson.create.lessonMaterials.create)
+          materials.push({ ...material, lessonId: id });
+        return { ...item, id };
+      },
     },
     lesson: {
       update: async ({ where, data }: { where: Row; data: Row }) =>
@@ -133,6 +142,15 @@ function fixture() {
           data,
         ),
       create: async ({ data }: { data: Row }) => materials.push(data),
+      createMany: async ({ data }: { data: Row[] }) => materials.push(...data),
+      findMany: async ({ where }: { where: Row }) =>
+        materials.filter((m) => m.lessonId === where.lessonId),
+      deleteMany: async ({ where }: { where: Row }) => {
+        const keep = materials.filter(
+          (m) => m.lessonId !== where.lessonId || m.kind !== where.kind,
+        );
+        materials.splice(0, materials.length, ...keep);
+      },
     },
     auditEvent: {
       create: async ({ data }: { data: Row }) => audits.push(data),
@@ -221,6 +239,68 @@ describe('Course content editing (A8)', () => {
       'COURSE_SECTION_UPDATED',
       'COURSE_SECTION_UPDATED',
     ]);
+  });
+
+  it('creates a lesson with video links stored after the text', async () => {
+    const f = fixture();
+    await f.service.lesson(
+      COURSE,
+      {
+        title: 'Linking words',
+        contentText: 'Read first.',
+        position: 3,
+        links: ['https://youtu.be/dQw4w9WgXcQ', 'https://example.com/handout'],
+      },
+      teacher,
+    );
+    const created = f.materials.filter((m) => m.lessonId !== LESSON);
+    expect(created.map((m) => [m.kind, m.position, m.externalUrl])).toEqual([
+      ['TEXT', 1, undefined],
+      ['URL', 2, 'https://youtu.be/dQw4w9WgXcQ'],
+      ['URL', 3, 'https://example.com/handout'],
+    ]);
+    await expect(
+      f.service.lesson(
+        COURSE,
+        { title: 'x', contentText: 'y', position: 4, links: ['javascript:1'] },
+        teacher,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('replaces lesson links in order and keeps the text material', async () => {
+    const f = fixture();
+    await f.service.updateItem(
+      COURSE,
+      LESSON,
+      { links: ['https://youtu.be/one', 'https://youtu.be/two'] },
+      teacher,
+    );
+    await f.service.updateItem(
+      COURSE,
+      LESSON,
+      { links: ['https://youtu.be/two', 'https://youtu.be/three'] },
+      teacher,
+    );
+    expect(f.materials.map((m) => [m.kind, m.position, m.externalUrl])).toEqual(
+      [
+        ['TEXT', 1, undefined],
+        ['URL', 2, 'https://youtu.be/two'],
+        ['URL', 3, 'https://youtu.be/three'],
+      ],
+    );
+    expect(f.materials[0].contentText).toBe('Old text');
+    expect(f.audits.at(-1)).toMatchObject({ afterJson: { linkCount: 2 } });
+    await f.service.updateItem(COURSE, LESSON, { links: [] }, teacher);
+    expect(f.materials.map((m) => m.kind)).toEqual(['TEXT']);
+    await expect(
+      f.service.updateItem(
+        COURSE,
+        PRACTICE,
+        { links: ['https://youtu.be/x'] },
+        teacher,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('rejects invalid edits and other instructors', async () => {

@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { useSession } from "../auth/session";
 import ActionForm from "./ActionForm";
 import ContentEditor from "./authoring/ContentEditor";
+import { LessonLinksInput } from "./authoring/LessonLinks";
+import { cleanLinks } from "./authoring/lessonLinkUtils";
 import PrerequisitesEditor from "./authoring/PrerequisitesEditor";
 import QuizBuilder from "./authoring/QuizBuilder";
 import {
@@ -598,7 +600,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                             { id: "content", label: "Edit & hide content" },
                             { id: "prerequisites", label: "Prerequisites" },
                             { id: "section", label: "+ Section" },
-                            { id: "lesson", label: "+ Text lesson" },
+                            { id: "lesson", label: "+ Lesson" },
                             { id: "activity", label: "+ Writing activity" },
                             { id: "quiz", label: "+ Auto-graded quiz" },
                           ] as const
@@ -729,20 +731,25 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                         }
                       >
                         <ActionForm
-                          title="Add a text lesson"
+                          title="Add a lesson"
+                          description="Write the lesson text and optionally add YouTube videos or other resource links."
                           variant="instructor"
-                          label="Add text lesson"
+                          label="Add lesson"
                           busy={busy}
-                          submit={(data) =>
-                            run("POST", `/courses/${course.id}/lessons`, {
+                          submit={(data) => {
+                            const links = cleanLinks(
+                              data.getAll("links").map(String),
+                            );
+                            return run("POST", `/courses/${course.id}/lessons`, {
                               title: data.get("title"),
                               contentText: data.get("contentText"),
                               position: Number(data.get("position")),
                               ...(data.get("chapterId")
                                 ? { sectionId: data.get("chapterId") }
                                 : {}),
-                            })
-                          }
+                              ...(links.length ? { links } : {}),
+                            });
+                          }}
                         >
                           <label className="block text-sm font-medium text-slate-800">
                             Title
@@ -772,6 +779,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                               className={`${field} mt-1`}
                             />
                           </label>
+                          <LessonLinksInput name="links" />
                           <label className="block text-sm font-medium text-slate-800">
                             Position
                             <input

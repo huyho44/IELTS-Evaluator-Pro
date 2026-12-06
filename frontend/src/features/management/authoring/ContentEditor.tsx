@@ -6,6 +6,8 @@ import {
   type AuthoringProps,
   type CourseRow,
 } from "./authoringTypes";
+import { LessonLinksEditor } from "./LessonLinks";
+import { cleanLinks, sameLinks } from "./lessonLinkUtils";
 
 type Section = CourseRow["chapters"][number];
 type Item = CourseRow["learningItems"][number];
@@ -20,7 +22,7 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-// A8: edit titles, order and lesson text; hide or show sections and items.
+// A8: edit titles, order, lesson text and links; hide or show sections and items.
 // Hidden content disappears for learners but attempts and evidence are kept.
 export default function ContentEditor({ course, busy, run }: AuthoringProps) {
   const sections = [...course.chapters].sort((a, b) => a.position - b.position);
@@ -173,13 +175,22 @@ function ItemRow({
     summary: item.lesson?.summary ?? "",
     contentText: textMaterial?.contentText ?? "",
   };
+  const initialLinks = [...(item.lesson?.lessonMaterials ?? [])]
+    .filter((material) => material.kind === "URL" && material.externalUrl)
+    .sort((a, b) => a.position - b.position)
+    .map((material) => material.externalUrl as string);
   const [draft, setDraft] = useState(initial);
+  const [links, setLinks] = useState(initialLinks);
   const [open, setOpen] = useState(false);
   const path = `/courses/${courseId}/items/${item.id}`;
-  const changes = changedFields(initial, {
-    ...draft,
-    title: draft.title.trim(),
-  });
+  const linksChanged = !sameLinks(cleanLinks(links), initialLinks);
+  const changes = {
+    ...changedFields(initial, {
+      ...draft,
+      title: draft.title.trim(),
+    }),
+    ...(linksChanged ? { links: cleanLinks(links) } : {}),
+  };
   const section = sections.find((row) => row.id === item.chapterId);
   return (
     <form
@@ -247,7 +258,9 @@ function ItemRow({
             onClick={() => setOpen(!open)}
             className="text-xs font-semibold text-brand-700 hover:underline"
           >
-            {open ? "Hide lesson text" : "Edit lesson text"}
+            {open
+              ? "Hide lesson content"
+              : `Edit lesson content${initialLinks.length ? ` (${initialLinks.length} link${initialLinks.length > 1 ? "s" : ""})` : ""}`}
           </button>
           {open && (
             <div className="mt-2 space-y-2">
@@ -273,6 +286,7 @@ function ItemRow({
                   className={`${field} mt-1`}
                 />
               </label>
+              <LessonLinksEditor links={links} onChange={setLinks} />
             </div>
           )}
         </div>

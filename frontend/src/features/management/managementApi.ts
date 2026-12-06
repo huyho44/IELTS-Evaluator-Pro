@@ -52,6 +52,7 @@ export type CourseRow = {
         kind: string;
         position: number;
         contentText: string | null;
+        externalUrl?: string | null;
       }[];
     } | null;
     practiceActivity: {

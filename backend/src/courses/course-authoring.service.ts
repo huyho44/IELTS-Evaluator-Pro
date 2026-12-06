@@ -12,6 +12,7 @@ import type { Actor } from '../auth/auth.service.js';
 import { date, integer, object, text, uuid } from '../auth/validation.js';
 import { serializable } from '../submissions/transaction.js';
 import { NotifierService } from '../notifications/notifier.service.js';
+import { lessonLinks } from './lesson-links.js';
 @Injectable()
 export class CourseAuthoringService {
   private readonly notifier: NotifierService;
@@ -23,12 +24,13 @@ export class CourseAuthoringService {
   ) {
     this.notifier = notifier ?? new NotifierService(prisma);
   }
-  // Create a text lesson.
+  // Create a lesson: required text plus optional video/resource links.
   async lesson(courseId: string, input: unknown, actor: Actor) {
     await this.access.instructor(actor, courseId);
     const dto = object(input),
       title = text(dto.title, 'title', 240),
-      content = text(dto.contentText, 'contentText', 100000);
+      content = text(dto.contentText, 'contentText', 100000),
+      links = dto.links === undefined ? [] : lessonLinks(dto.links);
     const position = integer(dto.position, 'position', 1);
     const sectionId =
       dto.sectionId == null ? null : uuid(dto.sectionId, 'sectionId');
@@ -51,7 +53,14 @@ export class CourseAuthoringService {
           create: {
             summary: dto.summary == null ? null : text(dto.summary, 'summary'),
             lessonMaterials: {
-              create: { kind: 'TEXT', position: 1, contentText: content },
+              create: [
+                { kind: 'TEXT', position: 1, contentText: content },
+                ...links.map((externalUrl, index) => ({
+                  kind: 'URL' as const,
+                  position: index + 2,
+                  externalUrl,
+                })),
+              ],
             },
           },
         },
@@ -170,8 +179,9 @@ export class CourseAuthoringService {
   }
 
   // PATCH /courses/:id/items/:itemId
-  // { title?, position?, status?, sectionId?, summary?, contentText? }
-  // summary/contentText apply to lessons. Practice prompts are versioned and
+  // { title?, position?, status?, sectionId?, summary?, contentText?, links? }
+  // summary/contentText/links apply to lessons; links replaces the lesson's URL
+  // materials in order ([] removes them). Practice prompts are versioned and
   // are not edited in place, so past attempts keep the prompt they answered.
   async updateItem(
     courseId: string,
@@ -208,11 +218,14 @@ export class CourseAuthoringService {
       data.chapterId = sectionId;
     }
     const lessonEdit =
-      dto.summary !== undefined || dto.contentText !== undefined;
+      dto.summary !== undefined ||
+      dto.contentText !== undefined ||
+      dto.links !== undefined;
     if (lessonEdit && !before.lesson)
       throw new BadRequestException(
-        'summary and contentText can only be edited on lessons',
+        'summary, contentText and links can only be edited on lessons',
       );
+    const links = dto.links === undefined ? undefined : lessonLinks(dto.links);
     const summary =
       dto.summary === undefined
         ? undefined
@@ -256,6 +269,26 @@ export class CourseAuthoringService {
             },
           });
       }
+      if (links !== undefined) {
+        // Replace the URL materials; text and file materials keep their positions.
+        await tx.lessonMaterial.deleteMany({
+          where: { lessonId: itemId, kind: 'URL' },
+        });
+        const kept = await tx.lessonMaterial.findMany({
+          where: { lessonId: itemId },
+          select: { position: true },
+        });
+        const last = Math.max(0, ...kept.map((m) => m.position));
+        if (links.length)
+          await tx.lessonMaterial.createMany({
+            data: links.map((externalUrl, index) => ({
+              lessonId: itemId,
+              kind: 'URL' as const,
+              position: last + index + 1,
+              externalUrl,
+            })),
+          });
+      }
       await this.audit(
         tx,
         actor,
@@ -275,6 +308,7 @@ export class CourseAuthoringService {
           sectionId: item.chapterId,
           ...(summary !== undefined ? { summaryChanged: true } : {}),
           ...(contentText !== undefined ? { contentChanged: true } : {}),
+          ...(links !== undefined ? { linkCount: links.length } : {}),
         },
       );
       return item;
