@@ -35,7 +35,6 @@ type BoardProps = {
   /** Limits the board to one lesson or activity (lesson Q&A). */
   contextItemId?: string;
   heading?: string;
-  description?: string;
   /** Label for the primary new-thread button (defaults to "Ask a question"). */
   newThreadLabel?: string;
   /** Controlled selection, e.g. from the URL. Omit for internal state. */
@@ -50,7 +49,6 @@ export default function DiscussionBoard({
   courseId,
   contextItemId,
   heading = "Discussion",
-  description = "",
   newThreadLabel = "Ask a question",
   selectedThreadId,
   onSelectThread,
@@ -70,7 +68,7 @@ export default function DiscussionBoard({
 
   if (!session) {
     return (
-      <BoardFrame heading={heading} description={description}>
+      <BoardFrame heading={heading}>
         <p className="text-sm text-slate-600">
           <Link to="/login" className="font-semibold text-brand-700 hover:underline">
             Sign in
@@ -82,7 +80,7 @@ export default function DiscussionBoard({
   }
 
   return (
-    <BoardFrame heading={heading} description={description}>
+    <BoardFrame heading={heading}>
       {threadId ? (
         <ThreadView
           key={threadId}
@@ -105,11 +103,9 @@ export default function DiscussionBoard({
 
 function BoardFrame({
   heading,
-  description,
   children,
 }: {
   heading: string;
-  description: string;
   children: ReactNode;
 }) {
   return (
@@ -118,9 +114,6 @@ function BoardFrame({
       className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
     >
       <h2 className="text-lg font-semibold text-slate-900">{heading}</h2>
-      {description && (
-        <p className="mt-1 text-sm text-slate-600">{description}</p>
-      )}
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -234,7 +227,7 @@ function ThreadListView({
       )}
       {data.threads.length === 0 ? (
         <p className="text-sm text-slate-500">
-          No questions yet.{data.canPost ? " Be the first to ask." : ""}
+          No questions yet.
         </p>
       ) : (
         <ul className="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200">

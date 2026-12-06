@@ -386,9 +386,6 @@ export default function WritingAttemptPage({
               className: "border border-slate-200 bg-slate-50 text-slate-600",
             };
 
-  const selectedFeedbackKnown = selectedRevision
-    ? feedbackByRevision[selectedRevision]
-    : undefined;
   const hasConfirmedFeedback = revisions.some(
     (revision) => feedbackByRevision[revision.id] === true,
   );
@@ -703,10 +700,6 @@ export default function WritingAttemptPage({
                   className="w-full rounded-lg border border-slate-300 p-4 text-sm leading-7 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-slate-50"
                 />
               </label>
-              <p className="text-xs text-slate-500">
-                Save your draft before leaving. Submitting creates a fixed
-                revision that can be reviewed separately.
-              </p>
               {(expired || pastDue) && (
                 <p className="text-sm text-amber-800">
                   The editing window has ended. Your saved draft is retained;
@@ -761,11 +754,6 @@ export default function WritingAttemptPage({
                   <h2 className="text-base font-bold text-slate-900">
                     Earlier submissions
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {canEdit
-                      ? `Viewing submitted Revision ${selectedRevisionObj?.revisionNo ?? 1} while drafting Revision ${nextRevision}`
-                      : `Viewing submitted Revision ${selectedRevisionObj?.revisionNo ?? 1} (Revision ${nextRevision} draft is read-only)`}
-                  </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {revisions.map((revision) => (
@@ -887,13 +875,6 @@ export default function WritingAttemptPage({
               </h2>
               {canRevise ? (
                 <>
-                  <p className="text-sm leading-6 text-slate-600">
-                    {selectedFeedbackKnown === true
-                      ? `Use your feedback to prepare revision ${nextRevision}. Earlier text and assessments remain in revision history.`
-                      : selectedFeedbackKnown === false
-                        ? `Feedback is not ready yet. You can still start revision ${nextRevision} from your latest essay, or wait for feedback first.`
-                        : `Prepare revision ${nextRevision} from your latest submitted essay. Earlier revisions remain preserved.`}
-                  </p>
                   <button
                     type="button"
                     disabled={!!busy || uncertain}

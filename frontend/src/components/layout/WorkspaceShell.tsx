@@ -12,7 +12,6 @@ import Logo from "../ui/Logo";
 export type ShellNavItem = {
   to: string;
   label: string;
-  subtitle?: string;
   icon: IconName;
   /** Only active on an exact path match. */
   end?: boolean;
@@ -22,7 +21,7 @@ export type ShellNavGroup = { label: string; items: ShellNavItem[] };
 
 export type WorkspaceShellProps = {
   workspace: "instructor" | "admin";
-  /** Caption under the logo and first breadcrumb segment. */
+  /** First breadcrumb segment. */
   caption: string;
   homeTo: string;
   /** Prefix for the shared account pages, e.g. "/teacher". */
@@ -90,18 +89,7 @@ function SidebarNav({
                 : "shrink-0 text-slate-400 transition-colors group-hover:text-slate-600"
             }
           />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate leading-tight">{item.label}</span>
-            {item.subtitle && (
-              <span
-                className={`mt-0.5 block truncate text-xs font-normal ${
-                  isActive ? "text-brand-700/80" : "text-slate-500"
-                }`}
-              >
-                {item.subtitle}
-              </span>
-            )}
-          </span>
+          <span className="min-w-0 flex-1 truncate leading-tight">{item.label}</span>
         </>
       )}
     </NavLink>
@@ -208,7 +196,7 @@ export default function WorkspaceShell({
             to={homeTo}
             className="min-w-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500"
           >
-            <Logo caption={caption} />
+            <Logo />
           </Link>
         </div>
         <div className="flex-1 overflow-y-auto">
@@ -233,7 +221,7 @@ export default function WorkspaceShell({
           />
           <aside className="relative flex h-full w-[min(18rem,85vw)] animate-slide-in-left flex-col overflow-y-auto bg-white shadow-popover">
             <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 pl-5 pr-3">
-              <Logo caption={caption} />
+              <Logo />
               <button
                 ref={drawerCloseRef}
                 type="button"

@@ -144,10 +144,6 @@ function LearningContent({
     }
   }
 
-  const hasSuggestedPractice =
-    recommendations?.recommendedActivities.some(
-      (item) => item.learningItem.kind === "PRACTICE",
-    ) ?? false;
 
   const observedSkills =
     profile?.skills.filter(
@@ -166,9 +162,6 @@ function LearningContent({
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
               My Learning
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
-              Continue your courses or practice recommended skills.
-            </p>
           </div>
           <button
             type="button"
@@ -246,24 +239,11 @@ function LearningContent({
             >
               Suggested next activities
             </h2>
-            <p className="text-sm leading-relaxed text-slate-600">
-              Based on your confirmed learning evidence and available course
-              activities.
-            </p>
           </div>
-
-          {hasSuggestedPractice && (
-            <p className="border-l-2 border-l-brand-500 bg-slate-50 px-3.5 py-2 text-xs leading-relaxed text-slate-700">
-              Starting a suggested practice uses an available attempt and begins
-              its time limit. An existing in-progress attempt for that version
-              will resume.
-            </p>
-          )}
 
           {!recommendations.recommendedActivities.length ? (
             <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
-              No suitable activity is available right now. Browse your enrolled
-              courses or ask your instructor about the next practice.
+              No suitable activity is available right now.
             </p>
           ) : (
             <div
@@ -332,11 +312,6 @@ function LearningContent({
             >
               Your skill evidence
             </h2>
-            <p className="text-sm leading-relaxed text-slate-600">
-              Only accepted, published assessments update these observations.
-              They describe the evidence so far and are not an IELTS band
-              prediction.
-            </p>
           </div>
 
           {!profile.skills.length ? (
@@ -423,15 +398,11 @@ function LearningContent({
                       </div>
                     ) : (
                       <p className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-600">
-                        No confirmed observations recorded yet. Complete a practice or graded activity to start building skill evidence.
+                        No confirmed observations recorded yet.
                       </p>
                     )
                   ) : unobservedSkills.length > 0 ? (
                     <div className="space-y-3">
-                      <p className="text-xs leading-relaxed text-slate-600">
-                        Complete a diagnostic activity or receive confirmed
-                        instructor feedback to build evidence for these skills.
-                      </p>
                       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                         {unobservedSkills.map((skill) => (
                           <li

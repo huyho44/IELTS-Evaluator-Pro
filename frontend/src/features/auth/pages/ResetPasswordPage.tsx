@@ -49,7 +49,6 @@ export default function ResetPasswordPage() {
   return (
     <AuthLayout
       title="Choose a new password"
-      description="Your new password must be at least 8 characters. All signed-in devices will be signed out."
       allowSignedIn
       footer={
         <Link className={linkClass} to="/login">
@@ -86,7 +85,6 @@ export default function ResetPasswordPage() {
             autoComplete="new-password"
             minLength={8}
             maxLength={256}
-            hint="At least 8 characters."
           />
           <PasswordField
             id="reset-password-confirm"

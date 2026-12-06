@@ -51,9 +51,6 @@ export default function ChangePasswordForm({
     >
       <div className="border-b border-slate-100 pb-2">
         <h2 className="text-base font-bold text-slate-900">Password</h2>
-        <p className="mt-0.5 text-xs text-slate-500">
-          Changing your password signs you out on every other device.
-        </p>
       </div>
       <fieldset disabled={busy} className="min-w-0 space-y-4">
         <PasswordField
@@ -73,7 +70,6 @@ export default function ChangePasswordForm({
             autoComplete="new-password"
             minLength={8}
             maxLength={256}
-            hint="At least 8 characters."
           />
           <PasswordField
             id="confirm-new-password"

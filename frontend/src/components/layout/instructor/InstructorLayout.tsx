@@ -18,7 +18,6 @@ const GROUPS = [
     items: INSTRUCTOR_NAV_ITEMS.map((item) => ({
       to: item.to,
       label: item.label,
-      subtitle: item.subtitle,
       icon: ICONS[item.key],
     })),
   },

@@ -35,11 +35,6 @@ export default function ContentEditor({ course, busy, run }: AuthoringProps) {
         <h2 className="text-base font-bold text-slate-900">
           Edit and hide content
         </h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Hidden sections and items are removed from the learner view. Past
-          attempts, grades and skill evidence are kept. Hiding a section hides
-          everything inside it.
-        </p>
       </div>
       <div className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">

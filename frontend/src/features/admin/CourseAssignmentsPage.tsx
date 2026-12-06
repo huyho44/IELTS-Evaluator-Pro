@@ -33,17 +33,15 @@ const COURSE_STATUS_BADGE: Record<string, string> = {
 
 const RESPONSIBILITY_BADGE: Record<
   string,
-  { badge: string; label: string; description: string }
+  { badge: string; label: string }
 > = {
   OWNER: {
     badge: "border border-violet-200 bg-violet-100 text-violet-900",
     label: "OWNER",
-    description: "Full course authoring, rubrics & review access",
   },
   REVIEWER: {
     badge: "border border-teal-200 bg-teal-50 text-teal-800",
     label: "REVIEWER",
-    description: "Grading & review queue access",
   },
 };
 
@@ -76,7 +74,6 @@ export default function CourseAssignmentsPage() {
   return (
     <AdminSection
       title="Course assignments"
-      description="Assign active instructors as course OWNER or REVIEWER and record a reason."
       {...section}
     >
       <div className="mb-4 flex flex-wrap gap-2 xl:hidden">
@@ -108,9 +105,6 @@ export default function CourseAssignmentsPage() {
               >
                 Courses &amp; assigned instructors
               </h2>
-              <p className="text-xs text-slate-500">
-                Click a course to target it in the assignment panel.
-              </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {selected && (
@@ -206,7 +200,6 @@ export default function CourseAssignmentsPage() {
                           RESPONSIBILITY_BADGE[item.responsibility] ?? {
                             badge: "border border-slate-200 bg-slate-100 text-slate-700",
                             label: item.responsibility,
-                            description: "",
                           };
                         const email = emailByInstructorId.get(item.instructorId);
                         return (
@@ -245,7 +238,7 @@ export default function CourseAssignmentsPage() {
                     </ul>
                   ) : (
                     <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
-                      No instructors assigned yet. Select this course to assign an OWNER or REVIEWER.
+                      No instructors assigned yet.
                     </p>
                   )}
                 </article>
@@ -257,7 +250,6 @@ export default function CourseAssignmentsPage() {
         <div id="assign-instructor-panel" className="min-w-0 scroll-mt-20 xl:sticky xl:top-20">
           <ActionForm
             title="Assign an instructor"
-            description="Only active users with the INSTRUCTOR role appear in the instructor list."
             variant="admin"
             label="Save assignment"
             busy={section.busy || !courses.length || !instructors.length}
@@ -325,10 +317,6 @@ export default function CourseAssignmentsPage() {
                   </option>
                 ))}
               </select>
-              <span className="mt-1 block text-xs font-normal text-slate-500">
-                {instructors.length} active instructor
-                {instructors.length === 1 ? "" : "s"} eligible.
-              </span>
             </label>
 
             <label className="block text-sm font-medium text-slate-800">
@@ -342,21 +330,6 @@ export default function CourseAssignmentsPage() {
                 </option>
               </select>
             </label>
-
-            <div className="grid grid-cols-2 gap-2 text-[11px]">
-              <div className="rounded-lg border border-brand-100 bg-brand-50/40 p-2 text-brand-950">
-                <span className="font-bold">OWNER</span>
-                <p className="mt-0.5 text-slate-600">
-                  Manage syllabus, rubrics &amp; grade reviews.
-                </p>
-              </div>
-              <div className="rounded-lg border border-teal-100 bg-teal-50/40 p-2 text-teal-950">
-                <span className="font-bold">REVIEWER</span>
-                <p className="mt-0.5 text-slate-600">
-                  Claim, confirm &amp; publish assigned reviews.
-                </p>
-              </div>
-            </div>
 
             <label className="block text-sm font-medium text-slate-800">
               Reason <span className="text-red-600">*</span>

@@ -8,7 +8,6 @@ export default function PasswordField({
   autoComplete,
   minLength,
   maxLength,
-  hint,
 }: {
   id: string;
   label: string;
@@ -17,10 +16,8 @@ export default function PasswordField({
   autoComplete: string;
   minLength?: number;
   maxLength?: number;
-  hint?: string;
 }) {
   const [visible, setVisible] = useState(false);
-  const hintId = hint ? `${id}-hint` : undefined;
   return (
     <div>
       <label htmlFor={id} className="ui-label">
@@ -36,7 +33,6 @@ export default function PasswordField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           required
-          aria-describedby={hintId}
           className="ui-input pr-16"
         />
         <button
@@ -49,11 +45,6 @@ export default function PasswordField({
           {visible ? "Hide" : "Show"}
         </button>
       </div>
-      {hint && (
-        <p id={hintId} className="mt-1.5 text-xs text-slate-500">
-          {hint}
-        </p>
-      )}
     </div>
   );
 }

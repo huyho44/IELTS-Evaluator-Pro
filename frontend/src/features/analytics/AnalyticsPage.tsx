@@ -43,10 +43,6 @@ export default function AnalyticsPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
             Course analytics
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Enrollment, completion, activity, submissions, official band averages
-            and the review backlog for each course.
-          </p>
         </div>
         <button
           type="button"
@@ -98,8 +94,7 @@ export default function AnalyticsPage() {
             </div>
           )}
           <p className="text-xs text-slate-500">
-            Generated {new Date(report.generatedAt).toLocaleString()}. Band
-            averages use current published official results only.
+            Generated {new Date(report.generatedAt).toLocaleString()}.
           </p>
         </>
       )}

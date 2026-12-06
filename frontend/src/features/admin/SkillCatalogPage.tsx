@@ -101,7 +101,6 @@ export default function SkillCatalogPage() {
   return (
     <AdminSection
       title="Skill catalog"
-      description="Browse published and archived IELTS skills, publish new skills, and manage prerequisite thresholds."
       {...section}
     >
       <div className="space-y-6">
@@ -111,9 +110,6 @@ export default function SkillCatalogPage() {
               <h2 className="text-lg font-bold text-slate-900">
                 Published and archived skills
               </h2>
-              <p className="text-xs text-slate-500">
-                Filter skills by publication status or skill area, inspect prerequisites, and archive or restore entries.
-              </p>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {(
@@ -311,17 +307,11 @@ export default function SkillCatalogPage() {
                 </button>
               ))}
             </div>
-            <p className="text-xs text-slate-500">
-              {authoringTab === "prerequisites"
-                ? "Prerequisites require skills from the same skill area and replace the saved set on submit."
-                : "Publish a new observable IELTS skill entry directly in PUBLISHED state."}
-            </p>
           </div>
 
           {authoringTab === "publish" ? (
             <ActionForm
               title="Publish a skill"
-              description="Create a new observable IELTS skill entry in PUBLISHED state."
               variant="admin"
               label="Publish skill"
               busy={busy}
@@ -379,7 +369,6 @@ export default function SkillCatalogPage() {
           ) : (
             <ActionForm
               title="Set skill prerequisites"
-              description="Leave a threshold blank to use the default: 0.6 for strength and 0.33 for support."
               variant="admin"
               label="Save prerequisites"
               busy={busy}
@@ -493,8 +482,7 @@ export default function SkillCatalogPage() {
 
                     {activeDrafts.length === 0 ? (
                       <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-3.5 py-3 text-xs text-slate-500">
-                        No prerequisites configured yet. Add one below from{" "}
-                        <strong>{targetSkill.skillArea}</strong>.
+                        No prerequisites configured yet.
                       </p>
                     ) : (
                       <div className="space-y-2">

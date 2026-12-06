@@ -6,33 +6,28 @@ import { signedInDestination } from "../workspaceAccess";
 import Icon, { type IconName } from "../../../components/ui/Icon";
 import Logo, { LogoMark } from "../../../components/ui/Logo";
 
-const HIGHLIGHTS: Array<{ icon: IconName; title: string; body: string }> = [
+const HIGHLIGHTS: Array<{ icon: IconName; title: string }> = [
   {
     icon: "sparkles",
     title: "Instant band estimates",
-    body: "AI-assisted scoring on every Writing attempt, aligned to the IELTS criteria.",
   },
   {
     icon: "pen",
     title: "Feedback from real instructors",
-    body: "Request a review and get annotated comments on your essays.",
   },
   {
     icon: "target",
     title: "Progress toward your target",
-    body: "Track every practice attempt and see which skills to work on next.",
   },
 ];
 export default function AuthLayout({
   title,
-  description,
   children,
   register = false,
   footer,
   allowSignedIn = false,
 }: {
   title: string;
-  description: string;
   children: ReactNode;
   register?: boolean;
   // Replaces the default "Sign in / Sign up" switch below the form.
@@ -69,23 +64,15 @@ export default function AuthLayout({
           </h2>
           <ul className="mt-10 space-y-6">
             {HIGHLIGHTS.map((item) => (
-              <li key={item.title} className="flex gap-4">
+              <li key={item.title} className="flex items-center gap-4">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15">
                   <Icon name={item.icon} size={19} />
                 </span>
-                <span>
-                  <span className="block font-semibold">{item.title}</span>
-                  <span className="mt-1 block text-sm leading-relaxed text-white/70">
-                    {item.body}
-                  </span>
-                </span>
+                <span className="font-semibold">{item.title}</span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-white/60">
-          Practice for IELTS Academic and General Training.
-        </p>
       </aside>
 
       <div className="flex flex-col px-4 py-6 sm:px-8 sm:py-10">
@@ -107,8 +94,7 @@ export default function AuthLayout({
         </div>
         <div className="flex flex-1 items-center justify-center py-10">
           <section className="w-full max-w-[420px]">
-            <h1 className="text-[28px] font-bold tracking-tight text-slate-900">{title}</h1>
-            <p className="mb-8 mt-2 text-[15px] text-slate-600">{description}</p>
+            <h1 className="mb-8 text-[28px] font-bold tracking-tight text-slate-900">{title}</h1>
             {children}
             <p className="mt-8 text-center text-sm text-slate-600">
               {footer ?? (

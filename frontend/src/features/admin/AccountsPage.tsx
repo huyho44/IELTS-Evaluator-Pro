@@ -17,17 +17,14 @@ const ROLE_OPTIONS = [
   {
     value: "LEARNER",
     label: "LEARNER",
-    hint: "Course enrollment, lessons, and practice attempts",
   },
   {
     value: "INSTRUCTOR",
     label: "INSTRUCTOR",
-    hint: "Review queue, grading confirmation, and course authoring",
   },
   {
     value: "ADMIN",
     label: "ADMIN",
-    hint: "Account governance, approvals, catalog, and AI configuration",
   },
 ];
 
@@ -66,7 +63,6 @@ export default function AccountsPage() {
   return (
     <AdminSection
       title="Accounts"
-      description="Search user accounts, inspect status and roles, and record an audit reason before saving access changes."
       {...section}
     >
       <div
@@ -86,9 +82,6 @@ export default function AccountsPage() {
               <h2 className="text-base font-bold text-slate-900">
                 User directory
               </h2>
-              <p className="text-xs text-slate-500">
-                Select Edit on any account row to modify workspace status or assigned roles.
-              </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {selected && (
@@ -373,7 +366,6 @@ export default function AccountsPage() {
             <ActionForm
               key={`${selected.id}:${selected.status}:${selected.roles.join()}`}
               title="Edit account access"
-              description="Review the target account details before applying status or role updates."
               variant="admin"
               label="Save changes"
               busy={section.busy}
@@ -462,9 +454,6 @@ export default function AccountsPage() {
                         <span className="block text-xs font-bold text-slate-900">
                           {role.label}
                         </span>
-                        <span className="block text-xs text-slate-500">
-                          {role.hint}
-                        </span>
                       </span>
                     </label>
                   ))}
@@ -486,9 +475,6 @@ export default function AccountsPage() {
                   placeholder="Explain why status or roles are being changed..."
                   className={`${field} mt-1.5`}
                 />
-                <span className="mt-1 block text-xs font-normal text-slate-500">
-                  Required. Recorded for audit traceability whenever access changes.
-                </span>
               </label>
             </ActionForm>
           </div>

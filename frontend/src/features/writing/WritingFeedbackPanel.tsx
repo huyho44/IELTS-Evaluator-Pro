@@ -364,12 +364,6 @@ export default function WritingFeedbackPanel({
                                 : "Provisional AI feedback"}
                             </span>
                           )}
-                          {!assessment.isOfficial && (
-                            <p className="text-xs text-slate-600">
-                              AI feedback is an estimate. Only a published
-                              instructor decision is official.
-                            </p>
-                          )}
                         </div>
                       )}
 

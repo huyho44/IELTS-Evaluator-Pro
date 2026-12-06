@@ -334,9 +334,6 @@ function LessonContent({
         {!accessToken ? (
           <section className="mt-6 rounded-xl border border-slate-200 bg-white p-8">
             <h1 className="text-xl font-bold">Sign in to access this lesson</h1>
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              Lesson content is available according to your course enrollment.
-            </p>
           </section>
         ) : loading ? (
           <p
@@ -515,7 +512,6 @@ function LessonContent({
                 courseId={courseId}
                 contextItemId={lessonId}
                 heading="Questions about this lesson"
-                description="Lesson Q&A. Course-wide threads are on the course page."
               />
             </div>
           </>

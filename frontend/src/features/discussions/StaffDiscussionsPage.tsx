@@ -60,9 +60,6 @@ export default function StaffDiscussionsPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
             Discussions
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Answer learner questions and lock threads that are resolved or off-topic.
-          </p>
         </div>
         <button
           type="button"
@@ -119,7 +116,6 @@ export default function StaffDiscussionsPage() {
               key={`${selectedCourse.id}:${refreshKey}`}
               courseId={selectedCourse.id}
               heading={selectedCourse.title}
-              description="All questions and discussion threads in this course."
               newThreadLabel="Start a thread"
               selectedThreadId={threadId}
               onSelectThread={selectThread}

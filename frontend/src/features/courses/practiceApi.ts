@@ -29,9 +29,6 @@ export type AssignmentAttemptStatus = {
     statusKind: "available" | "active_and_remaining" | "resume_only" | "exhausted" | "unknown";
     statusBadge: string;
     remainingValue: string;
-    remainingSubtext: string;
-    actionHeadline: string;
-    actionDescription: string;
     ctaLabel: string;
 };
 
@@ -81,16 +78,10 @@ export function resolveAssignmentAttemptStatus(
             statusKind: "unknown",
             statusBadge: "Attempt status unavailable",
             remainingValue: "Unavailable",
-            remainingSubtext: "Your remaining attempts could not be confirmed.",
-            actionHeadline: formatMaxAttempts(maxAttempts),
-            actionDescription: "The server checks availability when you start or resume.",
             ctaLabel: "Start / resume",
         };
     }
     const activeAttempt = assignment.activeAttempt ?? null;
-    const expiryNote = activeAttempt?.expiresAt
-        ? ` Active attempt expires ${new Date(activeAttempt.expiresAt).toLocaleString()}.`
-        : "";
 
     if (activeAttempt && attemptsRemaining > 0) {
         return {
@@ -102,9 +93,6 @@ export function resolveAssignmentAttemptStatus(
             statusKind: "active_and_remaining",
             statusBadge: `Attempt ${activeAttempt.attemptNo} in progress`,
             remainingValue: `${attemptsRemaining} new ${attemptsRemaining === 1 ? "attempt" : "attempts"} left`,
-            remainingSubtext: `${attemptsUsed} of ${maxAttempts} started · Attempt ${activeAttempt.attemptNo} active.`,
-            actionHeadline: `${formatMaxAttempts(maxAttempts)} · ${attemptsRemaining} new ${attemptsRemaining === 1 ? "attempt" : "attempts"} remaining (Attempt ${activeAttempt.attemptNo} in progress)`,
-            actionDescription: `Opening this button resumes your in-progress Attempt ${activeAttempt.attemptNo} without consuming a new attempt.${expiryNote}`,
             ctaLabel: `Resume attempt ${activeAttempt.attemptNo}`,
         };
     }
@@ -119,9 +107,6 @@ export function resolveAssignmentAttemptStatus(
             statusKind: "resume_only",
             statusBadge: `Attempt ${activeAttempt.attemptNo} in progress`,
             remainingValue: "0 new attempts remaining",
-            remainingSubtext: `All ${maxAttempts} allowed ${maxAttempts === 1 ? "attempt" : "attempts"} started, but Attempt ${activeAttempt.attemptNo} is still active.`,
-            actionHeadline: `${formatMaxAttempts(maxAttempts)} · 0 new attempts remaining · Attempt ${activeAttempt.attemptNo} in progress`,
-            actionDescription: `You cannot start another new attempt, but Attempt ${activeAttempt.attemptNo} is still in progress. Resuming it uses no new attempt.${expiryNote}`,
             ctaLabel: `Resume attempt ${activeAttempt.attemptNo}`,
         };
     }
@@ -136,15 +121,6 @@ export function resolveAssignmentAttemptStatus(
             statusKind: "available",
             statusBadge: `${attemptsRemaining} ${attemptsRemaining === 1 ? "attempt" : "attempts"} left`,
             remainingValue: `${attemptsRemaining} of ${maxAttempts} remaining`,
-            remainingSubtext:
-                attemptsUsed === 0
-                    ? "No attempts started yet."
-                    : `${attemptsUsed} of ${maxAttempts} ${maxAttempts === 1 ? "attempt" : "attempts"} used.`,
-            actionHeadline: `${formatMaxAttempts(maxAttempts)} · ${attemptsRemaining} new ${attemptsRemaining === 1 ? "attempt" : "attempts"} remaining · ${formatTimeLimit(version?.timeLimitSeconds ?? null)}`,
-            actionDescription:
-                version?.timeLimitSeconds !== null
-                    ? "Starting a new attempt uses 1 attempt and begins the timer immediately."
-                    : "Starting a new attempt uses 1 attempt. No time limit applies.",
             ctaLabel: "Start new attempt",
         };
     }
@@ -158,9 +134,6 @@ export function resolveAssignmentAttemptStatus(
         statusKind: "exhausted",
         statusBadge: "No attempts remaining",
         remainingValue: "0 new attempts remaining",
-        remainingSubtext: `All ${maxAttempts} allowed ${maxAttempts === 1 ? "attempt" : "attempts"} used · No attempt in progress.`,
-        actionHeadline: `${formatMaxAttempts(maxAttempts)} · 0 new attempts remaining`,
-        actionDescription: "You have used all available attempts and have no active attempt to resume.",
         ctaLabel: "No attempts remaining",
     };
 }

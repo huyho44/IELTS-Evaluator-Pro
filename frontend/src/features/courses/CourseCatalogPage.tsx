@@ -189,9 +189,6 @@ export default function CourseCatalogPage({
           Explore Preparation Courses
         </h1>
 
-        <p className="mt-3 text-sm leading-6 text-slate-500">
-          Choose focused IELTS lessons and continue your enrolled courses.
-        </p>
       </div>
 
       <div className="mx-auto mt-5 max-w-lg">
@@ -333,10 +330,6 @@ export default function CourseCatalogPage({
               No enrolled courses yet
             </h2>
 
-            <p className="mt-2 text-sm text-slate-600">
-              You have not enrolled in any courses yet. Browse open courses to
-              start learning.
-            </p>
 
             <button
               type="button"
@@ -374,11 +367,6 @@ export default function CourseCatalogPage({
                     : "No courses found"}
                 </h2>
 
-                <p className="mt-2 text-sm text-slate-600">
-                  {courses.length === 0
-                    ? "Please check back later."
-                    : "Try a different keyword or course filter."}
-                </p>
 
                 {courses.length > 0 && (
                   <button

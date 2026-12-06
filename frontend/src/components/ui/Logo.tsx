@@ -1,8 +1,6 @@
 type LogoProps = {
   /** Hide the wordmark and show only the mark. */
   compact?: boolean;
-  /** Small caption under the wordmark, e.g. "Instructor". */
-  caption?: string;
   className?: string;
 };
 
@@ -22,20 +20,13 @@ export function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
   );
 }
 
-export default function Logo({ compact = false, caption, className = "" }: LogoProps) {
+export default function Logo({ compact = false, className = "" }: LogoProps) {
   return (
     <span className={`flex min-w-0 items-center gap-2.5 ${className}`}>
       <LogoMark />
       {!compact && (
-        <span className="flex min-w-0 flex-col leading-none">
-          <span className="truncate text-[15px] font-bold tracking-tight text-slate-900">
-            IELTS Evaluator <span className="text-brand-600">Pro</span>
-          </span>
-          {caption && (
-            <span className="mt-1 truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
-              {caption}
-            </span>
-          )}
+        <span className="truncate text-[15px] font-bold leading-none tracking-tight text-slate-900">
+          IELTS Evaluator <span className="text-brand-600">Pro</span>
         </span>
       )}
     </span>

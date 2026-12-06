@@ -14,7 +14,6 @@ const VARIANT_BUTTONS: Record<RoleVariant, string> = {
 
 export default function ActionForm({
   title,
-  description,
   busy,
   children,
   submit,
@@ -24,7 +23,6 @@ export default function ActionForm({
   submitDisabled = false,
 }: {
   title: string;
-  description?: string;
   busy: boolean;
   children: ReactNode;
   submit: (data: FormData) => Promise<boolean>;
@@ -44,12 +42,7 @@ export default function ActionForm({
       onSubmit={(event) => void handle(event)}
       className={`${panel} shadow-2xs`}
     >
-      <div>
-        <h2 className="text-lg font-bold text-slate-900">{title}</h2>
-        {description && (
-          <p className="mt-1 text-xs text-slate-500">{description}</p>
-        )}
-      </div>
+      <h2 className="text-lg font-bold text-slate-900">{title}</h2>
       <fieldset disabled={busy} className="min-w-0 space-y-3.5">
         {children}
         <div className="pt-1">

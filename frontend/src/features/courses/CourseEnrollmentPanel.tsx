@@ -183,10 +183,10 @@ function EnrollmentPanel({
   }
 
   let buttonText = "Enroll in Course";
-  let description = "Join this course to access its learning content.";
+  let description = "";
 
   if (!accessToken) {
-    description = "Please sign in to enroll in this course.";
+    // Signed-out visitors see the sign-in link and no status text.
   } else if (loading) {
     buttonText = "Checking enrollment...";
     description = "Loading your enrollment information.";
@@ -195,14 +195,12 @@ function EnrollmentPanel({
     description = "Please sign in again to continue.";
   } else if (status === "ACTIVE") {
     buttonText = "Enrolled";
-    description =
-      "You are enrolled in this course. Choose a lesson or practice from the syllabus to begin.";
+    description = "You are enrolled in this course.";
   } else if (status === "COMPLETED") {
     buttonText = "Course completed";
     description = "You have completed this course.";
   } else if (status === "LEFT") {
     buttonText = "Previously enrolled";
-    description = "Contact the course instructor if you want to rejoin.";
   } else if (!enrollmentOpen) {
     buttonText = "Enrollment closed";
     description = "This course is not accepting new enrollments.";
@@ -249,32 +247,34 @@ function EnrollmentPanel({
         )
       )}
 
-      <div
-        role="status"
-        className={
-          "mt-3 flex items-start gap-3 rounded-lg border p-3 text-sm leading-6 " +
-          (status === "ACTIVE" || status === "COMPLETED"
-            ? "border-emerald-200/80 bg-emerald-50 text-emerald-800"
-            : "border-slate-200 bg-white text-slate-600")
-        }
-      >
-        <span
-          aria-hidden="true"
+      {description && (
+        <div
+          role="status"
           className={
-            "mt-2 h-2 w-2 shrink-0 rounded-full " +
+            "mt-3 flex items-start gap-3 rounded-lg border p-3 text-sm leading-6 " +
             (status === "ACTIVE" || status === "COMPLETED"
-              ? "bg-emerald-500"
-              : "bg-brand-500")
+              ? "border-emerald-200/80 bg-emerald-50 text-emerald-800"
+              : "border-slate-200 bg-white text-slate-600")
           }
-        />
+        >
+          <span
+            aria-hidden="true"
+            className={
+              "mt-2 h-2 w-2 shrink-0 rounded-full " +
+              (status === "ACTIVE" || status === "COMPLETED"
+                ? "bg-emerald-500"
+                : "bg-brand-500")
+            }
+          />
 
-        <p>
-          {description}
-          {status === "COMPLETED" && completedLessonSummary
-            ? ` ${completedLessonSummary}.`
-            : ""}
-        </p>
-      </div>
+          <p>
+            {description}
+            {status === "COMPLETED" && completedLessonSummary
+              ? ` ${completedLessonSummary}.`
+              : ""}
+          </p>
+        </div>
+      )}
 
       {status === "ACTIVE" &&
         session?.user.roles.includes("LEARNER") &&
@@ -296,11 +296,6 @@ function EnrollmentPanel({
         </p>
       )}
 
-      {status !== "ACTIVE" && status !== "COMPLETED" && (
-        <p className="mt-3 text-xs leading-5 text-slate-500">
-          You can preview the syllabus before joining this course.
-        </p>
-      )}
 
       {error && (
         <div className="mt-3">

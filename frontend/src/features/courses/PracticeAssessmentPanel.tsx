@@ -83,8 +83,7 @@ export default function PracticeAssessmentPanel({
         </p>
       ) : results.length === 0 ? (
         <p className="mt-3 text-sm leading-6 text-slate-600">
-          No Reading result is available to view yet. Grading may still be
-          processing, or the result may be awaiting release.
+          No Reading result is available to view yet.
         </p>
       ) : (
         <ul className="mt-4 space-y-4">
@@ -101,9 +100,6 @@ export default function PracticeAssessmentPanel({
                 </span>
               </p>
 
-              <p className="mt-1.5 text-xs text-slate-600">
-                Raw marks for this exercise, not an IELTS band score.
-              </p>
             </li>
           ))}
         </ul>

@@ -74,10 +74,6 @@ export default function AuditLogPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
             Audit log
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Every sensitive change: accounts, roles, grades, content, moderation
-            and passwords. Newest first.
-          </p>
         </div>
         <button
           type="button"

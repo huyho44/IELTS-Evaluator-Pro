@@ -42,16 +42,11 @@ export default function ForgotPasswordPage() {
   return (
     <AuthLayout
       title="Forgot your password?"
-      description="Enter the email you use to sign in and we will send you a link to choose a new password."
       footer={backToSignIn}
     >
       {sent ? (
         <div className="space-y-4">
           <FormAlert tone="success">{sent}</FormAlert>
-          <p className="text-sm text-slate-600">
-            The link expires in 30 minutes and works once. Check your spam
-            folder if it does not arrive.
-          </p>
           <button
             type="button"
             className="ui-btn-secondary min-h-11 w-full"

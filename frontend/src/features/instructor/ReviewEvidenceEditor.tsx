@@ -59,9 +59,6 @@ export default function ReviewEvidenceEditor({
             <h3 className="text-sm font-bold text-slate-900">
               Confirm feedback and evidence
             </h3>
-            <p className="text-xs leading-relaxed text-slate-600">
-              Select only feedback you have verified. Unselected AI suggestions remain provisional.
-            </p>
           </div>
           <span className="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-800">
             {findings.filter((f) => f.approved).length} selected
@@ -363,9 +360,6 @@ export default function ReviewEvidenceEditor({
             <h3 className="text-sm font-bold text-slate-900">
               Skill observations
             </h3>
-            <p className="text-xs leading-relaxed text-slate-600">
-              Record only skills you evaluated from this response. Band scores do not automatically confirm a skill.
-            </p>
           </div>
           {observations.length > 0 && (
             <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">

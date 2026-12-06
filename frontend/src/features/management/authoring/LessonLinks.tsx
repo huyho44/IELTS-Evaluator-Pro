@@ -27,10 +27,6 @@ export function LessonLinksEditor({
       <legend className="text-xs font-medium text-slate-700">
         Video and resource links (optional)
       </legend>
-      <p className="text-[11px] text-slate-500">
-        YouTube videos play inside the lesson. Other links open in a new tab.
-        Links appear after the lesson text, in this order.
-      </p>
       {links.map((link, index) => (
         <div key={index} className="flex items-center gap-2">
           <input

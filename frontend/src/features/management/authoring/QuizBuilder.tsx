@@ -77,10 +77,6 @@ export default function QuizBuilder({
         <h2 className="text-base font-bold text-slate-900">
           Create an auto-graded quiz
         </h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Answers are marked automatically from the key you set here. After
-          saving, publish it from the Assignments tab so learners can start it.
-        </p>
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
@@ -193,8 +189,7 @@ export default function QuizBuilder({
           </div>
         ) : (
           <p className="text-xs text-amber-700">
-            No published {draft.skillArea.toLowerCase()} skills yet. An admin
-            can add one in the Skill catalog.
+            No published {draft.skillArea.toLowerCase()} skills yet.
           </p>
         )}
       </fieldset>
@@ -312,9 +307,6 @@ function QuestionEditor({
       </label>
       {choice ? (
         <div className="space-y-1.5">
-          <p className="text-xs text-slate-500">
-            Tick the correct {question.type === "SINGLE_CHOICE" ? "option" : "options"}.
-          </p>
           {question.options.map((option, i) => (
             <div key={i} className="flex items-center gap-2">
               <input

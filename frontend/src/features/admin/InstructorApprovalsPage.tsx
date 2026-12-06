@@ -34,7 +34,6 @@ export default function InstructorApprovalsPage() {
   return (
     <AdminSection
       title="Instructor approvals"
-      description="Inspect submitted qualifications, decide on pending instructor applications, and record a clear reason."
       {...section}
     >
       <div className="space-y-5">
@@ -75,11 +74,6 @@ export default function InstructorApprovalsPage() {
               >
                 Pending applications
               </h2>
-              {pending.length > 0 && (
-                <p className="text-xs text-slate-500">
-                  Action required · review qualifications and submit an approval or rejection decision.
-                </p>
-              )}
             </div>
             <span
               className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
@@ -96,9 +90,6 @@ export default function InstructorApprovalsPage() {
             <div className={`${panel} border-dashed text-center shadow-2xs`}>
               <p className="text-sm font-semibold text-slate-900">
                 No applications awaiting review
-              </p>
-              <p className="text-xs text-slate-500">
-                New instructor applications submitted by learners will appear here for review.
               </p>
             </div>
           )}
@@ -204,9 +195,6 @@ export default function InstructorApprovalsPage() {
                   placeholder="Record verification details or rejection feedback..."
                   className={`${field} mt-1.5`}
                 />
-                <span className="mt-1 block text-xs font-normal text-slate-500">
-                  Required for both approval and rejection. Recorded in decision history.
-                </span>
               </label>
             </ActionForm>
           ))}
@@ -224,9 +212,6 @@ export default function InstructorApprovalsPage() {
               >
                 Decision history
               </h2>
-              <p className="text-xs text-slate-500">
-                Read-only log of completed application reviews.
-              </p>
             </div>
             <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-700">
               {history.length} total

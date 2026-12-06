@@ -449,9 +449,6 @@ export default function CourseDetailPage({
                       style={{ width: `${lessonProgressPct}%` }}
                     />
                   </div>
-                  <p className="mt-2 text-xs text-slate-600">
-                    Published lessons marked complete. Required practices are checked separately.
-                  </p>
                 </div>
               )}
 
@@ -477,9 +474,6 @@ export default function CourseDetailPage({
                   <h3 className="text-sm font-semibold text-slate-900">
                     Prerequisites
                   </h3>
-                  <p className="mt-1 text-xs text-slate-600">
-                    Complete these courses before enrolling.
-                  </p>
                   <ul className="mt-2 space-y-1.5">
                     {course.prerequisites.map((prerequisite) => (
                       <li

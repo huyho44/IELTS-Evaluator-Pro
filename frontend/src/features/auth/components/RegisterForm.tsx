@@ -78,7 +78,6 @@ export default function RegisterForm() {
         autoComplete="new-password"
         minLength={8}
         maxLength={256}
-        hint="Use at least 8 characters."
       />
 
       <button type="submit" disabled={loading} className="ui-btn-primary min-h-11 w-full">

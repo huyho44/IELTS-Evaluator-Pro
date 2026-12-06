@@ -160,11 +160,6 @@ export default function NotificationsPage({ student = true }: { student?: boolea
             <p className="text-sm font-semibold text-slate-900">
               No notifications yet
             </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {student
-                ? "Updates on your published assessments and practice activities will appear here."
-                : "Workspace notifications and activity updates will appear here."}
-            </p>
           </div>
         )}
 

@@ -50,11 +50,6 @@ export default function ModerationPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
             Moderation
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Review reported content. Upholding a report about a discussion post
-            hides the post; for lessons and courses you choose whether to hide
-            them. A reason is always required and every decision is audited.
-          </p>
         </div>
         <button
           type="button"

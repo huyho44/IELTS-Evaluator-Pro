@@ -176,11 +176,6 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
             {isAdminMode ? "Grading setup" : "Course authoring"}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {isAdminMode
-              ? "Inspect course structures and configure AI assessment models and prompts."
-              : "Reopen draft or published courses, manage lessons and activities, publish assignments, and maintain rubrics."}
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -237,7 +232,6 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
       {instructor && showCreateForm && (
         <ActionForm
           title="Create a course"
-          description="New courses start in DRAFT status so you can build lessons and activities before publishing."
           variant="instructor"
           label="Create draft course"
           busy={busy}
@@ -303,11 +297,11 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-xs tabular-nums text-slate-500">
-              {selected
-                ? `${pluralize(selected.chapters.length, "section")} · ${pluralize(selected.learningItems.length, "item")} · ${pluralize(selected.assignments.length, "assignment")}`
-                : "Select a course below or browse by status to begin authoring."}
-            </p>
+            {selected && (
+              <p className="mt-0.5 text-xs tabular-nums text-slate-500">
+                {`${pluralize(selected.chapters.length, "section")} · ${pluralize(selected.learningItems.length, "item")} · ${pluralize(selected.assignments.length, "assignment")}`}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -628,7 +622,6 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                         <ActionForm
                           key={`${course.id}:${course.status}:${course.enrollmentOpen}`}
                           title="Course settings"
-                          description="Change course status (e.g. DRAFT to PUBLISHED) and enrollment availability."
                           variant={variant}
                           label="Save course settings"
                           busy={busy}
@@ -732,7 +725,6 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                       >
                         <ActionForm
                           title="Add a lesson"
-                          description="Write the lesson text and optionally add YouTube videos or other resource links."
                           variant="instructor"
                           label="Add lesson"
                           busy={busy}
@@ -801,7 +793,6 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                       >
                         <ActionForm
                           title="Publish a Writing activity"
-                          description="Create a Writing task prompt and link observable skills before attaching assignments."
                           variant="instructor"
                           label="Publish activity"
                           busy={busy}
@@ -1325,7 +1316,6 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
             {isAdminMode && session?.user.roles.includes("ADMIN") && template && (
               <ActionForm
                 title="Configure AI assessment"
-                description="API keys are configured on the server. Choose a model enabled in your provider account."
                 variant="admin"
                 label="Save AI configuration"
                 busy={busy}

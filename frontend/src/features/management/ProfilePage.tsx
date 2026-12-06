@@ -165,9 +165,6 @@ function Content({ student }: { student: boolean }) {
         <h1 className="text-2xl font-bold text-slate-900">
           {student ? "Profile and learning goals" : "Profile"}
         </h1>
-        <p className="text-sm text-slate-500">
-          {student ? "Manage your display name and IELTS learning goals." : "Manage how your name appears across the workspace."}
-        </p>
       </header>
 
       {loadError && (
@@ -231,9 +228,6 @@ function Content({ student }: { student: boolean }) {
                       className={`${field} mt-1.5`}
                     />
                   </label>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Shown in the navigation bar and on your course submissions.
-                  </p>
                 </div>
               </section>
 
@@ -242,10 +236,6 @@ function Content({ student }: { student: boolean }) {
                   <h2 className="text-base font-bold text-slate-900">
                     Learning goals
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Personal IELTS preparation references saved to your learner
-                    profile.
-                  </p>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
@@ -262,9 +252,6 @@ function Content({ student }: { student: boolean }) {
                         className={`${field} mt-1.5`}
                       />
                     </label>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Shown in your learner header and account menu when set.
-                    </p>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-900">
@@ -276,10 +263,6 @@ function Content({ student }: { student: boolean }) {
                         className={`${field} mt-1.5`}
                       />
                     </label>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Saved as your personal exam date reference; does not alter
-                      course due dates or recommendations.
-                    </p>
                   </div>
                 </div>
               </section>}
@@ -324,10 +307,6 @@ function Content({ student }: { student: boolean }) {
                   <h2 className="text-base font-bold text-slate-900">
                     Instructor access
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Apply for instructor permissions to author courses and review
-                    learner submissions.
-                  </p>
                 </div>
                 {user.roles.includes("INSTRUCTOR") && (
                   <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
@@ -425,10 +404,6 @@ function Content({ student }: { student: boolean }) {
                       disabled={busySection !== null || loading}
                       className="min-w-0 space-y-3"
                     >
-                      <p className="text-sm text-slate-500">
-                        Describe your qualifications and teaching experience. An
-                        administrator will review your application.
-                      </p>
                       <label className="block text-sm font-medium text-slate-900">
                         Qualifications and experience
                         <textarea

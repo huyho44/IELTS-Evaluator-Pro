@@ -102,9 +102,6 @@ export default function GradingReportPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
             Grading reports
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Pipeline counts for grading runs, AI quality routing, teacher review cases, and recent provider calls.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -160,9 +157,6 @@ export default function GradingReportPage() {
                 Generated {new Date(report.generatedAt).toLocaleString()}
               </span>
             </div>
-            <span className="text-xs font-medium text-slate-500">
-              Live backend metrics
-            </span>
           </div>
 
           <div
@@ -201,21 +195,18 @@ export default function GradingReportPage() {
               [
                 [
                   "Grading runs",
-                  "Automated AI grading jobs in this scope",
                   report.runs,
                 ],
                 [
                   "AI routing",
-                  "Automated quality check decisions",
                   report.quality,
                 ],
                 [
                   "Teacher reviews",
-                  "Human review queue lifecycle states",
                   report.reviews,
                 ],
               ] as const
-            ).map(([title, subtitle, rows]) => {
+            ).map(([title, rows]) => {
               const entries = Object.entries(rows);
               const total = entries.reduce((sum, [, count]) => sum + count, 0);
               return (
@@ -225,7 +216,6 @@ export default function GradingReportPage() {
                       <h2 className="text-base font-bold text-slate-900">
                         {title}
                       </h2>
-                      <p className="text-xs text-slate-500">{subtitle}</p>
                     </div>
                     <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-sm font-bold text-slate-900">
                       {total}
@@ -357,9 +347,6 @@ export default function GradingReportPage() {
                   No recorded failures in this sample.
                 </p>
               )}
-              <p className="pt-2 text-xs text-slate-500">
-                Routing flags request teacher inspection. These metrics do not measure scoring accuracy; compare expert labels with the evaluation runner for that assessment.
-              </p>
             </div>
           </section>
           )}

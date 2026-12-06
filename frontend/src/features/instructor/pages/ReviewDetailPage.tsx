@@ -601,11 +601,11 @@ function ReviewDetailContent() {
               <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
                 {ai ? (
                   <div className="space-y-3">
-                    <p className="text-xs text-slate-600">
-                      {ai.aiResult?.qualityStatus === "FLAGGED"
-                        ? "Flagged by automated validation: inspect AI scores and quotes carefully before confirming."
-                        : "AI feedback is provisional reference material; instructors make the official decision."}
-                    </p>
+                    {ai.aiResult?.qualityStatus === "FLAGGED" && (
+                      <p className="text-xs text-slate-600">
+                        Flagged by automated validation: inspect AI scores and quotes carefully before confirming.
+                      </p>
+                    )}
                     {ai.summary && (
                       <p className="rounded-lg bg-slate-50 p-3 text-sm leading-relaxed text-slate-700">
                         {ai.summary}
@@ -664,8 +664,7 @@ function ReviewDetailContent() {
                   <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-600">
                     {review.targetRun
                       ? `AI processing status: ${review.targetRun.status.toLowerCase()}.`
-                      : "No AI assessment is linked to this review."}{" "}
-                    You can grade this submission manually using the pinned rubric on the right.
+                      : "No AI assessment is linked to this review."}
                   </p>
                 )}
               </div>
@@ -722,9 +721,6 @@ function ReviewDetailContent() {
                       )}
                     </div>
                   )}
-                  <p className="text-xs text-slate-500">
-                    Corrections create a new review case while preserving prior decisions. To uphold an appeal, confirm an updated assessment.
-                  </p>
                 </div>
               </details>
             )}
@@ -838,14 +834,9 @@ function ReviewDetailContent() {
             <form onSubmit={(event) => void handleConfirm(event)}>
               <fieldset disabled={!canConfirm || busy} className="space-y-4">
                 <div className="flex items-center justify-between rounded-xl border border-brand-200 bg-canvas p-4">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-brand-900">
-                      Overall band
-                    </p>
-                    <p className="mt-0.5 text-xs text-brand-700">
-                      Weighted average from {criteria.length} rubric criteria
-                    </p>
-                  </div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-brand-900">
+                    Overall band
+                  </p>
                   <output className="text-3xl font-bold text-brand-900">
                     {overall ?? "—"}
                   </output>

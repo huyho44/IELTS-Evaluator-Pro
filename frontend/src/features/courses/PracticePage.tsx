@@ -216,11 +216,6 @@ function PracticeContent({
                                 ? "Choose a practice assignment"
                                 : "Practice preparation"}
                         </h1>
-                        {assignments.length > 1 && (
-                            <p className="mt-1 text-sm text-slate-600">
-                                Select an assignment below to begin a new attempt or resume an in-progress attempt.
-                            </p>
-                        )}
                     </div>
                     {accessToken && !loading && !error && assignments.length > 1 && (
                         <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-xs">
@@ -236,10 +231,6 @@ function PracticeContent({
                         Sign in to access this practice
                     </h2>
 
-                    <p className="mt-2 text-sm leading-6 text-slate-600">
-                        Practice assignments are available according to your course
-                        enrollment.
-                    </p>
                 </section>
             ) : loading ? (
                 <p
@@ -345,17 +336,7 @@ function PracticeContent({
                     )}
 
                     <div className="mt-6 flex flex-col gap-4 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                        <div
-                            className={`min-w-0 ${
-                                singleStatus.statusKind === "resume_only" ||
-                                singleStatus.statusKind === "exhausted"
-                                    ? "border-l-2 border-l-amber-500 pl-3"
-                                    : ""
-                            }`}
-                        >
-                            <p className="text-sm leading-6 text-slate-700">
-                                {singleStatus.actionDescription}
-                            </p>
+                        <div className="min-w-0">
                             {singleStatus.statusKind === "exhausted" && (
                                 <Link
                                     to="/practice-history"
@@ -438,9 +419,6 @@ function PracticeContent({
                                                     {formatTimeLimit(
                                                         version.timeLimitSeconds,
                                                     )}
-                                                </p>
-                                                <p className="mt-1 text-xs leading-5 text-slate-600">
-                                                    {status.actionDescription}
                                                 </p>
                                             </div>
                                         </div>

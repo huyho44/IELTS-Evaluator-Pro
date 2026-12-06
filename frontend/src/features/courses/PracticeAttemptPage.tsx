@@ -535,9 +535,6 @@ function AttemptContent({
       {!accessToken ? (
         <section className="rounded-xl border border-slate-200 bg-white p-8">
           <h1 className="text-xl font-bold">Sign in to access this attempt</h1>
-          <p className="mt-3 text-sm text-slate-600">
-            Use the account that started this practice.
-          </p>
         </section>
       ) : loading ? (
         <p role="status" className="p-8 text-slate-500">
@@ -581,9 +578,6 @@ function AttemptContent({
                 {version.assignment.title}
               </h1>
 
-              <p className="mt-1.5 text-xs leading-5 text-slate-600">
-                Your answers have been submitted. Review your submission status and recorded responses below.
-              </p>
 
               <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-600">
                 <span className="font-semibold text-slate-900">
@@ -697,11 +691,6 @@ function AttemptContent({
                 )}
               </div>
 
-              <p className="mt-2 text-xs leading-5 text-slate-500">
-                {isSubmittedView
-                  ? "This attempt has been submitted."
-                  : "Save your draft before leaving or reloading this page."}
-              </p>
 
               {isSubmittedView && (
                 <div className="mt-4 space-y-3 border-b border-slate-200 pb-5">

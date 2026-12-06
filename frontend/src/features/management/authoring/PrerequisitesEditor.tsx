@@ -52,11 +52,6 @@ export default function PrerequisitesEditor({
         <h2 className="text-base font-bold text-slate-900">
           Course prerequisites
         </h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Learners must complete these published courses before they can
-          enroll. Learners already enrolled are not affected. Cycles are
-          rejected.
-        </p>
       </div>
       {error && <p className="text-sm text-red-700">{error}</p>}
       {!options ? (

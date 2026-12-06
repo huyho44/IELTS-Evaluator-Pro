@@ -167,9 +167,6 @@ export default function ReviewQueuePage() {
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
               Review Queue
             </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Claim pending submissions, verify AI findings, and publish official assessments.
-            </p>
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
@@ -284,9 +281,6 @@ export default function ReviewQueuePage() {
               <div className="p-12 text-center">
                 <p className="text-sm font-semibold text-slate-800">
                   No submissions found in this view
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Try another status tab or clear your search term.
                 </p>
               </div>
             ) : (
