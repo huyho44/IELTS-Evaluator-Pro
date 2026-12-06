@@ -29,7 +29,76 @@ docker compose --env-file .env.mvp -f compose.mvp.yml --profile https up -d --bu
 
 Caddy proxy frontend và quản lý certificate trong volume. Không dùng domain `.example` trong template để yêu cầu certificate thật. Không đưa PostgreSQL hoặc pgAdmin ra public.
 
+## Bản demo trên Azure
+
+Bản demo chạy tại **https://ielts-hcmut.indiasouthcentral.cloudapp.azure.com** trên một VM Azure for Students (credit $100, không cần thẻ). GitHub Student Pack hiện không còn credit DigitalOcean.
+
+| Mục | Giá trị |
+|---|---|
+| VM | `Standard_B2als_v2` (2 vCPU, 4 GiB), Ubuntu Server 24.04 LTS x64, Standard SSD 30 GiB, swap 2 GiB |
+| Region | India South Central, resource group `ielts-rg2` |
+| Truy cập | SSH key, user `azureuser`; NSG chỉ mở 22, 80, 443 |
+| Domain | DNS name label miễn phí của Public IP (Static): `<label>.<region>.cloudapp.azure.com` |
+| AI | Provider `OPENAI`, model `gpt-6.2-sol`, rubric `DEMO_WRITING_CLINIC_TASK2` v1 |
+| Email | Gmail SMTP cổng 465 với App Password của tài khoản nhóm |
+
+### Chọn region
+
+Region phải thỏa đồng thời ba điều kiện:
+
+1. **Được policy của subscription cho phép.** Azure for Students chỉ cho một số region; region khác báo `RequestDisallowedByAzure`. Subscription của nhóm cho phép `eastasia`, `indiasouthcentral`, `indonesiacentral`, `japaneast`, `uaenorth`.
+2. **Còn size 2 vCPU/4 GiB.** Ngày 06/12/2026, các size B2 bị giới hạn ở `indonesiacentral`.
+3. **OpenAI hỗ trợ.** `eastasia` là Hồng Kông. OpenAI chặn mọi request từ đây với lỗi `unsupported_country_region_territory`, nên toàn bộ stack chạy được nhưng không chấm AI được. Không vượt chặn bằng proxy/VPN vì vi phạm điều khoản của OpenAI.
+
+Trong Cloud Shell (Bash), lệnh sau liệt kê region được phép và trạng thái size (`0` = dùng được):
+
+```bash
+REGIONS=$(az policy assignment list --disable-scope-strict-match \
+  --query "[].parameters.listOfAllowedLocations.value[]" -o tsv | sort -u)
+for r in $REGIONS; do
+  echo "== $r"
+  az vm list-skus -l $r --resource-type virtualMachines \
+    --query "[?contains(['Standard_B2als_v2','Standard_B2as_v2','Standard_B2s','Standard_B2s_v2'], name)].[name, length(restrictions)]" -o tsv
+done
+```
+
+### Các bước
+
+1. **Tạo VM:** Portal → Virtual machines → Create. Chọn image, size và region như bảng trên; Authentication là SSH public key; mở inbound port 22, 80, 443; OS disk Standard SSD; bật *Delete with VM* cho disk, public IP và NIC. **Tắt auto-shutdown**, nếu không web sẽ ngừng chạy vào ban đêm.
+2. **Domain:** mở Public IP của VM → Configuration, đặt Assignment là Static và điền DNS name label.
+3. **Kiểm tra OpenAI trước khi cài đặt.** Từ VM, gọi `POST https://api.openai.com/v1/responses` với model đã chọn và `text.format` kiểu `json_schema`. Kết quả phải có `status: completed`; nếu báo lỗi region thì tạo lại VM ở region khác.
+4. **Docker và swap:**
+
+   ```bash
+   curl -fsSL https://get.docker.com | sudo sh
+   sudo usermod -aG docker $USER   # đăng xuất rồi SSH lại
+   sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+   ```
+
+   Không bật `ufw`: NSG của Azure đã lọc cổng, bật thêm ufw dễ tự khóa SSH.
+5. **Code và `.env.mvp`:**
+
+   ```bash
+   git clone https://github.com/huyho44/IELTS-Evaluator-Pro.git && cd IELTS-Evaluator-Pro
+   cp .env.mvp.example .env.mvp
+   sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env.mvp
+   sed -i "s/^AUTH_TOKEN_SECRET=.*/AUTH_TOKEN_SECRET=$(openssl rand -hex 32)/" .env.mvp
+   nano .env.mvp
+   ```
+
+   Trong `nano`, đặt `SITE_DOMAIN`, `APP_BASE_URL=https://<domain>`, `DEMO_PASSWORD` (ít nhất 8 ký tự, không chứa `$` hoặc `#`), `OPENAI_API_KEY` và `SMTP_USER`/`SMTP_PASS`/`MAIL_FROM`. Giữ `FRONTEND_BIND=127.0.0.1`. Kiểm tra bằng `docker compose --env-file .env.mvp -f compose.mvp.yml config --quiet`.
+6. **Chạy:** dùng lệnh `--profile https up -d --build` ở trên, rồi chạy seed một lần. Lần build đầu mất khoảng 5–10 phút. Log của service `https` phải có `certificate obtained successfully`.
+7. **Cấu hình AI:** đăng nhập admin → Grading setup → Rubrics & AI Config → Configure AI assessment. Chọn rubric, provider `OpenAI Responses` và model ID. Đổi model hoặc prompt bằng cách tạo config mới với prompt version mới.
+8. **Kiểm tra:** đăng nhập ba vai trò. Student nộp bài Reading (worker chấm 2/2) và bài Writing (có phản hồi AI, bài vào Review queue của giảng viên). Đăng ký một tài khoản bằng email thật để thử Forgot password.
+
+### Chi phí
+
+B2als_v2 cùng disk và IP tốn khoảng $35–45/tháng, nên $100 credit đủ dùng 2–3 tháng. Đặt budget alert trong Cost Management và xem số dư tại microsoftazuresponsorships.com/Balance. Hết credit, subscription bị tắt chứ không trừ tiền. Không Stop VM trong thời gian chấm điểm. Sau khi kết thúc môn học, xóa resource group để dừng mọi chi phí.
+
 ## Kiểm tra và cập nhật
+
+Trên VM (Linux) dùng `curl` thay cho `curl.exe` và thêm `--profile https` khi cập nhật. Cập nhật code bằng `git pull` rồi chạy lại lệnh `up -d --build`; seed không cần chạy lại.
 
 ```powershell
 docker compose --env-file .env.mvp -f compose.mvp.yml ps
@@ -49,4 +118,8 @@ Kiểm tra khả năng restore vào database riêng trước khi dùng bản bac
 
 ## Đã và chưa kiểm chứng
 
-Đã validate Compose, build backend/frontend trên Node local và chạy integration bằng schema được migrate từ database trống. Chưa build/chạy image hoặc cấp HTTPS thật trên môi trường này vì Docker daemon không hoạt động. Không có VPS/domain được triển khai trong tác vụ này.
+Ngày 06/12/2026, trên Docker Desktop (Windows), đã build đủ image và chạy migrate trên database trống. Seed, smoke test API qua nginx (`MVP_API_URL=http://localhost:8080/api`) và bài Reading do worker chấm đều chạy thành công.
+
+Cùng ngày, trên VM Azure (India South Central), đã kiểm tra: Caddy cấp certificate Let's Encrypt, đăng nhập ba vai trò, chấm Writing bằng OpenAI `gpt-6.2-sol` và gửi email đặt lại mật khẩu qua Gmail SMTP.
+
+Chưa kiểm tra: restore từ bản backup và chạy trên size ARM.

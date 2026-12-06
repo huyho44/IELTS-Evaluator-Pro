@@ -2,6 +2,8 @@
 
 MVP luyện IELTS với ba vai trò Student, Instructor và Admin. Luồng trọng tâm: Writing Task 2 → phản hồi có dẫn chứng → giảng viên xác nhận → hồ sơ kỹ năng → bài luyện phù hợp → revision và bài mới khác chủ đề.
 
+**Bản demo:** https://ielts-hcmut.indiasouthcentral.cloudapp.azure.com. Đăng nhập bằng các tài khoản demo bên dưới; mật khẩu được nhóm gửi riêng. Cách triển khai xem [docs/deployment.md](docs/deployment.md#bản-demo-trên-azure).
+
 ## Chạy local
 
 Dùng Node.js 24 và PostgreSQL có pgvector. Có thể dùng PostgreSQL hiện có; `docker-compose.yml` cung cấp database phát triển tại cổng 5433.
@@ -74,14 +76,14 @@ Khóa học: Reading Foundations, Writing Clinic, **IELTS Reading Intermediate**
 
 Backend hỗ trợ `OPENAI` qua Responses API và `JSON_HTTP` cho gateway riêng. Đặt khóa **chỉ ở server**, theo `backend/.env.example`, rồi khởi động lại API/worker. Không đưa khóa vào frontend hoặc Git.
 
-Admin mở **Course authoring → Configure AI assessment**, chọn rubric Writing Task 2, provider, model ID được tài khoản provider hỗ trợ và phiên bản prompt. Bài nộp tiếp theo sử dụng cấu hình mới; lượt chấm cũ giữ cấu hình đã ghim. Khi chưa cấu hình AI, bài vẫn được lưu và chuyển giảng viên chấm thủ công.
+Admin mở **Grading setup → Rubrics & AI Config → Configure AI assessment**, chọn rubric Writing Task 2, provider, model ID được tài khoản provider hỗ trợ và phiên bản prompt. Bài nộp tiếp theo sử dụng cấu hình mới; lượt chấm cũ giữ cấu hình đã ghim. Khi chưa cấu hình AI, bài vẫn được lưu và chuyển giảng viên chấm thủ công.
 
 OpenAI adapter sử dụng [Structured Outputs của Responses API](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses). Hệ thống kiểm tra lại tiêu chí, band, skill và trích dẫn chính xác; phản hồi AI không tự trở thành kết quả chính thức hoặc bằng chứng kỹ năng. Cờ chất lượng chỉ là điều kiện chuyển giảng viên kiểm tra.
 
 ## Kiểm tra và triển khai
 
 - [Hướng dẫn demo và vận hành MVP](docs/MVP.md): các bước test từng vai trò, cấu hình, worker và giới hạn hiện tại.
-- [Triển khai Docker/HTTPS](docs/deployment.md): API, worker, frontend, migration, PostgreSQL riêng và Caddy.
+- [Triển khai Docker/HTTPS](docs/deployment.md): API, worker, frontend, migration, PostgreSQL riêng và Caddy; bản demo trên VM Azure for Students.
 - [Evaluation](docs/evaluation.md): dữ liệu dev/holdout, MAE, evidence, độ trễ/token và hai baseline recommendation.
 - [Proposal](docs/New%20Proposal.md).
 - [Kế hoạch hoàn thiện 23/11–13/12/2026](docs/completion-plan.md): việc còn lại theo đề CO3103, phân công và mốc thời gian.
