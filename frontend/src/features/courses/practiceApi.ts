@@ -61,13 +61,6 @@ export function formatTimeLimit(timeLimitSeconds: number | null): string {
     return `${minutes}m ${seconds}s per attempt`;
 }
 
-export function formatAssignmentLimits(version: {
-    maxAttempts: number;
-    timeLimitSeconds: number | null;
-}): string {
-    return `${formatMaxAttempts(version.maxAttempts)} · ${formatTimeLimit(version.timeLimitSeconds)}`;
-}
-
 export function resolveAssignmentAttemptStatus(
     assignment: PracticeAssignment,
 ): AssignmentAttemptStatus {
