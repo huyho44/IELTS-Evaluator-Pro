@@ -22,7 +22,7 @@ Use two-space indentation, TypeScript, and semicolons. Backend Prettier uses sin
 
 ## Testing Guidelines
 
-Backend uses Vitest: `npm test` runs `*.spec.ts`; `npm run test:e2e` runs `test/*.e2e-spec.ts`. Place unit tests beside source. Add behavior-focused specs and extend relevant frontend checks when changing functionality. `npm run test:cov` reports coverage; no threshold is configured.
+Backend uses Vitest: `npm test` runs `*.spec.ts`. Place unit tests beside source. Add behavior-focused specs and extend relevant frontend checks when changing functionality. `npm run test:cov` reports coverage; no threshold is configured.
 
 Run `npm run test:integration` for database changes; it creates and removes a disposable local database and needs database-creation privileges. Frontend checks include `node scripts/session-check.mjs` and `node scripts/student-learning-check.mjs`; see `README.md` for the full list. Run relevant checks, builds, and lint before submitting.
 

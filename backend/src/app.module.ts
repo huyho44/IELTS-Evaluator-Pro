@@ -1,6 +1,4 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
 import { HealthController } from './health.controller.js';
 import { PrismaModule } from './prisma.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -32,7 +30,6 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     AnalyticsModule,
     NotificationsModule,
   ],
-  controllers: [AppController, HealthController],
-  providers: [AppService],
+  controllers: [HealthController],
 })
 export class AppModule {}
