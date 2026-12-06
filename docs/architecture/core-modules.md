@@ -1,10 +1,10 @@
 # Core backend modules: integration notes
 
-Tài liệu mô tả các module `auth`, `courses`, `submissions`, `grading`, `reviews`, `recommendations` với Prisma schema UUID hiện tại. Xem [hướng dẫn MVP](../../../docs/MVP.md) cho luồng giao diện và vận hành toàn hệ thống.
+Tài liệu mô tả các module `auth`, `courses`, `submissions`, `grading`, `reviews`, `recommendations` với Prisma schema UUID hiện tại. Xem [hướng dẫn MVP](../guides/mvp.md) cho luồng giao diện và vận hành toàn hệ thống.
 
 ## Điều kiện chạy
 
-- Lịch sử migration đã có bước tạo schema UUID và [ràng buộc nghiệp vụ](../../prisma/migrations/20261025000000_enforce_domain_constraints/migration.sql). Chạy `npx prisma migrate deploy` từ `backend/` trên database phù hợp; bước chuyển schema xóa bảng legacy nên cần backup và kế hoạch chuyển dữ liệu trước khi dùng với dữ liệu cần giữ. Không chạy reset/db push lên database có dữ liệu.
+- Lịch sử migration đã có bước tạo schema UUID và [ràng buộc nghiệp vụ](../../backend/prisma/migrations/20261025000000_enforce_domain_constraints/migration.sql). Chạy `npx prisma migrate deploy` từ `backend/` trên database phù hợp; bước chuyển schema xóa bảng legacy nên cần backup và kế hoạch chuyển dữ liệu trước khi dùng với dữ liệu cần giữ. Không chạy reset/db push lên database có dữ liệu.
 - Schema hiện tại cần extension PostgreSQL `vector`. Đây là phụ thuộc có sẵn của schema, không do các module này thêm vào.
 - Sinh lại Prisma Client sau khi cài dependencies hiện có.
 - Đặt `AUTH_TOKEN_SECRET` phía server: bí mật ngẫu nhiên tối thiểu 32 byte. Không đưa vào frontend. Token Base64 cũ không được chấp nhận; đăng nhập lại để lấy JWT có chữ ký.
@@ -131,4 +131,4 @@ Recommendation lưu profile, policy, ứng viên, điểm thành phần và lý 
 - Integration spec nằm trong grading; `npm test` bỏ qua spec này khi thiếu `CORE_TEST_DATABASE_URL`.
 - Chạy `npm run test:integration` từ `backend/` với `DATABASE_URL` trỏ PostgreSQL local và quyền tạo database. Script tạo database ngẫu nhiên kết thúc `_test`, áp dụng migrations, seed, chạy spec rồi xóa đúng database tạm; không reset database dự án.
 - Không chạy integration lên dữ liệu thật. AI provider được mock; PostgreSQL, FK, constraints, transactions, các service và cạnh tranh cập nhật dùng thật.
-- Giao diện MVP và migration đã có trong repository; [evaluation](../../../docs/evaluation.md) cung cấp runner và baseline, chưa chứng minh chất lượng chấm AI trên dữ liệu chuyên gia. Gửi email/reset mật khẩu, object storage và RAG chưa thuộc luồng MVP; BullMQ không được dùng. Migration chuyển schema không tự backfill dữ liệu legacy.
+- Giao diện MVP và migration đã có trong repository; [evaluation](../evaluation/evaluation.md) cung cấp runner và baseline, chưa chứng minh chất lượng chấm AI trên dữ liệu chuyên gia. Gửi email/reset mật khẩu, object storage và RAG chưa thuộc luồng MVP; BullMQ không được dùng. Migration chuyển schema không tự backfill dữ liệu legacy.

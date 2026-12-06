@@ -2,7 +2,7 @@
 
 Schema hiện tại biểu diễn mô hình EERD bằng Prisma/PostgreSQL. Đây là thay đổi cấu trúc lớn so với schema CRUD ban đầu, gồm tài khoản và LMS, đề và bài giao, lượt làm và bản nộp, chấm điểm, review, bằng chứng kỹ năng, hồ sơ, gợi ý và phần mở rộng RAG.
 
-`schema.prisma` mô tả cấu trúc hiện tại; việc sửa file hoặc generate Prisma Client không chuyển dữ liệu trong database. Lịch sử migration gồm bước tạo schema UUID và [migration ràng buộc nghiệp vụ](migrations/20261025000000_enforce_domain_constraints/migration.sql). Áp dụng bằng `npx prisma migrate deploy`; không chạy lại SQL thủ công. Việc có migration trong repository không xác nhận database đang chạy đã áp dụng nó.
+`schema.prisma` mô tả cấu trúc hiện tại; việc sửa file hoặc generate Prisma Client không chuyển dữ liệu trong database. Lịch sử migration gồm bước tạo schema UUID và [migration ràng buộc nghiệp vụ](../../backend/prisma/migrations/20261025000000_enforce_domain_constraints/migration.sql). Áp dụng bằng `npx prisma migrate deploy`; không chạy lại SQL thủ công. Việc có migration trong repository không xác nhận database đang chạy đã áp dụng nó.
 
 ## 1. Quy ước và cách đọc
 
@@ -80,7 +80,7 @@ Migration `20261023031857_newdatabase` đã tạo schema mới nhưng xóa các 
 2. Tạo bảng/cột đích và bảng ánh xạ ID cũ–UUID mới theo từng loại thực thể. Chuyển User, Role/UserRole, Course, Enrollment và các parent trước bảng con.
 3. Phân loại Lesson cũ thành Lesson học liệu hoặc PracticeActivity; chuyển câu hỏi thành QuestionVersion/options/đáp án có kiểm chứng. Không suy ra đầy đủ cấu trúc đáp án chỉ từ một chuỗi `correctAnswer` nếu dữ liệu cũ thiếu thông tin.
 4. Chuyển TestSession/Submissions thành Attempt và SubmissionRevision theo ngữ cảnh thật. Chỉ chuyển Evaluation thành loại nguồn AI/TEACHER khi xác định được provenance; không tự công bố hoặc tạo SkillEvidence cho đánh giá cũ thiếu nguồn xác nhận.
-5. Kiểm tra số lượng và FK, backfill phiên bản và subtype; chạy dữ liệu thử cho Reading/Listening và Writing. Dùng [migration ràng buộc nghiệp vụ](migrations/20261025000000_enforce_domain_constraints/migration.sql) làm nguồn đối chiếu; chỉ cài ràng buộc khi bảng đích và dữ liệu backfill đã hợp lệ.
+5. Kiểm tra số lượng và FK, backfill phiên bản và subtype; chạy dữ liệu thử cho Reading/Listening và Writing. Dùng [migration ràng buộc nghiệp vụ](../../backend/prisma/migrations/20261025000000_enforce_domain_constraints/migration.sql) làm nguồn đối chiếu; chỉ cài ràng buộc khi bảng đích và dữ liệu backfill đã hợp lệ.
 6. Chuyển service/seed sang Prisma Client mới, xác minh ứng dụng trên database thử nghiệm, sau đó mới lên lịch áp dụng cho database dùng thật. Chỉ loại bỏ bảng legacy sau khi hoàn tất đối chiếu và kế hoạch rollback.
 
 Nếu chỉ có dữ liệu demo, có thể chọn cách khởi tạo database phát triển riêng. Đó vẫn là quyết định triển khai riêng, không được suy ra rằng thay file schema đã cho phép xóa database hiện tại.

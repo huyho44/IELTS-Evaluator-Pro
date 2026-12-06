@@ -139,11 +139,11 @@ Kế hoạch này đối chiếu đề bài CO3103 (`proposal_EN (1).pdf`, mục
 **B1. Chạy AI live**
 - Dùng key OpenAI của tài khoản nhóm, đặt trên server, có hạn mức chi tiêu.
 - Chọn model hỗ trợ Responses Structured Outputs. **Model cụ thể nhóm chốt khi mua key.**
-- Tạo config qua Admin, chạy kịch bản trong `docs/MVP.md` trên bản deploy.
+- Tạo config qua Admin, chạy kịch bản trong `docs/guides/mvp.md` trên bản deploy.
 
 **B2. Dataset công khai** (Gia Hùng, xong trước 29/11)
 - Chọn bộ bài Task 2 có band, kiểm tra giấy phép và ghi nguồn.
-- Chuyển sang JSONL theo `docs/evaluation.md` với `labelSource: "public-dataset"` (không ghi "expert").
+- Chuyển sang JSONL theo `docs/evaluation/evaluation.md` với `labelSource: "public-dataset"` (không ghi "expert").
 - Chia dev/holdout theo nhóm đề.
 - Viết `rater-rubric.json` diễn đạt lại band descriptors công khai.
 - Dữ liệu để trong `backend/private/`, không đưa lên Git.
@@ -217,7 +217,7 @@ Kế hoạch này đối chiếu đề bài CO3103 (`proposal_EN (1).pdf`, mục
 **D6. Gói bàn giao** (W50; nội dung theo mục 8.4 của đề, viết bằng tiếng Anh)
 - Báo cáo cuối kèm bảng truy vết yêu cầu → thiết kế → code → test.
 - Tài liệu API và kiến trúc/data model.
-- Test plan và kết quả, biên bản trong `docs/validation/`.
+- Test plan và kết quả, biên bản trong `docs/testing/`.
 - Kết quả evaluation.
 - README, deployment guide, tài khoản demo.
 - Slide, demo script, video dự phòng.

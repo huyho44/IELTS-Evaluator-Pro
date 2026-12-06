@@ -2,7 +2,7 @@
 
 MVP luyện IELTS với ba vai trò Student, Instructor và Admin. Luồng trọng tâm: Writing Task 2 → phản hồi có dẫn chứng → giảng viên xác nhận → hồ sơ kỹ năng → bài luyện phù hợp → revision và bài mới khác chủ đề.
 
-**Bản demo:** https://ielts-hcmut.indiasouthcentral.cloudapp.azure.com. Đăng nhập bằng các tài khoản demo bên dưới; mật khẩu được nhóm gửi riêng. Cách triển khai xem [docs/deployment.md](docs/deployment.md#bản-demo-trên-azure).
+**Bản demo:** https://ielts-hcmut.indiasouthcentral.cloudapp.azure.com. Đăng nhập bằng các tài khoản demo bên dưới; mật khẩu được nhóm gửi riêng. Cách triển khai xem [docs/guides/deployment.md](docs/guides/deployment.md#bản-demo-trên-azure).
 
 ## Chạy local
 
@@ -82,11 +82,13 @@ OpenAI adapter sử dụng [Structured Outputs của Responses API](https://deve
 
 ## Kiểm tra và triển khai
 
-- [Hướng dẫn demo và vận hành MVP](docs/MVP.md): các bước test từng vai trò, cấu hình, worker và giới hạn hiện tại.
-- [Triển khai Docker/HTTPS](docs/deployment.md): API, worker, frontend, migration, PostgreSQL riêng và Caddy; bản demo trên VM Azure for Students.
-- [Evaluation](docs/evaluation.md): dữ liệu dev/holdout, MAE, evidence, độ trễ/token và hai baseline recommendation.
-- [Proposal](docs/New%20Proposal.md).
-- [Kế hoạch hoàn thiện 23/11–13/12/2026](docs/completion-plan.md): việc còn lại theo đề CO3103, phân công và mốc thời gian.
+Toàn bộ tài liệu được liệt kê theo nhóm trong [docs/README.md](docs/README.md).
+
+- [Hướng dẫn demo và vận hành MVP](docs/guides/mvp.md): các bước test từng vai trò, cấu hình, worker và giới hạn hiện tại.
+- [Triển khai Docker/HTTPS](docs/guides/deployment.md): API, worker, frontend, migration, PostgreSQL riêng và Caddy; bản demo trên VM Azure for Students.
+- [Evaluation](docs/evaluation/evaluation.md): dữ liệu dev/holdout, MAE, evidence, độ trễ/token và hai baseline recommendation.
+- [Proposal](docs/proposal/proposal.md).
+- [Kế hoạch hoàn thiện 23/11–13/12/2026](docs/planning/completion-plan.md): việc còn lại theo đề CO3103, phân công và mốc thời gian.
 
 ```powershell
 # backend

@@ -4,7 +4,7 @@
 
 - `backend/`: NestJS API and grading worker. Feature modules live in `src/`; Prisma schema, migrations, and seeds in `prisma/`; end-to-end tests in `test/`.
 - `frontend/`: React, TypeScript, Vite, and Tailwind. Feature screens and APIs live in `src/features/`, shared components in `src/components/`, assets in `src/assets/` and `public/`, and checks in `scripts/`.
-- `docs/`: MVP workflows, evaluation, and deployment guides. `deployment/` and `compose.mvp.yml` contain production configuration; `docker-compose.yml` provides development services.
+- `docs/`: all project documentation, indexed in `docs/README.md` (guides, architecture, database, evaluation, testing, reports, planning, proposal). `design-system/` holds the UI design source of truth. `deployment/` and `compose.mvp.yml` contain production configuration; `docker-compose.yml` provides development services.
 
 ## Build, Test, and Development Commands
 

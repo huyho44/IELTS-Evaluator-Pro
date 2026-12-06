@@ -101,7 +101,7 @@ npx tsx scripts/evaluate-writing.ts --dataset private/essays.jsonl --rubric priv
 Summarise the reports into a committable table (aggregates only: MAE, exact/within-0.5/within-1 agreement, signed bias, spread, anchor validity, errors, latency, tokens; no essay text, predictions or labels):
 
 ```powershell
-npx tsx scripts/summarize-evaluation.ts --dataset private/essays.jsonl --output ../docs/validation/b3-results.md private/live-holdout-proposed.json private/live-holdout-baseline.json
+npx tsx scripts/summarize-evaluation.ts --dataset private/essays.jsonl --output ../docs/evaluation/results/b3-results.md private/live-holdout-proposed.json private/live-holdout-baseline.json
 ```
 
 `JSON_HTTP` is also supported through `GRADING_PROVIDER_URL`. One request is made per selected essay; failed requests are recorded and not silently retried. A default cap of 50 live items limits accidental large runs. The backend's normal grading worker has its own retry policy; report this methodological difference.

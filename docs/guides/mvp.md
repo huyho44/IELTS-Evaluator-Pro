@@ -61,6 +61,6 @@ Worker poll mỗi 3 giây, lease 120 giây, timeout provider 45 giây, tối đa
 ## Phần cần đầu vào bên ngoài
 
 - Chưa có khóa/provider/model được người dùng cấu hình để chạy và kiểm chứng AI thật; đường chấm tay hoạt động.
-- Cần bộ bài có nhãn độc lập, rubric được chuyên gia duyệt và dev/holdout để đo MAE, chất lượng feedback và đề xuất. Tooling sẵn ở [evaluation.md](evaluation.md); fixture synthetic không chứng minh accuracy.
+- Cần bộ bài có nhãn độc lập, rubric được chuyên gia duyệt và dev/holdout để đo MAE, chất lượng feedback và đề xuất. Tooling sẵn ở [evaluation.md](../evaluation/evaluation.md); fixture synthetic không chứng minh accuracy.
 - Cấu hình Compose/HTTPS đã được kiểm tra cú pháp; build image, cấp certificate và triển khai VPS cần Docker đang chạy và domain trỏ đúng máy. Xem [deployment.md](deployment.md).
 - Kiểm tra bằng trình duyệt tương tác và pilot với người học/giảng viên vẫn cần trước khi nghiệm thu trải nghiệm. Các kiểm tra code, API và integration không xác nhận thay cho nghiên cứu thực nghiệm.

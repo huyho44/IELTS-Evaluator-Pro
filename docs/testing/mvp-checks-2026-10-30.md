@@ -23,9 +23,9 @@ An additive idempotent seed was run against the current development database to 
 ## Limits of this evidence
 
 - AI transport protocol tests use mocked HTTP. No paid provider request or real scoring-accuracy validation was run because no real provider credential/model was configured for this task.
-- [Synthetic dev](synthetic-dev.json), [synthetic holdout](synthetic-holdout.json) and [synthetic recommendation comparison](synthetic-policy-comparison.json) demonstrate the evaluation pipeline only. Their numeric metrics are not expert accuracy or learning-effect evidence.
+- [Synthetic dev](../evaluation/results/synthetic-dev.json), [synthetic holdout](../evaluation/results/synthetic-holdout.json) and [synthetic recommendation comparison](../evaluation/results/synthetic-policy-comparison.json) demonstrate the evaluation pipeline only. Their numeric metrics are not expert accuracy or learning-effect evidence.
 - Docker daemon was unavailable (`dockerDesktopLinuxEngine` pipe missing). Images, HTTPS issuance and VPS deployment were not executed.
 - Frontend scripts test logic and API contracts; an interactive browser acceptance test and actual participant study were not completed.
 - Node-postgres emitted a deprecation warning about concurrent queries on a transaction connection during integration; all current tests passed. Package versions were not upgraded as part of the MVP.
 
-For test scenarios and external acceptance work, see [MVP guide](../MVP.md), [evaluation protocol](../evaluation.md) and [deployment guide](../deployment.md).
+For test scenarios and external acceptance work, see [MVP guide](../guides/mvp.md), [evaluation protocol](../evaluation/evaluation.md) and [deployment guide](../guides/deployment.md).

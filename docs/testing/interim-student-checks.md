@@ -60,6 +60,8 @@ Không mở rộng hoặc kiểm tra nghiệp vụ instructor/publish.
 
 ## File triển khai/polish của lượt này
 
+Đường dẫn bên dưới tính từ `frontend/`.
+
 - src/App.tsx, src/components/StudentNavbar.tsx, src/pages/Dashboard.tsx
 - src/features/auth/session.ts; components/AuthLayout.tsx, LoginForm.tsx,
   RegisterForm.tsx; pages/LoginPage.tsx, RegisterPage.tsx; services/authApi.ts
@@ -67,7 +69,7 @@ Không mở rộng hoặc kiểm tra nghiệp vụ instructor/publish.
   CourseCard.tsx, CourseDetailPage.tsx, CourseEnrollmentPanel.tsx, LessonPage.tsx,
   PracticePage.tsx, PracticeAttemptPage.tsx, PracticeHistoryPage.tsx,
   PracticeAssessmentPanel.tsx
-- scripts/session-check.mjs; docs/interim-student-checks.md
+- scripts/session-check.mjs; tài liệu này hiện ở `docs/testing/interim-student-checks.md` (tính từ gốc repo)
 
 Các thay đổi auth/progress/API và backend logging có từ trước được giữ nguyên.
 EnrollmentDevPage.tsx đã được xóa sau khi xác nhận không còn import/route và enrollment thật dùng session chung. Không sửa proxy,

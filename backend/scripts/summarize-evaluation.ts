@@ -2,9 +2,9 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 // B3/B5: merges evaluation reports (one per pipeline/split) into a Markdown table
 // with aggregates only. It never copies essay text, predictions or labels, so the
-// output can be committed to docs/validation/.
+// output can be committed to docs/evaluation/results/.
 // Usage:
-//   npx tsx scripts/summarize-evaluation.ts --dataset private/essays.jsonl --output ../docs/validation/b3-results.md private/live-holdout-proposed.json private/live-holdout-baseline.json
+//   npx tsx scripts/summarize-evaluation.ts --dataset private/essays.jsonl --output ../docs/evaluation/results/b3-results.md private/live-holdout-proposed.json private/live-holdout-baseline.json
 const CRITERIA = ['TR', 'CC', 'LR', 'GRA'] as const;
 type Scores = Record<(typeof CRITERIA)[number], number>;
 type Result = {

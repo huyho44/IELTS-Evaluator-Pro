@@ -1,16 +1,16 @@
 # Mô tả nghiệp vụ database — IELTS Evaluator Pro
 
-Ngày đối chiếu: **24/10/2026**. Phạm vi: **73 bảng** trong [`schema.prisma`](../backend/prisma/schema.prisma), bao gồm 5 bảng RAG mở rộng.
+Ngày đối chiếu: **24/10/2026**. Phạm vi: **73 bảng** trong [`schema.prisma`](../../backend/prisma/schema.prisma), bao gồm 5 bảng RAG mở rộng.
 
 Tài liệu giải thích dữ liệu được tạo để phục vụ việc gì, các bảng liên hệ với nhau thế nào và mỗi luồng nghiệp vụ đọc/ghi những dữ liệu nào. Đây là mô tả thiết kế theo schema hiện tại; không có nghĩa mọi API, worker hoặc quy tắc bên dưới đã được lập trình xong.
 
 Nguồn đối chiếu:
 
-- [`schema.prisma`](../backend/prisma/schema.prisma): model, trường, enum, khóa chính, unique và khóa ngoại.
-- [Migration ràng buộc nghiệp vụ](../backend/prisma/migrations/20261025000000_enforce_domain_constraints/migration.sql): các CHECK, partial unique index và trigger được cài qua Prisma Migrate.
-- [`SCHEMA_NOTES.md`](../backend/prisma/SCHEMA_NOTES.md): giới hạn của schema và trách nhiệm service/worker.
+- [`schema.prisma`](../../backend/prisma/schema.prisma): model, trường, enum, khóa chính, unique và khóa ngoại.
+- [Migration ràng buộc nghiệp vụ](../../backend/prisma/migrations/20261025000000_enforce_domain_constraints/migration.sql): các CHECK, partial unique index và trigger được cài qua Prisma Migrate.
+- [`schema-notes.md`](schema-notes.md): giới hạn của schema và trách nhiệm service/worker.
 - Các ví dụ nghiệp vụ Reading, Writing, appeal, profile và recommendation đã trao đổi: dùng để diễn giải quan hệ; ID, điểm, phản hồi và tài nguyên minh họa không phải kết quả thực nghiệm.
-- [`seed.ts`](../backend/prisma/seed.ts): bộ khởi tạo nhỏ gồm tài khoản, khóa học, đề Reading, đáp án, bài giao và rubric demo.
+- [`seed.ts`](../../backend/prisma/seed.ts): bộ khởi tạo nhỏ gồm tài khoản, khóa học, đề Reading, đáp án, bài giao và rubric demo.
 
 ## Mục lục
 
@@ -631,7 +631,7 @@ Không giữ transaction database mở trong thời gian chờ provider AI trả
 | Migration ràng buộc nghiệp vụ | 17 CHECK, 3 partial unique index và trigger cho hai nhóm cha–con theo thiết kế | Tính đúng của AI, nội dung trích dẫn, chọn evidence, công thức profile, quyền người dùng |
 | Service/worker và transaction | Điều kiện nghiệp vụ, quyền, đồng thời, idempotency, thuật toán | Phải được implement; một tài liệu hoặc comment schema không tự tạo kiểm tra |
 
-Repository đã có [migration ràng buộc nghiệp vụ](../backend/prisma/migrations/20261025000000_enforce_domain_constraints/migration.sql) chứa các CHECK, partial unique index và trigger nói trên. Áp dụng bằng `npx prisma migrate deploy` từ `backend/`, không chạy lại SQL thủ công. Tài liệu này không kiểm tra catalog database đang chạy nên không khẳng định migration đã được áp dụng tại đó. Migration chuyển schema trước đó xóa bảng legacy; cần backup và kế hoạch chuyển dữ liệu nếu database có dữ liệu cần giữ.
+Repository đã có [migration ràng buộc nghiệp vụ](../../backend/prisma/migrations/20261025000000_enforce_domain_constraints/migration.sql) chứa các CHECK, partial unique index và trigger nói trên. Áp dụng bằng `npx prisma migrate deploy` từ `backend/`, không chạy lại SQL thủ công. Tài liệu này không kiểm tra catalog database đang chạy nên không khẳng định migration đã được áp dụng tại đó. Migration chuyển schema trước đó xóa bảng legacy; cần backup và kế hoạch chuyển dữ liệu nếu database có dữ liệu cần giữ.
 
 ### 14.2 Các điều kiện nghiệp vụ quan trọng
 
