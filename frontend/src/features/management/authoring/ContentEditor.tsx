@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { field, selectField } from "../managementApi";
 import {
   STATUS_BADGES,
@@ -8,6 +8,9 @@ import {
 } from "./authoringTypes";
 import { LessonLinksEditor } from "./LessonLinks";
 import { cleanLinks, sameLinks } from "./lessonLinkUtils";
+import LessonMaterialList, {
+  type LessonMaterialItem,
+} from "../../courses/LessonMaterialList";
 
 type Section = CourseRow["chapters"][number];
 type Item = CourseRow["learningItems"][number];
@@ -177,6 +180,35 @@ function ItemRow({
   const [draft, setDraft] = useState(initial);
   const [links, setLinks] = useState(initialLinks);
   const [open, setOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const previewTitleId = useId();
+  const previewDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = previewDialogRef.current;
+    if (!previewOpen || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [previewOpen]);
+
+  const previewMaterials: LessonMaterialItem[] = [
+    ...(draft.contentText.trim()
+      ? [
+          {
+            id: "preview-text",
+            kind: "TEXT",
+            position: 1,
+            contentText: draft.contentText,
+          },
+        ]
+      : []),
+    ...cleanLinks(links).map((url, index) => ({
+      id: `preview-url-${index}`,
+      kind: "URL",
+      position: index + 2,
+      externalUrl: url,
+    })),
+  ];
   const path = `/courses/${courseId}/items/${item.id}`;
   const linksChanged = !sameLinks(cleanLinks(links), initialLinks);
   const changes = {
@@ -248,15 +280,68 @@ function ItemRow({
       </div>
       {item.kind === "LESSON" && (
         <div>
-          <button
-            type="button"
-            onClick={() => setOpen(!open)}
-            className="text-xs font-semibold text-brand-700 hover:underline"
-          >
-            {open
-              ? "Hide lesson content"
-              : `Edit lesson content${initialLinks.length ? ` (${initialLinks.length} link${initialLinks.length > 1 ? "s" : ""})` : ""}`}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setOpen(!open)}
+              className="text-xs font-semibold text-brand-700 hover:underline"
+            >
+              {open
+                ? "Hide lesson content"
+                : `Edit lesson content${initialLinks.length ? ` (${initialLinks.length} link${initialLinks.length > 1 ? "s" : ""})` : ""}`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="rounded-md border border-brand-200 bg-brand-50/70 px-2.5 py-1 text-xs font-semibold text-brand-800 transition-colors hover:bg-brand-100"
+            >
+              Preview
+            </button>
+          </div>
+          {previewOpen && (
+            <dialog
+              ref={previewDialogRef}
+              aria-labelledby={previewTitleId}
+              onCancel={(event) => {
+                event.preventDefault();
+                setPreviewOpen(false);
+              }}
+              onClick={(event) => {
+                if (event.target === event.currentTarget) setPreviewOpen(false);
+              }}
+              className="fixed inset-0 m-auto max-h-[85vh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-2xl bg-transparent p-0 backdrop:bg-slate-900/45 backdrop:backdrop-blur-[2px]"
+            >
+              <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-popover sm:p-7">
+                <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                  <div className="min-w-0 space-y-1">
+                    <span className="inline-flex rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-800">
+                      Instructor preview · Read-only
+                    </span>
+                    <h3
+                      id={previewTitleId}
+                      className="break-words text-xl font-bold text-slate-900"
+                    >
+                      {draft.title.trim() || item.title}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Close lesson preview"
+                    onClick={() => setPreviewOpen(false)}
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    Close
+                  </button>
+                </div>
+                {draft.summary.trim() && (
+                  <p className="border-b border-slate-100 pb-4 text-sm leading-6 text-slate-600">
+                    {draft.summary}
+                  </p>
+                )}
+                <LessonMaterialList materials={previewMaterials} />
+              </div>
+            </dialog>
+          )}
           {open && (
             <div className="mt-2 space-y-2">
               <label className="block text-xs font-medium text-slate-700">
