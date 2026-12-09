@@ -45,6 +45,7 @@ function LessonContent({
   const [justSaved, setJustSaved] = useState(false);
   const [completionError, setCompletionError] = useState("");
   const mounted = useRef(false);
+  const completedRef = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -75,6 +76,7 @@ function LessonContent({
         if (!controller.signal.aborted) {
           setCourse(courseData);
           setLesson(lessonData);
+          completedRef.current = lessonData.progress.status === "COMPLETED";
           setCompletionSaved(lessonData.progress.status === "COMPLETED");
         }
       } catch (cause) {
@@ -104,9 +106,10 @@ function LessonContent({
   // A6: record the visit, restore the reading position of an unfinished
   // lesson, and save the position when the learner leaves the page.
   const loadedLessonId = lesson?.id;
+  const isLessonCompleted = lesson?.progress.status === "COMPLETED";
   const savedRatio = lesson ? savedScrollRatio(lesson.progress) : null;
   useEffect(() => {
-    if (!loadedLessonId || !accessToken) return;
+    if (!loadedLessonId || !accessToken || isLessonCompleted) return;
     const token = accessToken;
     const scrollable = () =>
       document.documentElement.scrollHeight - window.innerHeight;
@@ -115,13 +118,15 @@ function LessonContent({
       requestAnimationFrame(() =>
         window.scrollTo({ top: savedRatio * scrollable() }),
       );
-    const save = () =>
+    const save = () => {
+      if (completedRef.current) return;
       void recordLessonVisit(
         courseId,
         loadedLessonId,
         token,
         scrollRatio(window.scrollY, scrollable()),
       ).catch(() => {});
+    };
     const onHide = () => {
       if (document.visibilityState === "hidden") save();
     };
@@ -132,7 +137,7 @@ function LessonContent({
     };
     // savedRatio is read once when the lesson loads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseId, loadedLessonId, accessToken]);
+  }, [courseId, loadedLessonId, accessToken, isLessonCompleted]);
 
   async function handleComplete() {
     if (!accessToken || saving || completionSaved || !lesson) {
@@ -146,6 +151,7 @@ function LessonContent({
       const progress = await completeLesson(courseId, lessonId, accessToken);
 
       if (mounted.current) {
+        completedRef.current = true;
         setCompletionSaved(true);
         setJustSaved(true);
         setCourse((previous) =>
