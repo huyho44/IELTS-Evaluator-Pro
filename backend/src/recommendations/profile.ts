@@ -39,3 +39,16 @@ export function projectSkills(rows: EvidenceRow[], skillIds: string[]) {
   });
   return { evidence, states };
 }
+
+export function formatRecommendationReason(
+  skillName: string,
+  strength: number | null,
+  evidenceCount: number,
+): string {
+  if (strength === null) {
+    return `Build evidence for ${skillName}; proficiency is not yet established.`;
+  }
+  const unit = evidenceCount === 1 ? 'opportunity' : 'opportunities';
+  return `Practise ${skillName} based on ${evidenceCount} accepted learning ${unit}.`;
+}
+

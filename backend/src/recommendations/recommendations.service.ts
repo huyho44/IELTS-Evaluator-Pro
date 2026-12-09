@@ -6,7 +6,7 @@ import type { Actor } from '../auth/auth.service.js';
 import { AccessService } from '../auth/access.service.js';
 import { serializable } from '../submissions/transaction.js';
 import { visibleItemWhere } from '../courses/visibility.js';
-import { projectSkills } from './profile.js';
+import { formatRecommendationReason, projectSkills } from './profile.js';
 
 const PROJECTION = 'core-evidence-v1';
 const RANKING = 'core-recommendation-v2';
@@ -329,10 +329,11 @@ export class RecommendationsService {
               : target.strength < 0.6
                 ? 'ACCEPTED_EVIDENCE_GAP'
                 : 'REINFORCEMENT',
-          reasonText:
-            target.strength === null
-              ? `Build evidence for ${target.tag.skill.name}; proficiency is not yet established.`
-              : `Practise ${target.tag.skill.name} based on ${states.get(target.tag.skillId)!.evidenceCount} accepted learning opportunities.`,
+          reasonText: formatRecommendationReason(
+            target.tag.skill.name,
+            target.strength,
+            states.get(target.tag.skillId)!.evidenceCount,
+          ),
         });
       }
       candidates.sort(
