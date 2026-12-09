@@ -470,6 +470,9 @@ function AttemptContent({
       );
 
       setReceipt(updated);
+      if (updated.status !== receipt.status) {
+        setAssessmentRefreshKey((value) => value + 1);
+      }
     } catch (cause) {
       setStatusError(
         cause instanceof Error
@@ -484,6 +487,49 @@ function AttemptContent({
       setCheckingStatus(false);
     }
   }
+
+  const [assessmentRefreshKey, setAssessmentRefreshKey] = useState(0);
+  const receiptStatus = receipt?.status;
+  const receiptSubmissionId = receipt?.submissionId;
+
+  useEffect(() => {
+    if (
+      !accessToken ||
+      !receiptSubmissionId ||
+      (receiptStatus !== "QUEUED" && receiptStatus !== "RUNNING")
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    let attempts = 0;
+
+    const timer = window.setInterval(() => {
+      attempts += 1;
+      if (attempts > 6) {
+        window.clearInterval(timer);
+        return;
+      }
+
+      void getPracticeSubmissionStatus(receiptSubmissionId, accessToken)
+        .then((updated) => {
+          if (cancelled) return;
+          setReceipt(updated);
+          if (updated.status !== "QUEUED" && updated.status !== "RUNNING") {
+            window.clearInterval(timer);
+            setAssessmentRefreshKey((value) => value + 1);
+          }
+        })
+        .catch(() => {
+          // Manual Refresh status remains available if polling fails.
+        });
+    }, 2500);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [accessToken, receiptSubmissionId, receiptStatus]);
 
   const draftBadge = draftError
     ? {
@@ -699,6 +745,12 @@ function AttemptContent({
                       key={JSON.stringify([receipt.submissionId, accessToken])}
                       submissionId={receipt.submissionId}
                       accessToken={accessToken}
+                      refreshSignal={assessmentRefreshKey}
+                      onResultsLoaded={() => {
+                        if (receipt.status !== "COMPLETED") {
+                          void handleCheckStatus();
+                        }
+                      }}
                       onSessionExpired={onSessionExpired}
                     />
                   )}

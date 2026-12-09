@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   getPracticeAssessments,
   PracticeApiError,
@@ -8,18 +8,27 @@ import {
 type Props = {
   submissionId: string;
   accessToken: string;
+  refreshSignal?: number;
+  onResultsLoaded?: (results: PracticeAssessment[]) => void;
   onSessionExpired?: () => void;
 };
 
 export default function PracticeAssessmentPanel({
   submissionId,
   accessToken,
+  refreshSignal = 0,
+  onResultsLoaded,
   onSessionExpired,
 }: Props) {
   const [results, setResults] = useState<PracticeAssessment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const onResultsLoadedRef = useRef(onResultsLoaded);
+
+  useEffect(() => {
+    onResultsLoadedRef.current = onResultsLoaded;
+  }, [onResultsLoaded]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -35,7 +44,12 @@ export default function PracticeAssessmentPanel({
           controller.signal,
         );
 
-        if (!controller.signal.aborted) setResults(data);
+        if (!controller.signal.aborted) {
+          setResults(data);
+          if (data.length > 0) {
+            onResultsLoadedRef.current?.(data);
+          }
+        }
       } catch (cause) {
         if (!controller.signal.aborted) {
           setError(
@@ -55,7 +69,7 @@ export default function PracticeAssessmentPanel({
 
     void load();
     return () => controller.abort();
-  }, [submissionId, accessToken, onSessionExpired, reloadKey]);
+  }, [submissionId, accessToken, onSessionExpired, reloadKey, refreshSignal]);
 
   return (
     <section className="mt-4 rounded-xl border border-brand-200/90 bg-white p-5">
