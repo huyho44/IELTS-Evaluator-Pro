@@ -555,6 +555,19 @@ export class SubmissionsService {
     return this.prisma.attempt.findMany({
       where: { learnerId: actor.id },
       include: {
+        assignmentVersion: {
+          select: {
+            id: true,
+            mode: true,
+            assignment: {
+              select: {
+                id: true,
+                title: true,
+                course: { select: { id: true, title: true } },
+              },
+            },
+          },
+        },
         submissionRevisions: {
           select: { id: true, revisionNo: true, submittedAt: true },
           orderBy: { revisionNo: 'desc' },

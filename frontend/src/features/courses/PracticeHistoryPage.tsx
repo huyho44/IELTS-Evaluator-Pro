@@ -110,19 +110,45 @@ function HistoryContent({ accessToken, onSessionExpired }: Props) {
                     className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card"
                 >
                     <ul className="divide-y divide-slate-100">
-                        {entries.map((entry) => (
+                        {entries.map((entry) => {
+                            const assignmentTitle =
+                                entry.assignmentVersion?.assignment?.title;
+                            const courseTitle =
+                                entry.assignmentVersion?.assignment?.course?.title;
+                            const modeLabel =
+                                entry.assignmentVersion?.mode === "GRADED"
+                                    ? "Graded"
+                                    : entry.assignmentVersion?.mode === "PRACTICE"
+                                      ? "Practice"
+                                      : null;
+                            return (
                             <li
                                 key={entry.id}
                                 className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70 sm:flex-row sm:items-center sm:justify-between"
                             >
                                 <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-2.5">
-                                        <h2 className="text-base font-bold tabular-nums text-slate-900">
-                                            Attempt {entry.attemptNo}
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h2 className="break-words text-base font-bold text-slate-900">
+                                            {assignmentTitle ?? `Attempt ${entry.attemptNo}`}
                                         </h2>
+                                        {assignmentTitle && (
+                                            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-700">
+                                                Attempt {entry.attemptNo}
+                                            </span>
+                                        )}
                                         <AttemptStatusBadge status={entry.status} />
+                                        {modeLabel && (
+                                            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">
+                                                {modeLabel}
+                                            </span>
+                                        )}
                                     </div>
                                     <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-slate-600">
+                                        {courseTitle && (
+                                            <span className="font-medium text-slate-700">
+                                                {courseTitle}
+                                            </span>
+                                        )}
                                         <span>Started {new Date(entry.startedAt).toLocaleString()}</span>
                                         <span>
                                             {entry.submissionRevisions.length}{" "}
@@ -137,7 +163,8 @@ function HistoryContent({ accessToken, onSessionExpired }: Props) {
                                     Open →
                                 </Link>
                             </li>
-                        ))}
+                            );
+                        })}
                     </ul>
                 </section>
             )}

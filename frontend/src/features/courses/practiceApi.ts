@@ -684,12 +684,44 @@ export type PracticeHistoryEntry = {
     attemptNo: number;
     status: string;
     startedAt: string;
+    assignmentVersion?: {
+        id: string;
+        mode?: string;
+        assignment?: {
+            id: string;
+            title: string;
+            course?: {
+                id: string;
+                title: string;
+            };
+        };
+    };
     submissionRevisions: {
         id: string;
         revisionNo: number;
         submittedAt: string;
     }[];
 };
+
+function isHistoryAssignmentVersion(value: unknown): boolean {
+    if (value === undefined) return true;
+    if (!isObject(value) || typeof value.id !== "string") return false;
+    if (value.mode !== undefined && typeof value.mode !== "string") return false;
+    if (value.assignment === undefined) return true;
+    if (
+        !isObject(value.assignment) ||
+        typeof value.assignment.id !== "string" ||
+        typeof value.assignment.title !== "string"
+    ) {
+        return false;
+    }
+    if (value.assignment.course === undefined) return true;
+    return (
+        isObject(value.assignment.course) &&
+        typeof value.assignment.course.id === "string" &&
+        typeof value.assignment.course.title === "string"
+    );
+}
 
 export async function getPracticeHistory(
     accessToken: string,
@@ -712,6 +744,7 @@ export async function getPracticeHistory(
                 typeof entry.attemptNo === "number" &&
                 typeof entry.status === "string" &&
                 typeof entry.startedAt === "string" &&
+                isHistoryAssignmentVersion(entry.assignmentVersion) &&
                 Array.isArray(entry.submissionRevisions) &&
                 entry.submissionRevisions.every(
                     (revision: unknown) =>

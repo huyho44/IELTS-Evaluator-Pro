@@ -476,3 +476,65 @@ describe('Writing revision resubmission guard', () => {
     expect(grading.queueRevision).not.toHaveBeenCalled();
   });
 });
+
+describe('Submission history', () => {
+  it('includes assignment and course titles for learner practice history', async () => {
+    const db = {
+      attempt: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'attempt-1',
+            assignmentId: 'version-1',
+            attemptNo: 1,
+            status: 'SUBMITTED',
+            startedAt: new Date('2026-12-01T00:00:00Z'),
+            assignmentVersion: {
+              id: 'version-1',
+              mode: 'PRACTICE',
+              assignment: {
+                id: 'assignment-1',
+                title: '[Demo] Diagnostic: public transport',
+                course: {
+                  id: 'course-1',
+                  title: '[Demo] Writing Clinic: evidence to transfer',
+                },
+              },
+            },
+            submissionRevisions: [],
+          },
+        ]),
+      },
+    };
+    const service = new SubmissionsService(
+      db as never,
+      { learner: vi.fn() } as never,
+      { queueRevision: vi.fn() } as never,
+    );
+
+    const rows = await service.history(learner);
+
+    expect(db.attempt.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { learnerId: learner.id },
+        include: expect.objectContaining({
+          assignmentVersion: {
+            select: {
+              id: true,
+              mode: true,
+              assignment: {
+                select: {
+                  id: true,
+                  title: true,
+                  course: { select: { id: true, title: true } },
+                },
+              },
+            },
+          },
+        }),
+      }),
+    );
+    expect(rows[0].assignmentVersion.assignment.title).toBe(
+      '[Demo] Diagnostic: public transport',
+    );
+  });
+});
