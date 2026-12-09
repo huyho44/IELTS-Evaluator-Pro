@@ -84,6 +84,25 @@ console.log(
   "Course completion checks passed: remaining requirements, completed enrollment, course identity and backend conflict messages.",
 );
 
+response = ok({ message: "Left course; submission history retained" });
+const leftResult = await api.leaveCourse("course-1", "token");
+assert.equal(leftResult.message, "Left course; submission history retained");
+assert.deepEqual(requests.at(-1), {
+  path: "/api/courses/course-1/leave",
+  method: "POST",
+  authorization: "Bearer token",
+});
+response = {
+  ok: false,
+  status: 409,
+  json: async () => ({ message: "No active enrollment" }),
+};
+await assert.rejects(
+  api.leaveCourse("course-1", "token"),
+  (error) => error.status === 409 && error.message === "No active enrollment",
+);
+console.log("Leave course checks passed: POST /leave, retained-history message, and 409 conflict.");
+
 // Verify Course Detail practiceCompleted validation and syllabus chapter state persistence.
 const lessonProgressCtx = { exports: {} };
 vm.runInNewContext(

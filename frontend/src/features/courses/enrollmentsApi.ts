@@ -215,3 +215,38 @@ export async function checkCourseCompletion(
       "remainingItemIds" in data ? (data.remainingItemIds as string[]) : [],
   };
 }
+
+export async function leaveCourse(
+  courseId: string,
+  accessToken: string,
+): Promise<{ message: string }> {
+  if (!courseId.trim()) {
+    throw new Error("A course ID is required.");
+  }
+
+  const response = await fetch(
+    `/api/courses/${encodeURIComponent(courseId)}/leave`,
+    {
+      method: "POST",
+      headers: createAuthHeaders(accessToken),
+    },
+  );
+
+  await checkResponse(
+    response,
+    "Unable to leave this course. Please try again.",
+  );
+
+  const data: unknown = await response.json();
+
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    !("message" in data) ||
+    typeof data.message !== "string"
+  ) {
+    throw new Error("The server returned an unexpected response.");
+  }
+
+  return { message: data.message };
+}
