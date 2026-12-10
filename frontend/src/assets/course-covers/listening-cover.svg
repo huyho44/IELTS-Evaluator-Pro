@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" fill="none">
+  <defs>
+    <linearGradient id="listeningBg" x1="0" y1="0" x2="640" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0FDFA" />
+      <stop offset="55%" stop-color="#CCFBF1" />
+      <stop offset="100%" stop-color="#99F6E4" />
+    </linearGradient>
+    <linearGradient id="listeningAccent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14B8A6" />
+      <stop offset="100%" stop-color="#0F766E" />
+    </linearGradient>
+  </defs>
+  <rect width="640" height="240" fill="url(#listeningBg)" />
+  <circle cx="560" cy="44" r="92" fill="#5EEAD4" fill-opacity="0.3" />
+  <circle cx="90" cy="204" r="78" fill="#2DD4BF" fill-opacity="0.2" />
+  <rect x="132" y="38" width="300" height="164" rx="18" fill="#FFFFFF" stroke="#99F6E4" stroke-width="2" />
+  <rect x="160" y="62" width="96" height="12" rx="6" fill="#0D9488" fill-opacity="0.25" />
+  <rect x="160" y="96" width="52" height="8" rx="4" fill="#94A3B8" fill-opacity="0.5" />
+  <rect x="224" y="88" width="180" height="24" rx="7" fill="#F0FDFA" stroke="#99F6E4" stroke-width="2" />
+  <rect x="236" y="97" width="74" height="6" rx="3" fill="#0D9488" fill-opacity="0.55" />
+  <rect x="160" y="132" width="52" height="8" rx="4" fill="#94A3B8" fill-opacity="0.5" />
+  <rect x="224" y="124" width="180" height="24" rx="7" fill="#F0FDFA" stroke="#99F6E4" stroke-width="2" />
+  <rect x="236" y="133" width="48" height="6" rx="3" fill="#0D9488" fill-opacity="0.55" />
+  <rect x="160" y="168" width="52" height="8" rx="4" fill="#94A3B8" fill-opacity="0.5" />
+  <rect x="224" y="160" width="180" height="24" rx="7" fill="#F0FDFA" stroke="#99F6E4" stroke-width="2" />
+  <rect x="236" y="165" width="2" height="14" rx="1" fill="#0F766E" />
+  <path d="M452 106C460 114 460 126 452 134" stroke="#14B8A6" stroke-width="4" stroke-linecap="round" />
+  <path d="M442 96C456 110 456 130 442 144" stroke="#14B8A6" stroke-opacity="0.5" stroke-width="4" stroke-linecap="round" />
+  <path d="M478 140V122C478 98 496 80 520 80C544 80 562 98 562 122V140" stroke="url(#listeningAccent)" stroke-width="10" stroke-linecap="round" />
+  <rect x="464" y="124" width="26" height="44" rx="11" fill="url(#listeningAccent)" />
+  <rect x="550" y="124" width="26" height="44" rx="11" fill="url(#listeningAccent)" />
+</svg>

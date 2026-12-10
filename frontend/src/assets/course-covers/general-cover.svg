@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" fill="none">
+  <defs>
+    <linearGradient id="generalBg" x1="0" y1="0" x2="640" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC" />
+      <stop offset="55%" stop-color="#E2E8F0" />
+      <stop offset="100%" stop-color="#CBD5E1" />
+    </linearGradient>
+    <linearGradient id="generalAccent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1E40AF" />
+    </linearGradient>
+  </defs>
+  <rect width="640" height="240" fill="url(#generalBg)" />
+  <circle cx="560" cy="40" r="96" fill="#BFDBFE" fill-opacity="0.35" />
+  <circle cx="84" cy="208" r="76" fill="#94A3B8" fill-opacity="0.2" />
+  <rect x="132" y="38" width="300" height="164" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2" />
+  <rect x="154" y="60" width="124" height="54" rx="12" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="2" />
+  <circle cx="178" cy="87" r="9" fill="#0284C7" fill-opacity="0.8" />
+  <rect x="196" y="83" width="64" height="8" rx="4" fill="#94A3B8" fill-opacity="0.5" />
+  <rect x="288" y="60" width="124" height="54" rx="12" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="2" />
+  <circle cx="312" cy="87" r="9" fill="#7C3AED" fill-opacity="0.8" />
+  <rect x="330" y="83" width="64" height="8" rx="4" fill="#94A3B8" fill-opacity="0.5" />
+  <rect x="154" y="126" width="124" height="54" rx="12" fill="#F0FDFA" stroke="#99F6E4" stroke-width="2" />
+  <circle cx="178" cy="153" r="9" fill="#0D9488" fill-opacity="0.8" />
+  <rect x="196" y="149" width="64" height="8" rx="4" fill="#94A3B8" fill-opacity="0.5" />
+  <rect x="288" y="126" width="124" height="54" rx="12" fill="#FFFBEB" stroke="#FDE68A" stroke-width="2" />
+  <circle cx="312" cy="153" r="9" fill="#D97706" fill-opacity="0.8" />
+  <rect x="330" y="149" width="64" height="8" rx="4" fill="#94A3B8" fill-opacity="0.5" />
+  <path d="M484 120V146C504 162 536 162 556 146V120L520 137Z" fill="#1E40AF" fill-opacity="0.85" />
+  <path d="M520 72L584 102L520 132L456 102Z" fill="url(#generalAccent)" />
+  <path d="M576 106V140" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" />
+  <circle cx="576" cy="144" r="6" fill="#F59E0B" />
+</svg>
