@@ -106,6 +106,12 @@ docker compose --env-file .env.mvp -f compose.mvp.yml logs --tail 100 api worker
 curl.exe http://localhost:8080/api/health
 ```
 
+Thêm 4 khóa IELTS có sẵn nội dung (xem README, mục Nội dung khóa học) sau khi đã seed: `--build` để image `seed` có code mới nhất. Script bỏ qua khóa đã có và không tạo tài khoản. Backup database trước khi chạy trên production.
+
+```powershell
+docker compose --env-file .env.mvp -f compose.mvp.yml --profile tools run --rm --build seed npm run db:seed:content
+```
+
 Mở Grading operations từ Dashboard để kiểm tra queued/running/failed, review và provider errors theo quyền. Đổi provider keys phải recreate worker/API, không chỉ frontend. Thay model/prompt tạo config mới để giữ lịch sử.
 
 Backup database trước migration nâng cấp. Lệnh ví dụ dưới đây ghi dump qua `cmd /c` để PowerShell cũ không chuyển đổi byte của custom-format dump:

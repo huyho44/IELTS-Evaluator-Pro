@@ -53,6 +53,10 @@ Sau khi seed database mới, mật khẩu chung là `IeltsDemo123!` (hoặc `DEM
 
 Seed gồm khóa Reading và **[Demo] Writing Clinic: evidence to transfer**, 6 kỹ năng Writing, 1 kỹ năng Reading và 6 hoạt động. Các mô tả rubric là tài liệu giảng dạy mẫu, chưa được hiệu chuẩn thành thang chấm IELTS chính thức. Bài làm, điểm và bằng chứng kỹ năng được tạo qua thao tác sử dụng; seed không giả kết quả học tập.
 
+## Nội dung khóa học (tùy chọn)
+
+`npm run db:seed:content` (trong `backend`, sau `db:seed`) tạo 4 khóa IELTS: Academic Reading, Academic Writing, Listening và Speaking. Mỗi khóa có 4 chương với bài giảng, video YouTube nhúng, link tới đề luyện miễn phí chính thức (British Council, ielts.org); khóa Reading và Listening có thêm 4 quiz tự chấm và 4 kỹ năng mới. Bài đọc, transcript và câu hỏi do nhóm tự soạn theo format IELTS, không sao chép đề có bản quyền. Khóa thuộc `teacher@ielts.example`. Script không tạo tài khoản; chạy lại sẽ bỏ qua khóa đã có cùng tên.
+
 ## Dữ liệu test (chỉ local/staging)
 
 `npm run db:reset:test` (trong `backend`) **xóa toàn bộ database đang cấu hình**, chạy lại migration, seed gốc và `prisma/seed-test.ts`. Chỉ dùng với database dev; không chạy trên production. Không đặt `DEMO_GRADING_PROVIDER` khi chạy, để bài Writing đi vào hàng review của giảng viên. Seed test gọi chính các service của ứng dụng (nộp bài → giảng viên claim/confirm → công bố; quiz chấm theo đáp án), nên điểm, bằng chứng kỹ năng, thông báo và audit đều sinh từ luồng thật. Chạy lại `npm run db:seed:test` trên database đã có dữ liệu test sẽ tự dừng.
