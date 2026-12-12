@@ -1,9 +1,9 @@
 import type { CourseRow, SkillRow } from "../managementApi";
 
 export type AuthoringRun = (
-  method: "POST" | "PATCH" | "PUT",
+  method: "POST" | "PATCH" | "PUT" | "DELETE",
   path: string,
-  body: unknown,
+  body?: unknown,
 ) => Promise<boolean>;
 
 export type AuthoringProps = {

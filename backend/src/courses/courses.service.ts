@@ -473,7 +473,13 @@ export class CoursesService {
             title: true,
             learningItems: {
               where: visibleItemWhere,
-              select: { id: true, title: true, kind: true, position: true },
+              select: {
+                id: true,
+                title: true,
+                kind: true,
+                position: true,
+                chapter: { select: { position: true } },
+              },
               orderBy: [{ position: 'asc' }, { id: 'asc' }],
             },
           },
@@ -568,7 +574,12 @@ export class CoursesService {
         item.kind === 'LESSON'
           ? doneLessons.has(item.id)
           : donePractices.has(item.id);
-      const items = course.learningItems;
+      // Same order as the course page: by section, then unsectioned items.
+      const section = (item: { chapter?: { position: number } | null }) =>
+        item.chapter?.position ?? Number.MAX_SAFE_INTEGER;
+      const items = [...course.learningItems].sort(
+        (a, b) => section(a) - section(b) || a.position - b.position,
+      );
       const completedItems = items.filter(done).length;
       const visible = new Map(items.map((item) => [item.id, item]));
       const last = rows

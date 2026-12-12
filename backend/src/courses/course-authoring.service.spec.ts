@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -83,6 +84,7 @@ function fixture() {
         );
         return c ? { ...c } : null;
       },
+      findMany: async () => chapters.map((c) => ({ ...c })),
       update: async ({ where, data }: { where: Row; data: Row }) =>
         Object.assign(
           chapters.find((c) => c.id === where.id)!,
@@ -109,9 +111,11 @@ function fixture() {
         };
       },
       findMany: async ({ where }: { where: Row }) =>
-        items.filter(
-          (i) => i.chapterId === where.chapterId && i.status === where.status,
-        ),
+        items
+          .filter((i) =>
+            Object.keys(where).every((key) => i[key] === where[key]),
+          )
+          .sort((a, b) => a.position - b.position),
       update: async ({ where, data }: { where: Row; data: Row }) => ({
         ...Object.assign(
           items.find((i) => i.id === where.id)!,
@@ -266,6 +270,57 @@ describe('Course content editing (A8)', () => {
         teacher,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('saves a draft lesson in a chosen place without notifying learners, then publishes it', async () => {
+    const f = fixture();
+    const draft = await f.service.lesson(
+      COURSE,
+      {
+        title: 'Warm-up',
+        contentText: 'Read.',
+        status: 'DRAFT',
+        sectionId: CHAPTER,
+        afterItemId: LESSON,
+      },
+      teacher,
+    );
+    expect(draft).toMatchObject({ status: 'DRAFT', position: 2 });
+    expect(f.items.find((item) => item.id === PRACTICE)!.position).toBe(3);
+    expect(f.announced).toEqual([]);
+    await expect(
+      f.service.updateItem(COURSE, draft.id, { status: 'HIDDEN' }, teacher),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await f.service.updateItem(
+      COURSE,
+      draft.id,
+      { status: 'PUBLISHED' },
+      teacher,
+    );
+    expect(f.announced.map((notice) => notice.key)).toEqual([draft.id]);
+  });
+
+  it('reorders a whole section and refuses stale or published-item changes', async () => {
+    const f = fixture();
+    await f.service.orderItems(
+      COURSE,
+      { sectionId: CHAPTER, itemIds: [PRACTICE, LESSON] },
+      teacher,
+    );
+    expect(f.items.map((item) => [item.id, item.position])).toEqual([
+      [LESSON, 2],
+      [PRACTICE, 1],
+    ]);
+    for (const itemIds of [[LESSON], [LESSON, LESSON]])
+      await expect(
+        f.service.orderItems(COURSE, { sectionId: CHAPTER, itemIds }, teacher),
+      ).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      f.service.deleteItem(COURSE, LESSON, teacher),
+    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      f.service.deleteItem(COURSE, LESSON, stranger),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('replaces lesson links in order and keeps the text material', async () => {

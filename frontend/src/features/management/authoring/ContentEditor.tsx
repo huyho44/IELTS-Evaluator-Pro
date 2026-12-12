@@ -8,6 +8,7 @@ import {
 } from "./authoringTypes";
 import { LessonLinksEditor } from "./LessonLinks";
 import { cleanLinks, sameLinks } from "./lessonLinkUtils";
+import { courseOutline, moveItem } from "./courseOrder";
 import LessonMaterialList, {
   type LessonMaterialItem,
 } from "../../courses/LessonMaterialList";
@@ -25,12 +26,13 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-// A8: edit titles, order, lesson text and links; hide or show sections and items.
-// Hidden content disappears for learners but attempts and evidence are kept.
+// A8: edit titles, order, lesson text and links; publish or delete drafts; hide
+// or show sections and items. Hidden content disappears for learners but
+// attempts and evidence are kept.
 export default function ContentEditor({ course, busy, run }: AuthoringProps) {
   const sections = [...course.chapters].sort((a, b) => a.position - b.position);
-  const items = [...course.learningItems].sort(
-    (a, b) => a.position - b.position,
+  const outline = courseOutline(course).filter(
+    (section) => section.id || section.items.length,
   );
   return (
     <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
@@ -61,17 +63,48 @@ export default function ContentEditor({ course, busy, run }: AuthoringProps) {
         <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
           Lessons and practices
         </h3>
-        {items.length ? (
-          items.map((item) => (
-            <ItemRow
-              key={`${item.id}:${item.title}:${item.position}:${item.status}:${item.chapterId}`}
-              courseId={course.id}
-              item={item}
-              sections={sections}
-              busy={busy}
-              run={run}
-            />
-          ))
+        <p className="text-xs text-slate-500">
+          Use the arrows to change the order learners see. Moving an item to
+          another section puts it last there.
+        </p>
+        {outline.length ? (
+          outline.map((section) => {
+            const ids = section.items.map((item) => item.id);
+            const move = (from: number, to: number) =>
+              void run("PUT", `/courses/${course.id}/items/order`, {
+                sectionId: section.id || null,
+                itemIds: moveItem(ids, from, to),
+              });
+            return (
+              <div key={section.id} className="space-y-2 pt-2">
+                <h4 className="text-sm font-semibold text-slate-800">
+                  {section.title}
+                </h4>
+                {section.items.map((item, index) => (
+                  <ItemRow
+                    key={`${item.id}:${item.title}:${item.status}:${item.chapterId}`}
+                    courseId={course.id}
+                    item={item}
+                    number={index + 1}
+                    onUp={index > 0 ? () => move(index, index - 1) : undefined}
+                    onDown={
+                      index < ids.length - 1
+                        ? () => move(index, index + 1)
+                        : undefined
+                    }
+                    sections={sections}
+                    busy={busy}
+                    run={run}
+                  />
+                ))}
+                {!section.items.length && (
+                  <p className="text-xs text-slate-500">
+                    No items in this section yet.
+                  </p>
+                )}
+              </div>
+            );
+          })
         ) : (
           <p className="text-xs text-slate-500">No learning items yet.</p>
         )}
@@ -153,12 +186,18 @@ function SectionRow({
 function ItemRow({
   courseId,
   item,
+  number,
+  onUp,
+  onDown,
   sections,
   busy,
   run,
 }: {
   courseId: string;
   item: Item;
+  number: number;
+  onUp?: () => void;
+  onDown?: () => void;
   sections: Section[];
   busy: boolean;
   run: AuthoringProps["run"];
@@ -168,7 +207,6 @@ function ItemRow({
   );
   const initial = {
     title: item.title,
-    position: item.position,
     sectionId: item.chapterId,
     summary: item.lesson?.summary ?? "",
     contentText: textMaterial?.contentText ?? "",
@@ -228,6 +266,28 @@ function ItemRow({
       className="space-y-2 rounded-xl border border-slate-200 p-3"
     >
       <div className="flex flex-wrap items-end gap-2">
+        <div className="flex items-center gap-1 pb-1">
+          <span className="w-6 text-center text-sm font-semibold tabular-nums text-slate-500">
+            {number}
+          </span>
+          {(
+            [
+              ["up", "↑", onUp],
+              ["down", "↓", onDown],
+            ] as const
+          ).map(([direction, arrow, move]) => (
+            <button
+              key={direction}
+              type="button"
+              disabled={busy || !move}
+              onClick={move}
+              aria-label={`Move ${item.title} ${direction}`}
+              className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            >
+              {arrow}
+            </button>
+          ))}
+        </div>
         <label className="min-w-40 flex-1 text-xs font-medium text-slate-700">
           {item.kind === "LESSON"
             ? "Lesson title"
@@ -239,18 +299,6 @@ function ItemRow({
             }
             required
             maxLength={240}
-            className={`${field} mt-1`}
-          />
-        </label>
-        <label className="w-20 text-xs font-medium text-slate-700">
-          Order
-          <input
-            type="number"
-            min={1}
-            value={draft.position}
-            onChange={(event) =>
-              setDraft({ ...draft, position: Number(event.target.value) })
-            }
             className={`${field} mt-1`}
           />
         </label>
@@ -391,6 +439,23 @@ function ItemRow({
         >
           {item.status === "PUBLISHED" ? "Hide from learners" : "Publish"}
         </button>
+        {item.status === "DRAFT" && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (
+                window.confirm(
+                  `Delete the draft "${item.title}"? This cannot be undone.`,
+                )
+              )
+                void run("DELETE", path);
+            }}
+            className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-40"
+          >
+            Delete draft
+          </button>
+        )}
       </div>
     </form>
   );

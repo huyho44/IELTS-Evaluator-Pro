@@ -40,13 +40,35 @@ assert.equal(offersWriting(courseWith("IELTS Reading Foundations", "READING")), 
 assert.equal(offersWriting(courseWith("Listening Basics")), false);
 assert.equal(offersWriting(courseWith("Reading Lab", "WRITING")), true, "existing Writing practice");
 
+// Placing new content inside a section and reordering it.
+const order = load("../src/features/management/authoring/courseOrder.ts");
+const placed = {
+  chapters: [
+    { id: "s2", title: "Unit 2", position: 2, status: "HIDDEN" },
+    { id: "s1", title: "Unit 1", position: 1, status: "PUBLISHED" },
+  ],
+  learningItems: [
+    { id: "loose", chapterId: null, position: 1 },
+    { id: "b", chapterId: "s1", position: 7 },
+    { id: "a", chapterId: "s1", position: 2 },
+  ],
+};
+assert.deepEqual(
+  json(order.courseOutline(placed).map((s) => [s.title, s.hidden, s.items.map((i) => i.id)])),
+  [["Unit 1", false, ["a", "b"]], ["Unit 2", true, []], ["No section", false, ["loose"]]],
+);
+const place = (sectionId, slot) => json(order.placementBody(placed, { sectionId, slot }));
+assert.deepEqual(place("s1", null), { sectionId: "s1" }, "last by default");
+assert.deepEqual(place("s1", 0), { sectionId: "s1", afterItemId: null });
+assert.deepEqual(place("s1", 1), { sectionId: "s1", afterItemId: "a" });
+assert.deepEqual(place("", 0), { afterItemId: null });
+assert.deepEqual(json(order.moveItem(["a", "b", "c"], 1, 2)), ["a", "c", "b"]);
+
 // A9 quiz builder.
 const quiz = load("../src/features/management/authoring/quizDraft.ts");
 const draft = {
   title: " Reading 1 ",
   skillArea: "READING",
-  position: 3,
-  sectionId: "",
   promptText: " Passage ",
   instructions: "Answer",
   difficulty: 2,
@@ -59,7 +81,6 @@ const draft = {
 assert.deepEqual(json(quiz.quizProblems(draft)), []);
 const payload = json(quiz.quizPayload(draft));
 assert.equal(payload.title, "Reading 1");
-assert.equal("sectionId" in payload, false, "empty section is omitted");
 assert.deepEqual(payload.questions[1], {
   type: "SHORT_ANSWER",
   prompt: "Q2",

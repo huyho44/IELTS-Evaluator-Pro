@@ -13,8 +13,6 @@ export type DraftQuestion = {
 export type QuizDraft = {
   title: string;
   skillArea: "READING" | "LISTENING";
-  position: number;
-  sectionId: string;
   promptText: string;
   instructions: string;
   difficulty: number;
@@ -96,8 +94,6 @@ export function quizPayload(draft: QuizDraft) {
   return {
     title: draft.title.trim(),
     skillArea: draft.skillArea,
-    position: draft.position,
-    ...(draft.sectionId ? { sectionId: draft.sectionId } : {}),
     promptText: draft.promptText.trim(),
     instructions: draft.instructions.trim(),
     difficulty: draft.difficulty,

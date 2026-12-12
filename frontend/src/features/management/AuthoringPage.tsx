@@ -8,6 +8,9 @@ import { cleanLinks } from "./authoring/lessonLinkUtils";
 import PrerequisitesEditor from "./authoring/PrerequisitesEditor";
 import SkillCheckboxes from "./authoring/SkillCheckboxes";
 import QuizBuilder from "./authoring/QuizBuilder";
+import AssignmentList from "./authoring/AssignmentList";
+import { courseOutline, itemKind } from "./authoring/courseOrder";
+import { PlacementInput } from "./authoring/PlacementPicker";
 import { offersWriting } from "./authoring/courseWriting";
 import {
   managementRequest as request,
@@ -120,9 +123,9 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
   }, [refresh, isAdminMode, userId]);
 
   async function run<T = unknown>(
-    method: "POST" | "PATCH" | "PUT",
+    method: "POST" | "PATCH" | "PUT" | "DELETE",
     path: string,
-    body: unknown,
+    body?: unknown,
     onSuccess?: (result: T) => void,
   ) {
     if (action.current) return false;
@@ -133,8 +136,14 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
     try {
       const result = await request<T>(method, path, body);
       onSuccess?.(result);
+      const draft =
+        (body as { status?: unknown } | undefined)?.status === "DRAFT";
       setMessage(
-        "Saved. Published versions already used by attempts were preserved.",
+        method === "DELETE"
+          ? "Draft deleted."
+          : draft && method === "POST"
+            ? "Draft saved. Learners cannot see it until you publish it."
+            : "Saved. Published versions already used by attempts were preserved.",
       );
       setLoading(true);
       setRefresh((v) => v + 1);
@@ -541,7 +550,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
           .flatMap((i) =>
             i.practiceActivity!.activityVersions.map((v) => ({
               id: v.id,
-              label: `${i.title} v${v.versionNo} (${i.practiceActivity!.skillArea.toLowerCase()})`,
+              label: `${i.title} v${v.versionNo} (${i.practiceActivity!.skillArea.toLowerCase()}${i.status === "PUBLISHED" ? "" : `, ${i.status.toLowerCase()}`})`,
             })),
           );
 
@@ -752,7 +761,8 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                         <ActionForm
                           title="Add a lesson"
                           variant="instructor"
-                          label="Add lesson"
+                          label="Publish lesson"
+                          draftLabel="Save draft"
                           busy={busy}
                           submit={(data) => {
                             const links = cleanLinks(
@@ -761,10 +771,8 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                             return run("POST", `/courses/${course.id}/lessons`, {
                               title: data.get("title"),
                               contentText: data.get("contentText"),
-                              position: Number(data.get("position")),
-                              ...(data.get("chapterId")
-                                ? { sectionId: data.get("chapterId") }
-                                : {}),
+                              status: data.get("status"),
+                              ...JSON.parse(String(data.get("placement"))),
                               ...(links.length ? { links } : {}),
                             });
                           }}
@@ -778,17 +786,6 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                             />
                           </label>
                           <label className="block text-sm font-medium text-slate-800">
-                            Section
-                            <select name="chapterId" className={`${selectField} mt-1`}>
-                              <option value="">No section</option>
-                              {course.chapters.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                  {c.title}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <label className="block text-sm font-medium text-slate-800">
                             Lesson content
                             <textarea
                               required
@@ -798,17 +795,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                             />
                           </label>
                           <LessonLinksInput name="links" />
-                          <label className="block text-sm font-medium text-slate-800">
-                            Position
-                            <input
-                              required
-                              type="number"
-                              min={1}
-                              name="position"
-                              defaultValue={course.learningItems.length + 1}
-                              className={`${field} mt-1`}
-                            />
-                          </label>
+                          <PlacementInput course={course} kind="Lesson" />
                         </ActionForm>
                       </div>
 
@@ -819,14 +806,16 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                         }
                       >
                         <ActionForm
-                          title="Publish a Writing activity"
+                          title="Add a Writing activity"
                           variant="instructor"
                           label="Publish activity"
+                          draftLabel="Save draft"
                           busy={busy}
                           submit={(data) =>
                             run("POST", `/courses/${course.id}/activities`, {
                               title: data.get("title"),
-                              position: Number(data.get("position")),
+                              status: data.get("status"),
+                              ...JSON.parse(String(data.get("placement"))),
                               skillArea: "WRITING",
                               promptText: data.get("prompt"),
                               instructions: data.get("instructions"),
@@ -870,31 +859,19 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                               (s) => s.skillArea === "WRITING",
                             )}
                           />
-                          <div className="grid grid-cols-2 gap-3">
-                            <label className="text-sm font-medium text-slate-800">
-                              Difficulty
-                              <input
-                                required
-                                type="number"
-                                min={1}
-                                max={5}
-                                name="difficulty"
-                                defaultValue={2}
-                                className={`${field} mt-1`}
-                              />
-                            </label>
-                            <label className="text-sm font-medium text-slate-800">
-                              Position
-                              <input
-                                required
-                                type="number"
-                                min={1}
-                                name="position"
-                                defaultValue={course.learningItems.length + 1}
-                                className={`${field} mt-1`}
-                              />
-                            </label>
-                          </div>
+                          <label className="block text-sm font-medium text-slate-800">
+                            Difficulty
+                            <input
+                              required
+                              type="number"
+                              min={1}
+                              max={5}
+                              name="difficulty"
+                              defaultValue={2}
+                              className={`${field} mt-1`}
+                            />
+                          </label>
+                          <PlacementInput course={course} kind="Writing" />
                         </ActionForm>
                       </div>
                       )}
@@ -949,56 +926,48 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                     </span>
                   </div>
 
-                  {course.chapters.length > 0 && (
-                    <div className="space-y-1.5">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        Sections
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {course.chapters.map((chapter) => (
-                          <span
-                            key={chapter.id}
-                            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700"
-                          >
-                            {chapter.position}. {chapter.title}
-                            {chapter.status !== "PUBLISHED" && " (hidden)"}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="space-y-1.5">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      Learning items
+                  {course.learningItems.length || course.chapters.length ? (
+                    courseOutline(course)
+                      .filter((section) => section.id || section.items.length)
+                      .map((section) => (
+                        <div key={section.id} className="space-y-1.5">
+                          <p className="text-xs font-semibold text-slate-600">
+                            {section.title}
+                            {section.hidden && " (hidden)"}
+                          </p>
+                          {section.items.length ? (
+                            <ol className="divide-y divide-slate-100 rounded-lg border border-slate-200/80">
+                              {section.items.map((i, index) => (
+                                <li
+                                  key={i.id}
+                                  className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
+                                >
+                                  <span className="min-w-0 font-medium text-slate-800">
+                                    {index + 1}. {i.title}
+                                    {i.status !== "PUBLISHED" && (
+                                      <span className="ml-1.5 text-[11px] font-semibold text-slate-500">
+                                        ({i.status.toLowerCase()})
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                                    {itemKind(i)}
+                                  </span>
+                                </li>
+                              ))}
+                            </ol>
+                          ) : (
+                            <p className="text-xs text-slate-500">
+                              No items in this section yet.
+                            </p>
+                          )}
+                        </div>
+                      ))
+                  ) : (
+                    <p className="text-xs text-slate-500">
+                      No lessons or practice activities added yet.
                     </p>
-                    {course.learningItems.length ? (
-                      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200/80">
-                        {course.learningItems.map((i) => (
-                          <li
-                            key={i.id}
-                            className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
-                          >
-                            <span className="min-w-0 font-medium text-slate-800">
-                              {i.position}. {i.title}
-                              {i.status !== "PUBLISHED" && (
-                                <span className="ml-1.5 text-[11px] font-semibold text-slate-500">
-                                  ({i.status.toLowerCase()})
-                                </span>
-                              )}
-                            </span>
-                            <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                              {i.kind}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-xs text-slate-500">
-                        No lessons or practice activities added yet.
-                      </p>
-                    )}
-                  </div>
+                  )}
                 </section>
               </div>
             </div>
@@ -1009,13 +978,13 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                   href={`#course-assignments-list-${course.id}`}
                   className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs"
                 >
-                  Published assignments ({course.assignments.length})
+                  Assignments ({course.assignments.length})
                 </a>
                 <a
                   href={`#course-assignments-form-${course.id}`}
                   className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs"
                 >
-                  Publish assignment / version
+                  New assignment / version
                 </a>
               </div>
 
@@ -1029,31 +998,15 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                   </h2>
                   {!course.assignments.length ? (
                     <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-600">
-                      No assignments published for this course yet.
+                      No assignments in this course yet.
                     </p>
                   ) : (
-                    <div className="space-y-3">
-                      {course.assignments.map((a) => (
-                        <div
-                          key={a.id}
-                          className="rounded-xl border border-slate-200 bg-white p-3.5"
-                        >
-                          <p className="text-sm font-bold text-slate-900">
-                            {a.title}
-                          </p>
-                          <div className="mt-2 flex flex-wrap gap-1.5">
-                            {a.assignmentVersions.map((v) => (
-                              <span
-                                key={v.id}
-                                className="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-800"
-                              >
-                                v{v.versionNo} · {v.mode}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    <AssignmentList
+                      course={course}
+                      busy={busy}
+                      run={run}
+                      canEdit={courseCanEdit}
+                    />
                   )}
                 </section>
 
@@ -1063,9 +1016,10 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                 >
                   {courseCanEdit ? (
                     <ActionForm
-                      title="Publish an assignment or new version"
+                      title="Create an assignment or new version"
                       variant="instructor"
                       label="Publish assignment version"
+                      draftLabel="Save draft"
                       busy={busy}
                       submit={(data) => {
                         const releaseMode = String(data.get("releaseMode"));
@@ -1073,6 +1027,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                           "POST",
                           `/courses/${course.id}/assignments${data.get("assignmentId") ? `/${data.get("assignmentId")}/versions` : ""}`,
                           {
+                            status: data.get("status"),
                             title: data.get("title"),
                             activityVersionId: data.get("activityVersionId"),
                             ...(data.get("rubricId")
@@ -1105,8 +1060,17 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                         <select name="assignmentId" className={`${selectField} mt-1`}>
                           <option value="">New assignment</option>
                           {course.assignments.map((a) => (
-                            <option key={a.id} value={a.id}>
+                            <option
+                              key={a.id}
+                              value={a.id}
+                              disabled={a.assignmentVersions.some(
+                                (v) => !v.publishedAt,
+                              )}
+                            >
                               New version of: {a.title}
+                              {a.assignmentVersions.some((v) => !v.publishedAt)
+                                ? " (has a draft)"
+                                : ""}
                             </option>
                           ))}
                         </select>

@@ -73,9 +73,14 @@ Speaking:
 ## Authoring
 
 - POST /courses: title, description, completionPolicyJson; tạo bản nháp và phân công người tạo.
-- POST /courses/:id/lessons: title, position, contentText; tùy chọn summary/chapterId.
-- POST /courses/:id/activities: title, position, skillArea (WRITING/SPEAKING), promptText, instructions, difficulty (1-5), expectedMinutes (1-240), skillIds. Objective dùng kho câu hỏi/đáp án hiện có.
-- POST /courses/:id/assignments: title, activityVersionId, rubricVersionId (Writing/Speaking), mode (PRACTICE/GRADED), maxAttempts, maxRevisions, opensAt, dueAt, timeLimitSeconds, allowLate, releasePolicyJson. Các trường thời hạn là ISO datetime. Endpoint versions tạo version mới, không sửa version của attempt cũ.
+- POST /courses/:id/lessons: title, contentText; tùy chọn summary, links, status, sectionId, afterItemId.
+- POST /courses/:id/activities: title, skillArea (WRITING/SPEAKING), promptText, instructions, difficulty (1-5), expectedMinutes (1-240), skillIds; tùy chọn status, sectionId, afterItemId. Quiz Reading/Listening dùng POST /courses/:id/quizzes với cùng các trường tùy chọn này.
+- Vị trí: afterItemId là mục đứng ngay trước trong cùng section, null là đầu section, bỏ trống là cuối section. Backend đánh số lại toàn khóa theo thứ tự section; mục không thuộc section nằm cuối. Client cũ vẫn có thể gửi position thay cho afterItemId.
+- PUT /courses/:id/items/order: sectionId (null là không thuộc section) và itemIds gồm đủ mọi mục của section theo thứ tự mới; danh sách đã cũ trả 409.
+- Bản nháp: lessons, activities, quizzes và assignments nhận status DRAFT hoặc PUBLISHED (mặc định PUBLISHED). Bản nháp không hiện với học viên và không gửi thông báo. PATCH /courses/:id/items/:itemId với status PUBLISHED công bố mục cùng version, đáp án và câu hỏi; đã công bố thì không quay lại nháp.
+- DELETE /courses/:id/items/:itemId chỉ xóa bản nháp; đề còn assignment trả 409. Nội dung đã công bố chỉ ẩn được.
+- POST /courses/:id/assignments/:assignmentId/versions/:versionId/publish công bố version nháp, yêu cầu đề đã công bố. DELETE cùng đường dẫn (không có /publish) xóa version nháp, và xóa luôn assignment nếu không còn version nào. Mỗi assignment có tối đa một version nháp; học viên dùng version cũ cho đến khi version mới được công bố.
+- POST /courses/:id/assignments: title, activityVersionId, rubricVersionId (Writing/Speaking), mode (PRACTICE/GRADED), status, maxAttempts, maxRevisions, opensAt, dueAt, timeLimitSeconds, allowLate, releasePolicyJson. Các trường thời hạn là ISO datetime. Endpoint versions tạo version mới, không sửa version của attempt cũ.
 - POST /grading/rubrics: rubricCode, versionNo, taskType (WRITING_TASK_1/WRITING_TASK_2/SPEAKING), title, criteria gồm code/name/definition. Bộ code: TA hoặc TR + CC/LR/GRA; Speaking: FC/LR/GRA/PR.
 - POST /grading/configs: rubricVersionId, modelId, promptCode, promptVersionNo, instructions, outputSchemaJson, settingsJson.
 - Danh mục Skill, objective question bank và lưu trữ file thuộc dữ liệu/hệ thống ngoài các API authoring tối thiểu trên.

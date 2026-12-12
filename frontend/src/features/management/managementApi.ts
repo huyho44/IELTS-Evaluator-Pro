@@ -58,14 +58,24 @@ export type CourseRow = {
     practiceActivity: {
       skillArea: string;
       responseMode?: string;
-      activityVersions: { id: string; versionNo: number }[];
+      activityVersions: {
+        id: string;
+        versionNo: number;
+        publishedAt: string | null;
+      }[];
     } | null;
   }[];
   prerequisites?: { prerequisiteCourseId: string }[];
   assignments: {
     id: string;
     title: string;
-    assignmentVersions: { id: string; versionNo: number; mode: string }[];
+    activityId: string;
+    assignmentVersions: {
+      id: string;
+      versionNo: number;
+      mode: string;
+      publishedAt: string | null;
+    }[];
   }[];
   courseInstructors: {
     instructorId: string;

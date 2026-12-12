@@ -6,6 +6,8 @@ import type { Actor } from '../auth/auth.service.js';
 import { integer, object, text, uuid } from '../auth/validation.js';
 import { serializable } from '../submissions/transaction.js';
 import { NotifierService } from '../notifications/notifier.service.js';
+import { afterItem, renumberItems } from './item-order.js';
+import { creationStatus } from './item-drafts.js';
 
 export const QUIZ_LIMITS = {
   questions: 50,
@@ -118,7 +120,7 @@ function question(value: unknown, index: number): QuizQuestion {
 }
 
 // Instructor-authored auto-graded quiz (A9): a Reading or Listening practice
-// with its questions and a published answer key, graded by the existing
+// with its questions and answer key (saved as a draft or published), graded by the existing
 // answer-key flow. Each question is linked to the measured skills so scores
 // feed skill evidence like the seeded Reading practice.
 @Injectable()
@@ -140,7 +142,12 @@ export class QuizAuthoringService {
       throw new BadRequestException('skillArea must be READING or LISTENING');
     const skillArea = dto.skillArea as (typeof AREAS)[number];
     const title = text(dto.title, 'title', 240);
-    const position = integer(dto.position, 'position', 1);
+    const status = creationStatus(dto.status);
+    const after = afterItem(dto.afterItemId);
+    const position =
+      dto.position === undefined || after !== undefined
+        ? undefined
+        : integer(dto.position, 'position', 1);
     const sectionId =
       dto.sectionId == null ? null : uuid(dto.sectionId, 'sectionId');
     const promptText = text(dto.promptText, 'promptText', 20000);
@@ -184,7 +191,8 @@ export class QuizAuthoringService {
     )
       throw new BadRequestException('Section must belong to this course');
 
-    const now = new Date();
+    // Null until a draft is published.
+    const publishedAt = status === 'PUBLISHED' ? new Date() : null;
     const result = await serializable(this.prisma, async (tx) => {
       const item = await tx.learningItem.create({
         data: {
@@ -192,8 +200,8 @@ export class QuizAuthoringService {
           chapterId: sectionId,
           kind: 'PRACTICE',
           title,
-          position,
-          status: 'PUBLISHED',
+          position: position ?? 1,
+          status,
           learningItemSkills: {
             create: skillIds.map((skillId) => ({
               skillId,
@@ -216,14 +224,14 @@ export class QuizAuthoringService {
           instructions,
           difficulty,
           expectedMinutes,
-          publishedAt: now,
+          publishedAt,
           contentHash: createHash('sha256')
             .update(JSON.stringify({ promptText, instructions, questions }))
             .digest('hex'),
         },
       });
       const key = await tx.answerKeyVersion.create({
-        data: { activityVersionId: version.id, versionNo: 1, publishedAt: now },
+        data: { activityVersionId: version.id, versionNo: 1, publishedAt },
       });
       for (const [index, q] of questions.entries()) {
         const bank = await tx.question.create({
@@ -239,7 +247,7 @@ export class QuizAuthoringService {
             questionId: bank.id,
             questionType: q.type,
             promptText: q.prompt,
-            publishedAt: now,
+            publishedAt,
           },
         });
         const options = [];
@@ -298,6 +306,10 @@ export class QuizAuthoringService {
             })),
           });
       }
+      const order =
+        position === undefined
+          ? await renumberItems(tx, courseId, { itemId: item.id, after })
+          : undefined;
       await tx.auditEvent.create({
         data: {
           actorId: actor.id,
@@ -316,7 +328,8 @@ export class QuizAuthoringService {
       return {
         id: item.id,
         title: item.title,
-        position: item.position,
+        position: order?.get(item.id) ?? item.position,
+        status: item.status,
         sectionId: item.chapterId,
         skillArea,
         activityVersionId: version.id,
@@ -325,13 +338,14 @@ export class QuizAuthoringService {
         maxScore: questions.reduce((sum, q) => sum + q.marks, 0),
       };
     });
-    await this.notifier.announce({
-      courseId,
-      key: result.id,
-      title: `New practice: ${title}`,
-      body: `A new ${skillArea.toLowerCase()} quiz "${title}" is available in your course.`,
-      navigationPath: `/courses/${courseId}/practices/${result.id}`,
-    });
+    if (status === 'PUBLISHED')
+      await this.notifier.announce({
+        courseId,
+        key: result.id,
+        title: `New practice: ${title}`,
+        body: `A new ${skillArea.toLowerCase()} quiz "${title}" is available in your course.`,
+        navigationPath: `/courses/${courseId}/practices/${result.id}`,
+      });
     return result;
   }
 }

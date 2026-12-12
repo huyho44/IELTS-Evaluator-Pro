@@ -509,6 +509,150 @@ describe.skipIf(!testUrl)('core modules against isolated PostgreSQL', () => {
     ).toBe(1);
   });
 
+  it('keeps drafts away from learners, deletes them cleanly, and publishes them once', async () => {
+    const skill = await db.skill.create({
+      data: {
+        code: 'READ_DRAFT_' + suffix,
+        name: 'Skimming',
+        skillArea: 'READING',
+        observableDefinition: 'Finds the main idea',
+        status: 'PUBLISHED',
+      },
+    });
+    const course = await courses.create(
+      {
+        title: 'Draft workflow',
+        description: 'Draft workflow',
+        completionPolicyJson: { mode: 'ALL_REQUIRED_ITEMS' },
+      },
+      teacher,
+    );
+    await db.course.update({
+      where: { id: course.id },
+      data: { status: 'PUBLISHED' },
+    });
+    await db.enrollment.create({
+      data: { courseId: course.id, learnerId: learner.id, status: 'ACTIVE' },
+    });
+    const notices = () =>
+      db.notification.count({
+        where: {
+          recipientId: learner.id,
+          navigationPath: { startsWith: `/courses/${course.id}/` },
+        },
+      });
+    const quizzes = new QuizAuthoringService(db, access);
+    const body = {
+      title: 'Draft quiz',
+      status: 'DRAFT',
+      skillArea: 'READING',
+      promptText: 'Passage',
+      instructions: 'Answer.',
+      skillIds: [skill.id],
+      questions: [
+        {
+          type: 'SINGLE_CHOICE',
+          prompt: `Draft question ${suffix}`,
+          options: [
+            { text: 'A', correct: true },
+            { text: 'B', correct: false },
+          ],
+        },
+        { type: 'SHORT_ANSWER', prompt: 'Short', acceptedAnswers: ['a'] },
+      ],
+    };
+    const settings = {
+      title: 'Draft assignment',
+      status: 'DRAFT',
+      mode: 'PRACTICE',
+      releasePolicyJson: { releaseMode: 'IMMEDIATE' },
+    };
+    const quiz = await quizzes.create(course.id, body, teacher);
+    const draft = await author.assignment(
+      course.id,
+      { ...settings, activityVersionId: quiz.activityVersionId },
+      teacher,
+    );
+    expect(await notices()).toBe(0);
+    expect((await courses.findOne(course.id, learner)).learningItems).toEqual(
+      [],
+    );
+    expect(await courses.assignments(course.id, learner)).toEqual([]);
+    await expect(
+      submissions.start(draft.assignmentId, learner),
+    ).rejects.toThrow();
+
+    // A draft assignment waits for its practice, and keeps it from deletion.
+    await expect(
+      author.publishVersion(course.id, draft.assignmentId, draft.id, teacher),
+    ).rejects.toThrow('Publish the practice');
+    await expect(
+      author.deleteItem(course.id, quiz.id, teacher),
+    ).rejects.toThrow('Delete the assignments');
+    await author.deleteVersion(
+      course.id,
+      draft.assignmentId,
+      draft.id,
+      teacher,
+    );
+    expect(
+      await db.assignment.count({ where: { id: draft.assignmentId } }),
+    ).toBe(0);
+    await author.deleteItem(course.id, quiz.id, teacher);
+    expect(await db.learningItem.count({ where: { id: quiz.id } })).toBe(0);
+    expect(
+      await db.question.count({ where: { title: `Draft question ${suffix}` } }),
+    ).toBe(0);
+
+    // Publishing the practice and then its assignment opens it to learners.
+    const second = await quizzes.create(course.id, body, teacher);
+    await author.updateItem(
+      course.id,
+      second.id,
+      { status: 'PUBLISHED' },
+      teacher,
+    );
+    const ready = await author.assignment(
+      course.id,
+      { ...settings, activityVersionId: second.activityVersionId },
+      teacher,
+    );
+    await author.publishVersion(
+      course.id,
+      ready.assignmentId,
+      ready.id,
+      teacher,
+    );
+    expect(await notices()).toBe(2);
+    const attempt = await submissions.start(ready.assignmentId, learner);
+    expect(attempt.assignmentVersionId).toBe(ready.id);
+
+    // Learners stay on v1 while v2 is a draft; published content is kept.
+    const next = await author.assignment(
+      course.id,
+      { ...settings, activityVersionId: second.activityVersionId },
+      teacher,
+      ready.assignmentId,
+    );
+    const [listed] = await courses.assignments(course.id, learner);
+    expect(listed.assignmentVersions[0].id).toBe(ready.id);
+    await expect(
+      author.assignment(
+        course.id,
+        { ...settings, activityVersionId: second.activityVersionId },
+        teacher,
+        ready.assignmentId,
+      ),
+    ).rejects.toThrow('already has a draft');
+    await author.deleteVersion(course.id, ready.assignmentId, next.id, teacher);
+    await expect(
+      author.deleteVersion(course.id, ready.assignmentId, ready.id, teacher),
+    ).rejects.toThrow('already published');
+    await expect(
+      author.deleteItem(course.id, second.id, teacher),
+    ).rejects.toThrow('Only drafts');
+  });
+
   it('grades an instructor-authored quiz from its own answer key and notifies learners', async () => {
     const readingSkill = await db.skill.create({
       data: {

@@ -10,6 +10,8 @@ import {
   type QuestionType,
   type QuizDraft,
 } from "./quizDraft";
+import PlacementPicker from "./PlacementPicker";
+import { placementBody, type Placement } from "./courseOrder";
 
 const TYPE_LABELS: Record<QuestionType, string> = {
   SINGLE_CHOICE: "One correct option",
@@ -17,12 +19,10 @@ const TYPE_LABELS: Record<QuestionType, string> = {
   SHORT_ANSWER: "Short answer (fill in)",
 };
 
-function emptyDraft(position: number): QuizDraft {
+function emptyDraft(): QuizDraft {
   return {
     title: "",
     skillArea: "READING",
-    position,
-    sectionId: "",
     promptText: "",
     instructions: "Answer all questions.",
     difficulty: 2,
@@ -32,17 +32,19 @@ function emptyDraft(position: number): QuizDraft {
 }
 
 // A9: instructors build an auto-graded Reading/Listening quiz. Saving creates
-// the practice, its questions and a published answer key; it can then be
-// published as an assignment in the Assignments tab.
+// the practice, its questions and an answer key as a draft or published; it can
+// then be assigned in the Assignments tab.
 export default function QuizBuilder({
   course,
   busy,
   run,
   skills,
 }: AuthoringProps & { skills: SkillRow[] }) {
-  const [draft, setDraft] = useState(() =>
-    emptyDraft(course.learningItems.length + 1),
-  );
+  const [draft, setDraft] = useState(emptyDraft);
+  const [placement, setPlacement] = useState<Placement>({
+    sectionId: "",
+    slot: null,
+  });
   const [showProblems, setShowProblems] = useState(false);
   const problems = quizProblems(draft);
   const areaSkills = skills.filter(
@@ -61,14 +63,20 @@ export default function QuizBuilder({
         event.preventDefault();
         setShowProblems(true);
         if (problems.length) return;
-        void run("POST", `/courses/${course.id}/quizzes`, quizPayload(draft)).then(
-          (ok) => {
-            if (ok) {
-              setDraft(emptyDraft(course.learningItems.length + 2));
-              setShowProblems(false);
-            }
-          },
-        );
+        const submitter = (event.nativeEvent as SubmitEvent).submitter;
+        const status =
+          submitter instanceof HTMLButtonElement ? submitter.value : "DRAFT";
+        void run("POST", `/courses/${course.id}/quizzes`, {
+          ...quizPayload(draft),
+          ...placementBody(course, placement),
+          status,
+        }).then((ok) => {
+          if (ok) {
+            setDraft(emptyDraft());
+            setPlacement((current) => ({ ...current, slot: null }));
+            setShowProblems(false);
+          }
+        });
       }}
       className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs"
     >
@@ -106,42 +114,27 @@ export default function QuizBuilder({
           </select>
         </label>
         <label className="block text-sm font-medium text-slate-800">
-          Section
-          <select
-            value={draft.sectionId}
-            onChange={(event) => update({ sectionId: event.target.value })}
-            className={`${selectField} mt-1`}
-          >
-            <option value="">No section</option>
-            {course.chapters.map((chapter) => (
-              <option key={chapter.id} value={chapter.id}>
-                {chapter.title}
-              </option>
-            ))}
-          </select>
+          Difficulty
+          <input
+            type="number"
+            min={1}
+            max={5}
+            required
+            value={draft.difficulty}
+            onChange={(event) =>
+              update({ difficulty: Number(event.target.value) })
+            }
+            className={`${field} mt-1`}
+          />
         </label>
-        <div className="grid grid-cols-2 gap-2">
-          {(
-            [
-              ["position", "Order", 1, 9999],
-              ["difficulty", "Difficulty", 1, 5],
-            ] as const
-          ).map(([key, label, min, max]) => (
-            <label key={key} className="block text-sm font-medium text-slate-800">
-              {label}
-              <input
-                type="number"
-                min={min}
-                max={max}
-                required
-                value={draft[key]}
-                onChange={(event) => update({ [key]: Number(event.target.value) })}
-                className={`${field} mt-1`}
-              />
-            </label>
-          ))}
-        </div>
       </div>
+      <PlacementPicker
+        course={course}
+        value={placement}
+        onChange={setPlacement}
+        title={draft.title}
+        kind="Quiz"
+      />
       <label className="block text-sm font-medium text-slate-800">
         {draft.skillArea === "READING" ? "Reading passage" : "Listening transcript or context"}
         <textarea
@@ -226,13 +219,24 @@ export default function QuizBuilder({
           ))}
         </ul>
       )}
-      <button
-        type="submit"
-        disabled={busy}
-        className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
-      >
-        {busy ? "Saving..." : "Create quiz"}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          value="DRAFT"
+          disabled={busy}
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+        >
+          Save draft
+        </button>
+        <button
+          type="submit"
+          value="PUBLISHED"
+          disabled={busy}
+          className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+        >
+          {busy ? "Saving..." : "Publish quiz"}
+        </button>
+      </div>
     </form>
   );
 }

@@ -13,6 +13,12 @@ import { date, integer, object, text, uuid } from '../auth/validation.js';
 import { serializable } from '../submissions/transaction.js';
 import { NotifierService } from '../notifications/notifier.service.js';
 import { lessonLinks } from './lesson-links.js';
+import { afterItem, renumberItems } from './item-order.js';
+import {
+  creationStatus,
+  deleteDraftItem,
+  publishPractice,
+} from './item-drafts.js';
 @Injectable()
 export class CourseAuthoringService {
   private readonly notifier: NotifierService;
@@ -24,14 +30,9 @@ export class CourseAuthoringService {
   ) {
     this.notifier = notifier ?? new NotifierService(prisma);
   }
-  // Create a lesson: required text plus optional video/resource links.
-  async lesson(courseId: string, input: unknown, actor: Actor) {
-    await this.access.instructor(actor, courseId);
-    const dto = object(input),
-      title = text(dto.title, 'title', 240),
-      content = text(dto.contentText, 'contentText', 100000),
-      links = dto.links === undefined ? [] : lessonLinks(dto.links);
-    const position = integer(dto.position, 'position', 1);
+  // Resolves where a new item goes. Clients either choose a place in the
+  // section (afterItemId, default last) or send an explicit position.
+  private async placement(courseId: string, dto: Record<string, unknown>) {
     const sectionId =
       dto.sectionId == null ? null : uuid(dto.sectionId, 'sectionId');
     if (
@@ -41,38 +42,65 @@ export class CourseAuthoringService {
       }))
     )
       throw new BadRequestException('Section must belong to this course');
-    const item = await this.prisma.learningItem.create({
-      data: {
-        courseId,
-        chapterId: sectionId,
-        kind: 'LESSON',
-        title,
-        position,
-        status: 'PUBLISHED',
-        lesson: {
-          create: {
-            summary: dto.summary == null ? null : text(dto.summary, 'summary'),
-            lessonMaterials: {
-              create: [
-                { kind: 'TEXT', position: 1, contentText: content },
-                ...links.map((externalUrl, index) => ({
-                  kind: 'URL' as const,
-                  position: index + 2,
-                  externalUrl,
-                })),
-              ],
+    const after = afterItem(dto.afterItemId);
+    const position =
+      dto.position === undefined || after !== undefined
+        ? undefined
+        : integer(dto.position, 'position', 1);
+    return { sectionId, after, position };
+  }
+
+  // Create a lesson: required text plus optional video/resource links.
+  async lesson(courseId: string, input: unknown, actor: Actor) {
+    await this.access.instructor(actor, courseId);
+    const dto = object(input),
+      title = text(dto.title, 'title', 240),
+      content = text(dto.contentText, 'contentText', 100000),
+      links = dto.links === undefined ? [] : lessonLinks(dto.links);
+    const summary = dto.summary == null ? null : text(dto.summary, 'summary');
+    const status = creationStatus(dto.status);
+    const { sectionId, after, position } = await this.placement(courseId, dto);
+    const item = await serializable(this.prisma, async (tx) => {
+      const created = await tx.learningItem.create({
+        data: {
+          courseId,
+          chapterId: sectionId,
+          kind: 'LESSON',
+          title,
+          position: position ?? 1,
+          status,
+          lesson: {
+            create: {
+              summary,
+              lessonMaterials: {
+                create: [
+                  { kind: 'TEXT', position: 1, contentText: content },
+                  ...links.map((externalUrl, index) => ({
+                    kind: 'URL' as const,
+                    position: index + 2,
+                    externalUrl,
+                  })),
+                ],
+              },
             },
           },
         },
-      },
+      });
+      if (position !== undefined) return created;
+      const order = await renumberItems(tx, courseId, {
+        itemId: created.id,
+        after,
+      });
+      return { ...created, position: order.get(created.id)! };
     });
-    await this.notifier.announce({
-      courseId,
-      key: item.id,
-      title: `New lesson: ${title}`,
-      body: `A new lesson "${title}" is available in your course.`,
-      navigationPath: `/courses/${courseId}/lessons/${item.id}`,
-    });
+    if (status === 'PUBLISHED')
+      await this.notifier.announce({
+        courseId,
+        key: item.id,
+        title: `New lesson: ${title}`,
+        body: `A new lesson "${title}" is available in your course.`,
+        navigationPath: `/courses/${courseId}/lessons/${item.id}`,
+      });
     const { chapterId, ...lesson } = item;
     return { ...lesson, sectionId: chapterId };
   }
@@ -127,9 +155,14 @@ export class CourseAuthoringService {
     if (!before) throw new NotFoundException('Section not found');
     let updated;
     try {
-      updated = await this.prisma.chapter.update({
-        where: { id: sectionId },
-        data,
+      updated = await this.prisma.$transaction(async (tx) => {
+        const section = await tx.chapter.update({
+          where: { id: sectionId },
+          data,
+        });
+        // Items are numbered across the course, so they follow their section.
+        if (data.position !== undefined) await renumberItems(tx, courseId);
+        return section;
       });
     } catch (error) {
       if (
@@ -180,7 +213,9 @@ export class CourseAuthoringService {
 
   // PATCH /courses/:id/items/:itemId
   // { title?, position?, status?, sectionId?, summary?, contentText?, links? }
-  // summary/contentText/links apply to lessons; links replaces the lesson's URL
+  // Publishing a draft also publishes its practice version and answer key; a
+  // published item never returns to draft. Moving to another section puts the
+  // item last there. summary/contentText/links apply to lessons; links replaces the lesson's URL
   // materials in order ([] removes them). Practice prompts are versioned and
   // are not edited in place, so past attempts keep the prompt they answered.
   async updateItem(
@@ -205,6 +240,10 @@ export class CourseAuthoringService {
     if (dto.position !== undefined)
       data.position = integer(dto.position, 'position', 1);
     if (dto.status !== undefined) data.status = this.status(dto.status);
+    if (before.status === 'DRAFT' && data.status === 'HIDDEN')
+      throw new BadRequestException(
+        'Drafts are already hidden from learners; publish or delete them',
+      );
     if (dto.sectionId !== undefined) {
       const sectionId =
         dto.sectionId === null ? null : uuid(dto.sectionId, 'sectionId');
@@ -241,11 +280,28 @@ export class CourseAuthoringService {
     const textMaterial = before.lesson?.lessonMaterials.find(
       (material) => material.kind === 'TEXT',
     );
-    const updated = await this.prisma.$transaction(async (tx) => {
-      const item = await tx.learningItem.update({
+    const moved =
+      data.chapterId !== undefined &&
+      data.chapterId !== before.chapterId &&
+      data.position === undefined;
+    const updated = await serializable(this.prisma, async (tx) => {
+      let item = await tx.learningItem.update({
         where: { id: itemId },
         data,
       });
+      if (moved) {
+        const order = await renumberItems(tx, courseId, {
+          itemId,
+          after: undefined,
+        });
+        item = { ...item, position: order.get(itemId)! };
+      }
+      if (
+        before.status === 'DRAFT' &&
+        item.status === 'PUBLISHED' &&
+        item.kind === 'PRACTICE'
+      )
+        await publishPractice(tx, itemId);
       if (summary !== undefined)
         await tx.lesson.update({ where: { id: itemId }, data: { summary } });
       if (contentText !== undefined) {
@@ -319,6 +375,92 @@ export class CourseAuthoringService {
     return { ...item, sectionId: chapterId };
   }
 
+  // DELETE /courses/:id/items/:itemId (drafts only)
+  async deleteItem(courseId: string, itemId: string, actor: Actor) {
+    await this.access.instructor(actor, courseId);
+    await this.deleting(() =>
+      serializable(this.prisma, async (tx) => {
+        const item = await tx.learningItem.findFirst({
+          where: { id: itemId, courseId },
+          select: { id: true, kind: true, title: true, status: true },
+        });
+        if (!item) throw new NotFoundException('Learning item not found');
+        if (item.status !== 'DRAFT')
+          throw new ConflictException(
+            'Only drafts can be deleted; hide published content instead',
+          );
+        await deleteDraftItem(tx, item);
+        await renumberItems(tx, courseId);
+        await this.audit(
+          tx,
+          actor,
+          'DRAFT_ITEM_DELETED',
+          'LearningItem',
+          itemId,
+          { courseId, title: item.title, kind: item.kind },
+          {},
+        );
+      }),
+    );
+    return { id: itemId, deleted: true };
+  }
+
+  private async deleting(work: () => Promise<void>) {
+    try {
+      await work();
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2003'
+      )
+        throw new ConflictException('This draft is in use; it was not deleted');
+      throw error;
+    }
+  }
+
+  // PUT /courses/:id/items/order { sectionId, itemIds }
+  // itemIds lists every item of the section (null = no section) in order.
+  async orderItems(courseId: string, input: unknown, actor: Actor) {
+    await this.access.instructor(actor, courseId);
+    const dto = object(input);
+    const sectionId =
+      dto.sectionId == null ? null : uuid(dto.sectionId, 'sectionId');
+    if (!Array.isArray(dto.itemIds) || !dto.itemIds.length)
+      throw new BadRequestException('itemIds must list the section items');
+    const itemIds = dto.itemIds.map((id) => uuid(id, 'itemIds'));
+    return serializable(this.prisma, async (tx) => {
+      const current = await tx.learningItem.findMany({
+        where: { courseId, chapterId: sectionId },
+        select: { id: true },
+      });
+      const known = new Set(current.map((item) => item.id));
+      if (
+        new Set(itemIds).size !== itemIds.length ||
+        itemIds.length !== known.size ||
+        itemIds.some((id) => !known.has(id))
+      )
+        throw new ConflictException(
+          'The section has changed. Refresh and try again.',
+        );
+      for (const [index, id] of itemIds.entries())
+        await tx.learningItem.update({
+          where: { id },
+          data: { position: index + 1 },
+        });
+      await renumberItems(tx, courseId);
+      await this.audit(
+        tx,
+        actor,
+        'LEARNING_ITEMS_REORDERED',
+        'Course',
+        courseId,
+        {},
+        { sectionId, itemIds },
+      );
+      return { sectionId, itemIds };
+    });
+  }
+
   // Create a course section (stored as Chapter in Prisma).
   async section(courseId: string, input: unknown, actor: Actor) {
     await this.access.instructor(actor, courseId);
@@ -342,8 +484,8 @@ export class CourseAuthoringService {
     const skillArea = dto.skillArea as 'WRITING' | 'SPEAKING';
     const promptText = text(dto.promptText, 'promptText'),
       instructions = text(dto.instructions, 'instructions');
-    const title = text(dto.title, 'title', 240),
-      position = integer(dto.position, 'position', 1);
+    const title = text(dto.title, 'title', 240);
+    const status = creationStatus(dto.status);
     const difficulty = integer(dto.difficulty, 'difficulty', 1, 5),
       expectedMinutes = integer(dto.expectedMinutes, 'expectedMinutes', 1, 240);
     if (
@@ -361,48 +503,131 @@ export class CourseAuthoringService {
       throw new BadRequestException(
         'Skills must be published and match the activity',
       );
-    const created = await this.prisma.learningItem.create({
-      data: {
-        courseId,
-        kind: 'PRACTICE',
-        title,
-        position,
-        status: 'PUBLISHED',
-        learningItemSkills: {
-          create: skillIds.map((skillId) => ({ skillId, purpose: 'PRACTISE' })),
-        },
-        practiceActivity: {
-          create: {
-            creatorId: actor.id,
-            skillArea,
-            responseMode: skillArea,
-            activityVersions: {
-              create: {
-                promptText,
-                instructions,
-                difficulty,
-                expectedMinutes,
-                publishedAt: new Date(),
-                contentHash: createHash('sha256')
-                  .update(JSON.stringify({ promptText, instructions }))
-                  .digest('hex'),
+    const { sectionId, after, position } = await this.placement(courseId, dto);
+    const created = await serializable(this.prisma, async (tx) => {
+      const item = await tx.learningItem.create({
+        data: {
+          courseId,
+          chapterId: sectionId,
+          kind: 'PRACTICE',
+          title,
+          position: position ?? 1,
+          status,
+          learningItemSkills: {
+            create: skillIds.map((skillId) => ({
+              skillId,
+              purpose: 'PRACTISE',
+            })),
+          },
+          practiceActivity: {
+            create: {
+              creatorId: actor.id,
+              skillArea,
+              responseMode: skillArea,
+              activityVersions: {
+                create: {
+                  promptText,
+                  instructions,
+                  difficulty,
+                  expectedMinutes,
+                  publishedAt: status === 'PUBLISHED' ? new Date() : null,
+                  contentHash: createHash('sha256')
+                    .update(JSON.stringify({ promptText, instructions }))
+                    .digest('hex'),
+                },
               },
             },
           },
         },
-      },
-      include: { practiceActivity: { include: { activityVersions: true } } },
+        include: { practiceActivity: { include: { activityVersions: true } } },
+      });
+      if (position !== undefined) return item;
+      const order = await renumberItems(tx, courseId, {
+        itemId: item.id,
+        after,
+      });
+      return { ...item, position: order.get(item.id)! };
     });
-    await this.notifier.announce({
-      courseId,
-      key: created.id,
-      title: `New practice: ${title}`,
-      body: `A new ${skillArea.toLowerCase()} practice "${title}" is available in your course.`,
-      navigationPath: `/courses/${courseId}/practices/${created.id}`,
-    });
+    if (status === 'PUBLISHED')
+      await this.notifier.announce({
+        courseId,
+        key: created.id,
+        title: `New practice: ${title}`,
+        body: `A new ${skillArea.toLowerCase()} practice "${title}" is available in your course.`,
+        navigationPath: `/courses/${courseId}/practices/${created.id}`,
+      });
     return created;
   }
-  // Create an assignment or a new version.
+
+  // Checks that a version can be assigned in this course and returns its
+  // activity. Drafts may refer to a draft practice; publishing needs the
+  // practice (and the answer key of a quiz) to be published.
+  private async assignable(
+    tx: Prisma.TransactionClient,
+    courseId: string,
+    activityVersionId: string,
+    rubricVersionId: string | null,
+    publishing: boolean,
+  ) {
+    const version = await tx.activityVersion.findUnique({
+      where: { id: activityVersionId },
+      include: { activity: { include: { learningItem: true } } },
+    });
+    if (!version || version.activity.learningItem.courseId !== courseId)
+      throw new NotFoundException('Activity version not found in this course');
+    if (
+      publishing &&
+      (!version.publishedAt ||
+        version.publishedAt > new Date() ||
+        version.activity.learningItem.status !== 'PUBLISHED')
+    )
+      throw new ConflictException(
+        'Publish the practice before publishing its assignment',
+      );
+    if (version.activity.responseMode !== 'OBJECTIVE') {
+      const rubric = rubricVersionId
+        ? await tx.rubricVersion.findUnique({
+            where: { id: rubricVersionId },
+            include: { rubricCriterions: true },
+          })
+        : null;
+      if (
+        !rubric?.publishedAt ||
+        rubric.publishedAt > new Date() ||
+        !rubric.rubricCriterions.length ||
+        !rubric.taskType.startsWith(version.activity.responseMode)
+      )
+        throw new BadRequestException(
+          'A matching published rubric is required',
+        );
+    } else if (
+      publishing &&
+      !(await tx.answerKeyVersion.findFirst({
+        where: { activityVersionId, publishedAt: { lte: new Date() } },
+      }))
+    )
+      throw new BadRequestException('Publish an answer key first');
+    return version;
+  }
+
+  // Announced once per assignment; later versions do not notify again.
+  private announceAssignment(
+    courseId: string,
+    title: string,
+    version: { assignmentId: string; activityId: string; dueAt: Date | null },
+  ) {
+    return this.notifier.announce({
+      courseId,
+      key: `ASSIGNMENT:${version.assignmentId}`,
+      title: `New assignment: ${title}`,
+      body: version.dueAt
+        ? `"${title}" is now open. Due ${version.dueAt.toISOString()}.`
+        : `"${title}" is now open.`,
+      navigationPath: `/courses/${courseId}/practices/${version.activityId}`,
+    });
+  }
+
+  // Create an assignment or a new version, as a draft or published.
   async assignment(
     courseId: string,
     input: unknown,
@@ -439,47 +664,19 @@ export class CourseAuthoringService {
       throw new BadRequestException('dueAt required');
     if (releasePolicy.releaseMode === 'SCHEDULED')
       date(releasePolicy.releaseAt, 'releaseAt');
+    const status = creationStatus(dto.status);
+    const rubricVersionId =
+      dto.rubricVersionId == null
+        ? null
+        : uuid(dto.rubricVersionId, 'rubricVersionId');
     const version = await serializable(this.prisma, async (tx) => {
-      const activity = await tx.activityVersion.findUnique({
-        where: { id: activityVersionId },
-        include: { activity: { include: { learningItem: true } } },
-      });
-      if (
-        !activity ||
-        !activity.publishedAt ||
-        activity.publishedAt > new Date() ||
-        activity.activity.learningItem.courseId !== courseId ||
-        activity.activity.learningItem.status !== 'PUBLISHED'
-      )
-        throw new NotFoundException(
-          'Published activity version not found in this course',
-        );
-      const rubricVersionId =
-        dto.rubricVersionId == null
-          ? null
-          : uuid(dto.rubricVersionId, 'rubricVersionId');
-      if (activity.activity.responseMode !== 'OBJECTIVE') {
-        const rubric = rubricVersionId
-          ? await tx.rubricVersion.findUnique({
-              where: { id: rubricVersionId },
-              include: { rubricCriterions: true },
-            })
-          : null;
-        if (
-          !rubric?.publishedAt ||
-          rubric.publishedAt > new Date() ||
-          !rubric.rubricCriterions.length ||
-          !rubric.taskType.startsWith(activity.activity.responseMode)
-        )
-          throw new BadRequestException(
-            'A matching published rubric is required',
-          );
-      } else if (
-        !(await tx.answerKeyVersion.findFirst({
-          where: { activityVersionId, publishedAt: { lte: new Date() } },
-        }))
-      )
-        throw new BadRequestException('Publish an answer key first');
+      const activity = await this.assignable(
+        tx,
+        courseId,
+        activityVersionId,
+        rubricVersionId,
+        status === 'PUBLISHED',
+      );
       let assignment;
       if (existingId) {
         assignment = await tx.assignment.findUnique({
@@ -506,6 +703,10 @@ export class CourseAuthoringService {
         where: { assignmentId: assignment.id },
         orderBy: { versionNo: 'desc' },
       });
+      if (previous && !previous.publishedAt)
+        throw new ConflictException(
+          'This assignment already has a draft version; publish or delete it first',
+        );
       return tx.assignmentVersion.create({
         data: {
           assignmentId: assignment.id,
@@ -521,20 +722,96 @@ export class CourseAuthoringService {
           maxRevisions,
           allowLate: dto.allowLate === true,
           releasePolicyJson: releasePolicy as Prisma.InputJsonObject,
-          publishedAt: new Date(),
+          publishedAt: status === 'PUBLISHED' ? new Date() : null,
         },
       });
     });
-    // Announced once per assignment; later versions do not notify again.
-    await this.notifier.announce({
-      courseId,
-      key: `ASSIGNMENT:${version.assignmentId}`,
-      title: `New assignment: ${title}`,
-      body: version.dueAt
-        ? `"${title}" is now open. Due ${version.dueAt.toISOString()}.`
-        : `"${title}" is now open.`,
-      navigationPath: `/courses/${courseId}/practices/${version.activityId}`,
-    });
+    if (status === 'PUBLISHED')
+      await this.announceAssignment(courseId, title, version);
     return version;
+  }
+
+  private async draftVersion(
+    tx: Prisma.TransactionClient,
+    courseId: string,
+    assignmentId: string,
+    versionId: string,
+  ) {
+    const version = await tx.assignmentVersion.findFirst({
+      where: { id: versionId, assignmentId, assignment: { courseId } },
+      include: { assignment: { select: { title: true } } },
+    });
+    if (!version) throw new NotFoundException('Assignment version not found');
+    if (version.publishedAt)
+      throw new ConflictException(
+        'This assignment version is already published',
+      );
+    return version;
+  }
+
+  // POST /courses/:id/assignments/:assignmentId/versions/:versionId/publish
+  async publishVersion(
+    courseId: string,
+    assignmentId: string,
+    versionId: string,
+    actor: Actor,
+  ) {
+    await this.access.instructor(actor, courseId);
+    const { title, version } = await serializable(this.prisma, async (tx) => {
+      const draft = await this.draftVersion(
+        tx,
+        courseId,
+        assignmentId,
+        versionId,
+      );
+      await this.assignable(
+        tx,
+        courseId,
+        draft.activityVersionId,
+        draft.rubricVersionId,
+        true,
+      );
+      const version = await tx.assignmentVersion.update({
+        where: { id: versionId },
+        data: { publishedAt: new Date() },
+      });
+      return { title: draft.assignment.title, version };
+    });
+    await this.announceAssignment(courseId, title, version);
+    return version;
+  }
+
+  // DELETE /courses/:id/assignments/:assignmentId/versions/:versionId
+  // Drafts only. An assignment left without versions is deleted too.
+  async deleteVersion(
+    courseId: string,
+    assignmentId: string,
+    versionId: string,
+    actor: Actor,
+  ) {
+    await this.access.instructor(actor, courseId);
+    await this.deleting(() =>
+      serializable(this.prisma, async (tx) => {
+        const draft = await this.draftVersion(
+          tx,
+          courseId,
+          assignmentId,
+          versionId,
+        );
+        await tx.assignmentVersion.delete({ where: { id: versionId } });
+        if (!(await tx.assignmentVersion.count({ where: { assignmentId } })))
+          await tx.assignment.delete({ where: { id: assignmentId } });
+        await this.audit(
+          tx,
+          actor,
+          'DRAFT_ASSIGNMENT_VERSION_DELETED',
+          'Assignment',
+          assignmentId,
+          { title: draft.assignment.title, versionNo: draft.versionNo },
+          {},
+        );
+      }),
+    );
+    return { id: versionId, deleted: true };
   }
 }

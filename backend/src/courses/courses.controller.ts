@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   Headers,
@@ -59,6 +60,26 @@ export class CoursesController {
       await this.auth.authenticate(h),
     );
   }
+  // DELETE /courses/:id/items/:itemId (drafts only)
+  @Delete(':id/items/:itemId') async deleteItem(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+    @Headers('authorization') h?: string,
+  ) {
+    return this.authoring.deleteItem(
+      id,
+      itemId,
+      await this.auth.authenticate(h),
+    );
+  }
+  // PUT /courses/:id/items/order
+  @Put(':id/items/order') async orderItems(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() b: unknown,
+    @Headers('authorization') h?: string,
+  ) {
+    return this.authoring.orderItems(id, b, await this.auth.authenticate(h));
+  }
   // POST /courses/:id/lessons
   @Post(':id/lessons') async addLesson(
     @Param('id', ParseUUIDPipe) id: string,
@@ -103,6 +124,37 @@ export class CoursesController {
       b,
       await this.auth.authenticate(h),
       assignmentId,
+    );
+  }
+  // POST /courses/:id/assignments/:assignmentId/versions/:versionId/publish
+  @Post(':id/assignments/:assignmentId/versions/:versionId/publish')
+  @HttpCode(200)
+  async publishVersion(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
+    @Param('versionId', ParseUUIDPipe) versionId: string,
+    @Headers('authorization') h?: string,
+  ) {
+    return this.authoring.publishVersion(
+      id,
+      assignmentId,
+      versionId,
+      await this.auth.authenticate(h),
+    );
+  }
+  // DELETE /courses/:id/assignments/:assignmentId/versions/:versionId (drafts only)
+  @Delete(':id/assignments/:assignmentId/versions/:versionId')
+  async deleteVersion(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
+    @Param('versionId', ParseUUIDPipe) versionId: string,
+    @Headers('authorization') h?: string,
+  ) {
+    return this.authoring.deleteVersion(
+      id,
+      assignmentId,
+      versionId,
+      await this.auth.authenticate(h),
     );
   }
   // GET /courses
