@@ -52,16 +52,12 @@ type CurriculumSubTab =
   | "activity"
   | "quiz";
 
-export default function AuthoringPage({
-  mode = "instructor",
-}: {
-  mode?: "admin" | "instructor";
-}) {
+export default function AuthoringPage() {
   const { session } = useSession();
-  return <Content key={session?.user.id} mode={mode} />;
+  return <Content key={session?.user.id} />;
 }
 
-function Content({ mode }: { mode: "admin" | "instructor" }) {
+function Content() {
   const { session } = useSession();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [template, setTemplate] = useState<Template | null>(null);
@@ -82,8 +78,6 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
   const [refresh, setRefresh] = useState(0);
   const action = useRef(false);
 
-  const isAdminMode = mode === "admin";
-  const variant = isAdminMode ? "admin" : "instructor";
   const userId = session?.user.id;
 
   useEffect(() => {
@@ -96,11 +90,9 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
         if (active) {
           // The API returns every course to an admin who also teaches, so the
           // instructor workspace keeps only the assigned ones.
-          const visible = isAdminMode
-            ? data.courses
-            : data.courses.filter((c) =>
-                c.courseInstructors.some((i) => i.instructorId === userId),
-              );
+          const visible = data.courses.filter((c) =>
+            c.courseInstructors.some((i) => i.instructorId === userId),
+          );
           setCatalog({ ...data, courses: visible });
           setTemplate(t);
           setCourseId((previous) => {
@@ -120,7 +112,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
     return () => {
       active = false;
     };
-  }, [refresh, isAdminMode, userId]);
+  }, [refresh, userId]);
 
   async function run<T = unknown>(
     method: "POST" | "PATCH" | "PUT" | "DELETE",
@@ -159,9 +151,8 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
 
   const courses = catalog?.courses ?? [];
   const selected = courses.find((c) => c.id === courseId);
-  const instructor =
-    mode === "instructor" && session?.user.roles.includes("INSTRUCTOR");
-  const showRubrics = isAdminMode || !selected || offersWriting(selected);
+  const instructor = session?.user.roles.includes("INSTRUCTOR");
+  const showRubrics = !selected || offersWriting(selected);
   const currentTab =
     activeTab === "rubrics" && !showRubrics ? "curriculum" : activeTab;
 
@@ -200,7 +191,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
       >
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
-            {isAdminMode ? "Grading setup" : "Course authoring"}
+            Course authoring
           </h1>
         </div>
 
@@ -503,9 +494,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
             },
             {
               id: "rubrics",
-              label: isAdminMode
-                ? `Rubrics & AI Config (${catalog?.gradingConfigs.length ?? 0})`
-                : `Rubrics (${catalog?.rubrics.length ?? 0})`,
+              label: `Rubrics (${catalog?.rubrics.length ?? 0})`,
             },
           ] as const
         )
@@ -657,7 +646,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                         <ActionForm
                           key={`${course.id}:${course.status}:${course.enrollmentOpen}`}
                           title="Course settings"
-                          variant={variant}
+                          variant="instructor"
                           label="Save course settings"
                           busy={busy}
                           submit={(data) =>
@@ -904,9 +893,8 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                         Editing access
                       </h2>
                       <p className="text-sm text-slate-600">
-                        {isAdminMode
-                          ? "Course curriculum editing is performed in the Instructor Workspace by assigned course owners or reviewers."
-                          : "You are not currently assigned to this course. Ask an Administrator under Course Assignments to grant OWNER or REVIEWER access."}
+                        You are not currently assigned to this course. Ask an
+                        administrator to assign you as its owner or reviewer.
                       </p>
                     </section>
                   )}
@@ -1209,9 +1197,8 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                         Assignment publishing
                       </h2>
                       <p className="text-sm text-slate-600">
-                        {isAdminMode
-                          ? "Instructors assigned to the course publish new assignment versions from their Instructor Workspace."
-                          : "Select a course assigned to you to publish an assignment or new version."}
+                        Select a course assigned to you to publish an assignment or
+                        new version.
                       </p>
                     </section>
                   )}
@@ -1288,90 +1275,6 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
               </ActionForm>
             )}
 
-            {isAdminMode && session?.user.roles.includes("ADMIN") && template && (
-              <ActionForm
-                title="Configure AI assessment"
-                variant="admin"
-                label="Save AI configuration"
-                busy={busy}
-                submit={(data) =>
-                  run("POST", "/grading/configs", {
-                    rubricVersionId: data.get("rubricId"),
-                    provider: data.get("provider"),
-                    modelId: data.get("model"),
-                    promptCode: data.get("promptCode"),
-                    promptVersionNo: Number(data.get("version")),
-                    instructions: data.get("instructions"),
-                    outputSchemaJson: template.schema,
-                    settingsJson: { max_output_tokens: 4000 },
-                  })
-                }
-              >
-                <label className="block text-sm font-medium text-slate-800">
-                  Writing rubric
-                  <select required name="rubricId" className={`${selectField} mt-1`}>
-                    <option value="">Choose rubric</option>
-                    {catalog?.rubrics
-                      .filter((r) => r.taskType.startsWith("WRITING"))
-                      .map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.rubricCode} v{r.versionNo}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="block text-sm font-medium text-slate-800">
-                    Provider
-                    <select name="provider" className={`${selectField} mt-1`}>
-                      <option value="OPENAI">OpenAI Responses</option>
-                      <option value="JSON_HTTP">Custom JSON gateway</option>
-                    </select>
-                  </label>
-                  <label className="block text-sm font-medium text-slate-800">
-                    Model ID
-                    <input
-                      required
-                      name="model"
-                      maxLength={120}
-                      placeholder="e.g. gpt-4o-mini"
-                      className={`${field} mt-1`}
-                    />
-                  </label>
-                  <label className="block text-sm font-medium text-slate-800">
-                    Prompt code
-                    <input
-                      required
-                      name="promptCode"
-                      maxLength={60}
-                      className={`${field} mt-1`}
-                    />
-                  </label>
-                  <label className="block text-sm font-medium text-slate-800">
-                    Prompt version
-                    <input
-                      required
-                      name="version"
-                      type="number"
-                      min={1}
-                      defaultValue={1}
-                      className={`${field} mt-1`}
-                    />
-                  </label>
-                </div>
-                <label className="block text-sm font-medium text-slate-800">
-                  Assessment instructions
-                  <textarea
-                    required
-                    rows={6}
-                    name="instructions"
-                    defaultValue={template.instructions}
-                    className={`${field} mt-1`}
-                  />
-                </label>
-              </ActionForm>
-            )}
-
             <div className="space-y-6">
               <section className={`${panel} shadow-2xs`}>
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1409,7 +1312,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                     Assessment configurations
                   </h2>
                   <span className="text-xs text-slate-500">
-                    {catalog?.gradingConfigs.length ?? 0} active
+                    {catalog?.gradingConfigs.length ?? 0} saved
                   </span>
                 </div>
                 {catalog?.gradingConfigs.length ? (

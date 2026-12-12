@@ -89,7 +89,7 @@ done
 
    Trong `nano`, đặt `SITE_DOMAIN`, `APP_BASE_URL=https://<domain>`, `DEMO_PASSWORD` (ít nhất 8 ký tự, không chứa `$` hoặc `#`), `OPENAI_API_KEY` và `SMTP_USER`/`SMTP_PASS`/`MAIL_FROM`. Giữ `FRONTEND_BIND=127.0.0.1`. Kiểm tra bằng `docker compose --env-file .env.mvp -f compose.mvp.yml config --quiet`.
 6. **Chạy:** dùng lệnh `--profile https up -d --build` ở trên, rồi chạy seed một lần. Lần build đầu mất khoảng 5–10 phút. Log của service `https` phải có `certificate obtained successfully`.
-7. **Cấu hình AI:** đăng nhập admin → Grading setup → Rubrics & AI Config → Configure AI assessment. Chọn rubric, provider `OpenAI Responses` và model ID. Đổi model hoặc prompt bằng cách tạo config mới với prompt version mới.
+7. **Cấu hình AI:** đăng nhập admin → Grading setup → bấm **Set up AI** ở rubric Writing. Chọn provider `OpenAI Responses`, model ID và mã prompt. Đổi model hoặc prompt bằng nút **Change**: hệ thống lưu config mới với prompt version kế tiếp và dùng nó cho các bài nộp sau.
 8. **Kiểm tra:** đăng nhập ba vai trò. Student nộp bài Reading (worker chấm 2/2) và bài Writing (có phản hồi AI, bài vào Review queue của giảng viên). Đăng ký một tài khoản bằng email thật để thử Forgot password.
 
 ### Chi phí

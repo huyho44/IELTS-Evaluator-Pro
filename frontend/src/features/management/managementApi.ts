@@ -88,6 +88,7 @@ export type Catalog = {
   skills: SkillRow[];
   rubrics: {
     id: string;
+    title: string;
     rubricCode: string;
     versionNo: number;
     taskType: string;
@@ -97,6 +98,8 @@ export type Catalog = {
     provider: string;
     modelId: string;
     rubricVersionId: string;
+    createdAt: string;
+    promptVersion: { promptCode: string; versionNo: number };
   }[];
 };
 export async function managementRequest<T>(

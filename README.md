@@ -80,7 +80,7 @@ Khóa học: Reading Foundations, Writing Clinic, **IELTS Reading Intermediate**
 
 Backend hỗ trợ `OPENAI` qua Responses API và `JSON_HTTP` cho gateway riêng. Đặt khóa **chỉ ở server**, theo `backend/.env.example`, rồi khởi động lại API/worker. Không đưa khóa vào frontend hoặc Git.
 
-Admin mở **Grading setup → Rubrics & AI Config → Configure AI assessment**, chọn rubric Writing Task 2, provider, model ID được tài khoản provider hỗ trợ và phiên bản prompt. Bài nộp tiếp theo sử dụng cấu hình mới; lượt chấm cũ giữ cấu hình đã ghim. Khi chưa cấu hình AI, bài vẫn được lưu và chuyển giảng viên chấm thủ công.
+Admin mở **Grading setup**, bấm **Set up AI** (hoặc **Change**) ở rubric Writing Task 2, chọn provider, model ID được tài khoản provider hỗ trợ và mã prompt; phiên bản prompt tự tăng. Bài nộp tiếp theo sử dụng cấu hình mới; lượt chấm cũ giữ cấu hình đã ghim. Khi chưa cấu hình AI, bài vẫn được lưu và chuyển giảng viên chấm thủ công.
 
 OpenAI adapter sử dụng [Structured Outputs của Responses API](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses). Hệ thống kiểm tra lại tiêu chí, band, skill và trích dẫn chính xác; phản hồi AI không tự trở thành kết quả chính thức hoặc bằng chứng kỹ năng. Cờ chất lượng chỉ là điều kiện chuyển giảng viên kiểm tra.
 

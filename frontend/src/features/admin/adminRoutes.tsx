@@ -1,13 +1,13 @@
 import { Route } from "react-router-dom";
 import PrivateRoute from "../auth/components/PrivateRoute";
 import { accountRoutes } from "../auth/workspaceRoutes";
-import AuthoringPage from "../management/AuthoringPage";
 import GradingReportPage from "../management/GradingReportPage";
 import AdminLayout from "./AdminLayout";
 import AccountsPage from "./AccountsPage";
 import InstructorApprovalsPage from "./InstructorApprovalsPage";
 import CourseAssignmentsPage from "./CourseAssignmentsPage";
 import SkillCatalogPage from "./SkillCatalogPage";
+import GradingSetupPage from "./GradingSetupPage";
 import StaffDiscussionsPage from "../discussions/StaffDiscussionsPage";
 import ModerationPage from "../moderation/ModerationPage";
 import AnalyticsPage from "../analytics/AnalyticsPage";
@@ -28,7 +28,7 @@ export function adminRoutes() {
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="audit" element={<AuditLogPage />} />
         <Route path="skills" element={<SkillCatalogPage />} />
-        <Route path="authoring" element={<AuthoringPage mode="admin" />} />
+        <Route path="authoring" element={<GradingSetupPage />} />
         <Route path="reports" element={<GradingReportPage />} />
         {accountRoutes()}
       </Route>

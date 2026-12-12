@@ -21,6 +21,36 @@ function loadModule(
   );
   return context.exports;
 }
+// Grading setup: the newest configuration of each rubric is the one in use.
+{
+  const setup = loadModule("../src/features/admin/gradingSetup.ts");
+  const config = (id, rubricVersionId, createdAt, versionNo) => ({
+    id,
+    rubricVersionId,
+    createdAt,
+    promptVersion: { promptCode: "T2", versionNo },
+  });
+  const configs = [
+    config("old", "w1", "2026-10-01T00:00:00.000Z", 1),
+    config("new", "w1", "2026-11-01T00:00:00.000Z", 3),
+  ];
+  const rows = setup.rubricSetups({
+    rubrics: [
+      { id: "s", taskType: "SPEAKING" },
+      { id: "w1", taskType: "WRITING_TASK_2" },
+      { id: "w2", taskType: "WRITING_TASK_2" },
+    ],
+    gradingConfigs: configs,
+  });
+  assert.equal(
+    rows
+      .map((r) => [r.rubric.id, r.current?.id ?? "-", r.previous.length])
+      .join(" "),
+    "w2,-,0 w1,new,1 s,-,0",
+  );
+  assert.equal(setup.nextPromptVersion(configs, " T2 "), 4);
+  assert.equal(setup.nextPromptVersion(configs, "OTHER"), 1);
+}
 const helpers = loadModule("../src/features/instructor/reviewForm.ts");
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const rubric = {
