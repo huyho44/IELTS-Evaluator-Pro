@@ -126,6 +126,31 @@ File PDF và audio do instructor upload nằm trong volume `mvp_files`, không n
 docker compose --env-file .env.mvp -f compose.mvp.yml exec -T api tar -czf - -C /app/storage/files . > ielts-files.tar.gz
 ```
 
+### Backup tự động trên VM
+
+Script [backup.sh](../../deployment/backup.sh) chạy bằng cron lúc 02:00 giờ Việt Nam (19:00 UTC), backup database và file đã upload vào `~/ielts-backup/data/<thời gian UTC>/`, giữ 7 bản gần nhất. File không đổi giữa các bản là hard link nên chỉ chiếm chỗ một lần. Nếu ổ đĩa còn dưới 2 GB, script dừng và ghi `FAILED`, không xóa bản cũ. Các bản này nằm trên cùng VM nên không thay được một bản lưu ở nơi khác.
+
+Cài hoặc cập nhật trên VM:
+
+```bash
+mkdir -p -m 700 ~/ielts-backup
+install -m 700 ~/IELTS-Evaluator-Pro/deployment/backup.sh ~/ielts-backup/backup.sh
+(crontab -l 2>/dev/null | grep -v ielts-backup; echo '0 19 * * * $HOME/ielts-backup/backup.sh >> $HOME/ielts-backup/backup.log 2>&1') | crontab -
+```
+
+Chạy ngay một bản bằng `~/ielts-backup/backup.sh`; xem kết quả các đêm bằng `tail ~/ielts-backup/backup.log`.
+
+Thử restore vào một PostgreSQL tạm, không đụng database thật:
+
+```bash
+BACKUP=$(ls -d ~/ielts-backup/data/20* | tail -1)
+docker run -d --name restore_test -e POSTGRES_USER=ielts -e POSTGRES_PASSWORD=temporary -e POSTGRES_DB=ielts_db pgvector/pgvector:pg16
+sleep 15
+docker exec -i restore_test pg_restore -U ielts -d ielts_db --no-owner --exit-on-error < "$BACKUP/database.dump"
+docker exec restore_test psql -U ielts -d ielts_db -c 'select count(*) from "APP_USER"'
+docker rm -f -v restore_test
+```
+
 Kiểm tra khả năng restore vào database riêng trước khi dùng bản backup cho vận hành. Không chạy `down -v` khi cần giữ dữ liệu (lệnh này xóa cả database lẫn file đã upload). Rollback image không tự rollback schema. Đối với database đã tồn tại từ phiên bản cũ, đọc lịch sử migration và lập kế hoạch chuyển dữ liệu riêng; migration `newdatabase` trong repo có thao tác drop bảng của prototype cũ.
 
 ## Đã và chưa kiểm chứng
@@ -134,4 +159,6 @@ Ngày 06/12/2026, trên Docker Desktop (Windows), đã build đủ image và ch�
 
 Cùng ngày, trên VM Azure (India South Central), đã kiểm tra: Caddy cấp certificate Let's Encrypt, đăng nhập ba vai trò, chấm Writing bằng OpenAI `gpt-6.2-sol` và gửi email đặt lại mật khẩu qua Gmail SMTP.
 
-Chưa kiểm tra: restore từ bản backup và chạy trên size ARM.
+Ngày 12/12/2026, đã restore bản backup của VM vào PostgreSQL tạm: 76 bảng, số dòng từng bảng khớp với database đang chạy.
+
+Chưa kiểm tra: restore đè lên database đang vận hành và chạy trên size ARM.
