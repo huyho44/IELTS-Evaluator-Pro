@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { PrismaService } from '../prisma.service.js';
 import { AuthService, type Actor } from '../auth/auth.service.js';
 import { AccessService } from '../auth/access.service.js';
 import { CoursesService } from '../courses/courses.service.js';
 import { CourseAuthoringService } from '../courses/course-authoring.service.js';
+import { FilesService } from '../files/files.service.js';
 import { QuizAuthoringService } from '../courses/quiz-authoring.service.js';
 import { SubmissionsService } from '../submissions/submissions.service.js';
 import { ReviewsService } from '../reviews/reviews.service.js';
@@ -43,6 +47,7 @@ describe.skipIf(!testUrl)('core modules against isolated PostgreSQL', () => {
     acceptedId: string;
   const suffix = randomUUID();
   const provider = { evaluate: vi.fn() };
+  const storage = mkdtempSync(join(tmpdir(), 'ielts-files-'));
   let worker: GradingWorker;
   beforeAll(async () => {
     const url = new URL(testUrl!);
@@ -54,6 +59,7 @@ describe.skipIf(!testUrl)('core modules against isolated PostgreSQL', () => {
         'CORE_TEST_DATABASE_URL must be a local disposable *_test database',
       );
     vi.stubEnv('DATABASE_URL', testUrl!);
+    vi.stubEnv('FILE_STORAGE_DIR', storage);
     vi.stubEnv(
       'AUTH_TOKEN_SECRET',
       'integration-test-secret-at-least-32-bytes',
@@ -196,6 +202,7 @@ describe.skipIf(!testUrl)('core modules against isolated PostgreSQL', () => {
     await courses.enrollCourse(courseId, other);
   }, 30000);
   afterAll(async () => {
+    rmSync(storage, { recursive: true, force: true });
     // Leave fixtures inspectable, but do not leave work from this suite queued
     // for the next run's worker. Only this suite's learners are affected.
     if (db && learner && other) {
@@ -651,6 +658,177 @@ describe.skipIf(!testUrl)('core modules against isolated PostgreSQL', () => {
     await expect(
       author.deleteItem(course.id, second.id, teacher),
     ).rejects.toThrow('Only drafts');
+  });
+
+  it('stores lesson PDFs and Listening audio and opens them only to their readers', async () => {
+    const files = new FilesService(db);
+    const upload = (name: string, content: string, actor = teacher) =>
+      files.upload(
+        {
+          buffer: Buffer.from(content, 'latin1'),
+          originalname: name,
+          size: content.length,
+        },
+        actor,
+      );
+    await expect(upload('page.pdf', '<script>')).rejects.toThrow('Only PDF');
+    const skill = await db.skill.create({
+      data: {
+        code: 'LISTEN_' + suffix,
+        name: 'Listening for names',
+        skillArea: 'LISTENING',
+        observableDefinition: 'Writes down spelled names',
+        status: 'PUBLISHED',
+      },
+    });
+    const course = await courses.create(
+      {
+        title: 'Files',
+        description: 'Files',
+        completionPolicyJson: { mode: 'ALL_REQUIRED_ITEMS' },
+      },
+      teacher,
+    );
+    await db.course.update({
+      where: { id: course.id },
+      data: { status: 'PUBLISHED' },
+    });
+    await db.enrollment.create({
+      data: { courseId: course.id, learnerId: learner.id, status: 'ACTIVE' },
+    });
+
+    // Lesson PDFs follow the links and become readable once published.
+    const first = await upload('Từ vựng.pdf', '%PDF-1.7 one');
+    const second = await upload('two.pdf', '%PDF-1.7 two');
+    const audio = await upload('part1.mp3', 'ID3 recording');
+    const foreign = await upload('x.pdf', '%PDF-1.7 x', teacher2);
+    const body = { title: 'PDF lesson', contentText: 'Read.', status: 'DRAFT' };
+    for (const fileIds of [[foreign.id], [audio.id]])
+      await expect(
+        author.lesson(course.id, { ...body, fileIds }, teacher),
+      ).rejects.toThrow('Attach PDF files');
+    const lesson = await author.lesson(
+      course.id,
+      { ...body, links: ['https://youtu.be/one'], fileIds: [first.id] },
+      teacher,
+    );
+    expect((await files.read(first.id, teacher)).data.toString()).toBe(
+      '%PDF-1.7 one',
+    );
+    await expect(files.read(first.id, learner)).rejects.toThrow('not found');
+    await author.updateItem(
+      course.id,
+      lesson.id,
+      { status: 'PUBLISHED', fileIds: [second.id, first.id] },
+      teacher,
+    );
+    const opened = await courses.lesson(course.id, lesson.id, learner);
+    expect(
+      opened.lessonMaterials.map((m) => [
+        m.position,
+        m.kind,
+        m.fileAsset?.originalName ?? null,
+      ]),
+    ).toEqual([
+      [1, 'TEXT', null],
+      [2, 'URL', null],
+      [3, 'FILE', 'two.pdf'],
+      [4, 'FILE', 'Từ vựng.pdf'],
+    ]);
+    expect(JSON.stringify(opened)).toContain('"byteSize":12');
+    expect((await files.read(first.id, learner)).name).toBe('Từ vựng.pdf');
+    await expect(files.read(first.id, other)).rejects.toThrow('not found');
+    await expect(files.read(first.id, teacher2)).rejects.toThrow('not found');
+
+    // Removing a PDF from the lesson deletes the stored file.
+    const stored = readdirSync(storage).length;
+    await author.updateItem(
+      course.id,
+      lesson.id,
+      { fileIds: [first.id] },
+      teacher,
+    );
+    expect(readdirSync(storage)).toHaveLength(stored - 1);
+    expect(await db.fileAsset.count({ where: { id: second.id } })).toBe(0);
+
+    // Listening quizzes need audio; the transcript waits for the submission.
+    const quizzes = new QuizAuthoringService(db, access);
+    const quizBody = {
+      title: 'Listening quiz',
+      skillArea: 'LISTENING',
+      promptText: 'My name is Kelly.',
+      instructions: 'Listen.',
+      skillIds: [skill.id],
+      questions: [
+        { type: 'SHORT_ANSWER', prompt: 'Surname', acceptedAnswers: ['Kelly'] },
+        { type: 'SHORT_ANSWER', prompt: 'Name?', acceptedAnswers: ['Kelly'] },
+      ],
+    };
+    await expect(quizzes.create(course.id, quizBody, teacher)).rejects.toThrow(
+      'Upload the audio',
+    );
+    await expect(
+      quizzes.create(
+        course.id,
+        { ...quizBody, audioFileId: first.id },
+        teacher,
+      ),
+    ).rejects.toThrow('Attach an audio file');
+    const draftAudio = await upload('draft.mp3', 'ID3 draft');
+    const draft = await quizzes.create(
+      course.id,
+      { ...quizBody, status: 'DRAFT', audioFileId: draftAudio.id },
+      teacher,
+    );
+    await author.deleteItem(course.id, draft.id, teacher);
+    expect(await db.fileAsset.count({ where: { id: draftAudio.id } })).toBe(0);
+    const quiz = await quizzes.create(
+      course.id,
+      { ...quizBody, audioFileId: audio.id },
+      teacher,
+    );
+    const version = await author.assignment(
+      course.id,
+      {
+        title: 'Listening quiz',
+        activityVersionId: quiz.activityVersionId,
+        mode: 'PRACTICE',
+        releasePolicyJson: { releaseMode: 'IMMEDIATE' },
+      },
+      teacher,
+    );
+    await expect(files.read(audio.id, learner)).rejects.toThrow('not found');
+    const attempt = await submissions.start(version.assignmentId, learner);
+    expect((await files.read(audio.id, learner)).mimeType).toBe('audio/mpeg');
+    await expect(files.read(audio.id, other)).rejects.toThrow('not found');
+    const activity = async (actor: Actor) =>
+      (await submissions.attempt(attempt.id, actor)).assignmentVersion
+        .activityVersion;
+    const answering = await activity(learner);
+    expect(answering).toMatchObject({
+      promptText: null,
+      transcriptLocked: true,
+      audio: { id: audio.id },
+      skillArea: 'LISTENING',
+    });
+    expect(JSON.stringify(answering)).not.toContain('Kelly');
+    expect((await activity(teacher)).promptText).toContain('Kelly');
+    await submissions.submitAssignment(
+      version.assignmentId,
+      {
+        attemptId: attempt.id,
+        itemResponses: answering.assessmentItems.map((item) => ({
+          assessmentItemId: item.id,
+          textAnswer: 'Kelly',
+        })),
+      },
+      learner,
+    );
+    expect(await activity(learner)).toMatchObject({
+      promptText: 'My name is Kelly.',
+      transcriptLocked: false,
+    });
+    await worker.tick(); // Later tests expect an empty grading queue.
   });
 
   it('grades an instructor-authored quiz from its own answer key and notifies learners', async () => {

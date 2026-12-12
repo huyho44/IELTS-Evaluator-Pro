@@ -1,3 +1,5 @@
+import type { StoredFile } from "../../../lib/api/files";
+
 export type QuestionType = "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "SHORT_ANSWER";
 
 export type DraftQuestion = {
@@ -13,6 +15,8 @@ export type DraftQuestion = {
 export type QuizDraft = {
   title: string;
   skillArea: "READING" | "LISTENING";
+  // Listening only: the recording; promptText is then its transcript.
+  audio: StoredFile | null;
   promptText: string;
   instructions: string;
   difficulty: number;
@@ -61,6 +65,8 @@ export function changeType(question: DraftQuestion, type: QuestionType) {
 // Problems shown before submitting; the server validates again.
 export function quizProblems(draft: QuizDraft): string[] {
   const problems: string[] = [];
+  if (draft.skillArea === "LISTENING" && !draft.audio)
+    problems.push("Upload the audio recording.");
   if (!draft.skillIds.length) problems.push("Choose at least one skill.");
   if (!draft.questions.length) problems.push("Add at least one question.");
   draft.questions.forEach((question, index) => {
@@ -94,6 +100,9 @@ export function quizPayload(draft: QuizDraft) {
   return {
     title: draft.title.trim(),
     skillArea: draft.skillArea,
+    ...(draft.skillArea === "LISTENING" && draft.audio
+      ? { audioFileId: draft.audio.id }
+      : {}),
     promptText: draft.promptText.trim(),
     instructions: draft.instructions.trim(),
     difficulty: draft.difficulty,

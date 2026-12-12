@@ -1,5 +1,6 @@
 import AttemptStatusBadge from "./AttemptStatusBadge";
 import AttemptTimerBadge from "../../components/AttemptTimerBadge";
+import AudioPlayer from "../../components/AudioPlayer";
 import PracticeAssessmentPanel from "./PracticeAssessmentPanel";
 import { useEffect, useState, type MouseEvent } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -291,6 +292,14 @@ function AttemptContent({
   const version = attempt?.assignmentVersion;
   const activity = version?.activityVersion;
 
+  const listening = activity?.skillArea === "LISTENING";
+  const practiceLabel = listening ? "Listening practice" : "Reading practice";
+  const materialLabel = activity?.audio
+    ? "Audio"
+    : listening
+      ? "Transcript"
+      : "Reading passage";
+
   const attemptClosed =
     !attempt ||
     attempt.status !== "IN_PROGRESS" ||
@@ -442,6 +451,12 @@ function AttemptContent({
       setAttempt((previous) =>
         previous ? { ...previous, status: "SUBMITTED" } : previous,
       );
+      // The transcript of a Listening quiz is available from now on. The
+      // submission is already saved, so a failure only leaves it hidden.
+      if (activity.transcriptLocked)
+        void getPracticeAttempt(attemptId, accessToken)
+          .then(setAttempt)
+          .catch(() => undefined);
     } catch (cause) {
       setSubmitError(
         cause instanceof Error ? cause.message : "Unable to submit.",
@@ -613,7 +628,7 @@ function AttemptContent({
             <header className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wide text-brand-600">
-                  Reading practice · Reviewing submission
+                  {practiceLabel} · Reviewing submission
                 </span>
                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                   Submitted — Reviewing answers
@@ -638,8 +653,8 @@ function AttemptContent({
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                     <span className="font-semibold uppercase tracking-wide text-brand-600">
                       {attemptClosed
-                        ? "Reading practice · Attempt closed"
-                        : "Reading practice"}
+                        ? `${practiceLabel} · Attempt closed`
+                        : practiceLabel}
                     </span>
                     <span className="text-slate-300" aria-hidden="true">
                       ·
@@ -688,10 +703,10 @@ function AttemptContent({
             aria-label="Quick section jump"
           >
             <a
-              href="#reading-passage-panel"
+              href="#practice-material-panel"
               className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-center text-xs font-semibold text-slate-800 hover:bg-slate-100"
             >
-              Reading passage
+              {materialLabel}
             </a>
             <a
               href="#reading-questions-panel"
@@ -703,17 +718,43 @@ function AttemptContent({
 
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <section
-              id="reading-passage-panel"
+              id="practice-material-panel"
               className={`min-w-0 scroll-mt-24 rounded-xl border border-slate-200 bg-slate-50/70 p-5 shadow-card sm:p-6 ${
-                isSubmittedView ? "order-2 lg:order-1" : ""
+                isSubmittedView
+                  ? "order-2 lg:order-1"
+                  : activity.audio
+                    ? "lg:sticky lg:top-28"
+                    : ""
               }`}
             >
               <h2 className="text-lg font-semibold text-slate-900">
-                Reading passage
+                {materialLabel}
               </h2>
-              <div className="mt-4 whitespace-pre-wrap break-words leading-8 text-slate-700">
-                {activity.promptText || "No passage available."}
-              </div>
+              {activity.audio && (
+                <div className="mt-4">
+                  <AudioPlayer
+                    key={activity.audio.id}
+                    fileId={activity.audio.id}
+                    label={`Audio for ${version.assignment.title}`}
+                  />
+                </div>
+              )}
+              {activity.transcriptLocked ? (
+                <p className="mt-4 text-sm text-slate-600">
+                  The transcript appears after you submit your answers.
+                </p>
+              ) : (
+                <>
+                  {activity.audio && (
+                    <h3 className="mt-6 text-base font-semibold text-slate-900">
+                      Transcript
+                    </h3>
+                  )}
+                  <div className="mt-4 whitespace-pre-wrap break-words leading-8 text-slate-700">
+                    {activity.promptText || "No passage available."}
+                  </div>
+                </>
+              )}
             </section>
 
             <section

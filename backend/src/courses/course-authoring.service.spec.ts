@@ -148,10 +148,15 @@ function fixture() {
       create: async ({ data }: { data: Row }) => materials.push(data),
       createMany: async ({ data }: { data: Row[] }) => materials.push(...data),
       findMany: async ({ where }: { where: Row }) =>
-        materials.filter((m) => m.lessonId === where.lessonId),
+        materials.filter(
+          (m) =>
+            m.lessonId === where.lessonId &&
+            (!where.kind || where.kind.in.includes(m.kind)),
+        ),
       deleteMany: async ({ where }: { where: Row }) => {
         const keep = materials.filter(
-          (m) => m.lessonId !== where.lessonId || m.kind !== where.kind,
+          (m) =>
+            m.lessonId !== where.lessonId || !where.kind.in.includes(m.kind),
         );
         materials.splice(0, materials.length, ...keep);
       },

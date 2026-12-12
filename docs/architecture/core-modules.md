@@ -73,8 +73,10 @@ Speaking:
 ## Authoring
 
 - POST /courses: title, description, completionPolicyJson; tạo bản nháp và phân công người tạo.
-- POST /courses/:id/lessons: title, contentText; tùy chọn summary, links, status, sectionId, afterItemId.
+- POST /courses/:id/lessons: title, contentText; tùy chọn summary, links, fileIds (PDF đã upload, tối đa 10), status, sectionId, afterItemId. PATCH item với links hoặc fileIds thay toàn bộ danh sách tương ứng.
 - POST /courses/:id/activities: title, skillArea (WRITING/SPEAKING), promptText, instructions, difficulty (1-5), expectedMinutes (1-240), skillIds; tùy chọn status, sectionId, afterItemId. Quiz Reading/Listening dùng POST /courses/:id/quizzes với cùng các trường tùy chọn này.
+- File: POST /files (INSTRUCTOR, multipart field `file`, tối đa 20 MB) nhận PDF, MP3, M4A, WAV, OGG; loại file xác định từ nội dung, không theo tên. GET /files/:id chỉ trả file cho người upload, admin, instructor của khóa dùng file, học viên đã ghi danh khi lesson đang hiện, và học viên có attempt của quiz. Nội dung file nằm trong FILE_STORAGE_DIR, database giữ FILE_ASSET. File bị gỡ khỏi lesson hoặc thuộc bản nháp bị xóa sẽ được xóa khi không còn nơi nào dùng; file upload rồi bỏ dở form thì chưa được dọn tự động.
+- Quiz Listening bắt buộc có audioFileId; promptText là transcript. GET /attempts/:id trả promptText null và transcriptLocked true cho học viên đến khi nộp bài. Quiz Listening cũ không có audio vẫn hiện promptText như trước.
 - Vị trí: afterItemId là mục đứng ngay trước trong cùng section, null là đầu section, bỏ trống là cuối section. Backend đánh số lại toàn khóa theo thứ tự section; mục không thuộc section nằm cuối. Client cũ vẫn có thể gửi position thay cho afterItemId.
 - PUT /courses/:id/items/order: sectionId (null là không thuộc section) và itemIds gồm đủ mọi mục của section theo thứ tự mới; danh sách đã cũ trả 409.
 - Bản nháp: lessons, activities, quizzes và assignments nhận status DRAFT hoặc PUBLISHED (mặc định PUBLISHED). Bản nháp không hiện với học viên và không gửi thông báo. PATCH /courses/:id/items/:itemId với status PUBLISHED công bố mục cùng version, đáp án và câu hỏi; đã công bố thì không quay lại nháp.
@@ -83,7 +85,7 @@ Speaking:
 - POST /courses/:id/assignments: title, activityVersionId, rubricVersionId (Writing/Speaking), mode (PRACTICE/GRADED), status, maxAttempts, maxRevisions, opensAt, dueAt, timeLimitSeconds, allowLate, releasePolicyJson. Các trường thời hạn là ISO datetime. Endpoint versions tạo version mới, không sửa version của attempt cũ.
 - POST /grading/rubrics: rubricCode, versionNo, taskType (WRITING_TASK_1/WRITING_TASK_2/SPEAKING), title, criteria gồm code/name/definition. Bộ code: TA hoặc TR + CC/LR/GRA; Speaking: FC/LR/GRA/PR.
 - POST /grading/configs: rubricVersionId, modelId, promptCode, promptVersionNo, instructions, outputSchemaJson, settingsJson.
-- Danh mục Skill, objective question bank và lưu trữ file thuộc dữ liệu/hệ thống ngoài các API authoring tối thiểu trên.
+- Danh mục Skill và objective question bank thuộc dữ liệu/hệ thống ngoài các API authoring tối thiểu trên.
 
 ## AI gateway và giáo viên
 

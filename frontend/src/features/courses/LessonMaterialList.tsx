@@ -1,3 +1,5 @@
+import type { StoredFile } from "../../lib/api/files";
+import LessonFile from "./LessonFile";
 import { youtubeEmbedUrl } from "./videoEmbed";
 
 export type LessonMaterialItem = {
@@ -6,6 +8,7 @@ export type LessonMaterialItem = {
   position: number;
   contentText?: string | null;
   externalUrl?: string | null;
+  fileAsset?: StoredFile | null;
 };
 
 function MaterialContent({ material }: { material: LessonMaterialItem }) {
@@ -119,6 +122,9 @@ function MaterialContent({ material }: { material: LessonMaterialItem }) {
       </div>
     );
   }
+
+  if (material.kind === "FILE" && material.fileAsset)
+    return <LessonFile file={material.fileAsset} />;
 
   return (
     <p className="text-sm text-slate-500">

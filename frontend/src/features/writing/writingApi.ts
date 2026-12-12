@@ -42,7 +42,12 @@ export type StudentAttempt = {
         skillArea: string;
       };
     };
-    activityVersion: { id: string; promptText: string; instructions: string };
+    activityVersion: {
+      id: string;
+      // Null only while the transcript of a Listening quiz is withheld.
+      promptText: string | null;
+      instructions: string;
+    };
     rubricVersion: {
       rubricCode: string;
       versionNo: number;
@@ -140,7 +145,11 @@ export function parseAttempt(
       String(version.assignment.activity.responseMode),
     ) ||
     !isRecord(version.activityVersion) ||
-    typeof version.activityVersion.promptText !== "string" ||
+    !(
+      typeof version.activityVersion.promptText === "string" ||
+      (version.activityVersion.promptText === null &&
+        version.assignment.activity.responseMode === "OBJECTIVE")
+    ) ||
     typeof version.activityVersion.instructions !== "string"
   )
     throw new Error("The assignment details could not be verified.");

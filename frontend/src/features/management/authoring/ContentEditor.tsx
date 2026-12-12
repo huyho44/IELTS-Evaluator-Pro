@@ -7,6 +7,7 @@ import {
   type CourseRow,
 } from "./authoringTypes";
 import { LessonLinksEditor } from "./LessonLinks";
+import { LessonFilesEditor } from "./FileUploads";
 import { cleanLinks, sameLinks } from "./lessonLinkUtils";
 import { courseOutline, moveItem } from "./courseOrder";
 import LessonMaterialList, {
@@ -26,7 +27,7 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-// A8: edit titles, order, lesson text and links; publish or delete drafts; hide
+// A8: edit titles, order, lesson text, links and PDFs; publish or delete drafts; hide
 // or show sections and items. Hidden content disappears for learners but
 // attempts and evidence are kept.
 export default function ContentEditor({ course, busy, run }: AuthoringProps) {
@@ -215,8 +216,12 @@ function ItemRow({
     .filter((material) => material.kind === "URL" && material.externalUrl)
     .sort((a, b) => a.position - b.position)
     .map((material) => material.externalUrl as string);
+  const initialFiles = [...(item.lesson?.lessonMaterials ?? [])]
+    .sort((a, b) => a.position - b.position)
+    .flatMap((material) => material.fileAsset ?? []);
   const [draft, setDraft] = useState(initial);
   const [links, setLinks] = useState(initialLinks);
+  const [files, setFiles] = useState(initialFiles);
   const [open, setOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const previewTitleId = useId();
@@ -246,15 +251,28 @@ function ItemRow({
       position: index + 2,
       externalUrl: url,
     })),
+    ...files.map((file, index) => ({
+      id: `preview-file-${file.id}`,
+      kind: "FILE",
+      position: cleanLinks(links).length + index + 2,
+      fileAsset: file,
+    })),
   ];
   const path = `/courses/${courseId}/items/${item.id}`;
   const linksChanged = !sameLinks(cleanLinks(links), initialLinks);
+  const fileIds = files.map((file) => file.id);
+  const filesChanged = !sameLinks(
+    fileIds,
+    initialFiles.map((file) => file.id),
+  );
+  const resources = initialLinks.length + initialFiles.length;
   const changes = {
     ...changedFields(initial, {
       ...draft,
       title: draft.title.trim(),
     }),
     ...(linksChanged ? { links: cleanLinks(links) } : {}),
+    ...(filesChanged ? { fileIds } : {}),
   };
   const section = sections.find((row) => row.id === item.chapterId);
   return (
@@ -336,7 +354,7 @@ function ItemRow({
             >
               {open
                 ? "Hide lesson content"
-                : `Edit lesson content${initialLinks.length ? ` (${initialLinks.length} link${initialLinks.length > 1 ? "s" : ""})` : ""}`}
+                : `Edit lesson content${resources ? ` (${resources} resource${resources > 1 ? "s" : ""})` : ""}`}
             </button>
             <button
               type="button"
@@ -415,6 +433,7 @@ function ItemRow({
                 />
               </label>
               <LessonLinksEditor links={links} onChange={setLinks} />
+              <LessonFilesEditor files={files} onChange={setFiles} />
             </div>
           )}
         </div>

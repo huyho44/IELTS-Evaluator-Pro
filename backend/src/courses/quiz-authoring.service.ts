@@ -6,6 +6,7 @@ import type { Actor } from '../auth/auth.service.js';
 import { integer, object, text, uuid } from '../auth/validation.js';
 import { serializable } from '../submissions/transaction.js';
 import { NotifierService } from '../notifications/notifier.service.js';
+import { FilesService } from '../files/files.service.js';
 import { afterItem, renumberItems } from './item-order.js';
 import { creationStatus } from './item-drafts.js';
 
@@ -126,12 +127,15 @@ function question(value: unknown, index: number): QuizQuestion {
 @Injectable()
 export class QuizAuthoringService {
   private readonly notifier: NotifierService;
+  private readonly files: FilesService;
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     notifier?: NotifierService,
+    files?: FilesService,
   ) {
     this.notifier = notifier ?? new NotifierService(prisma);
+    this.files = files ?? new FilesService(prisma);
   }
 
   // POST /courses/:id/quizzes
@@ -191,6 +195,18 @@ export class QuizAuthoringService {
     )
       throw new BadRequestException('Section must belong to this course');
 
+    // A Listening quiz plays one recording, stored as the stimulus of each of its
+    // questions; promptText is then the transcript.
+    const audioFileId =
+      dto.audioFileId == null ? null : uuid(dto.audioFileId, 'audioFileId');
+    if ((skillArea === 'LISTENING') !== Boolean(audioFileId))
+      throw new BadRequestException(
+        audioFileId
+          ? 'Only Listening quizzes have audio'
+          : 'Upload the audio of this Listening quiz',
+      );
+    if (audioFileId) await this.files.attachable([audioFileId], 'AUDIO', actor);
+
     // Null until a draft is published.
     const publishedAt = status === 'PUBLISHED' ? new Date() : null;
     const result = await serializable(this.prisma, async (tx) => {
@@ -226,7 +242,14 @@ export class QuizAuthoringService {
           expectedMinutes,
           publishedAt,
           contentHash: createHash('sha256')
-            .update(JSON.stringify({ promptText, instructions, questions }))
+            .update(
+              JSON.stringify({
+                promptText,
+                instructions,
+                questions,
+                ...(audioFileId ? { audioFileId } : {}),
+              }),
+            )
             .digest('hex'),
         },
       });
@@ -247,6 +270,7 @@ export class QuizAuthoringService {
             questionId: bank.id,
             questionType: q.type,
             promptText: q.prompt,
+            stimulusAssetId: audioFileId,
             publishedAt,
           },
         });

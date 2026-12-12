@@ -1,4 +1,5 @@
 import { isLessonProgress, type LessonProgress } from "./lessonProgress";
+import type { StoredFile } from "../../lib/api/files";
 import { sessionFetch as fetch } from "../auth/session";
 export type LessonMaterial = {
     id: string;
@@ -7,6 +8,7 @@ export type LessonMaterial = {
     contentText: string | null;
     externalUrl: string | null;
     fileAssetId: string | null;
+    fileAsset?: StoredFile | null;
 };
 
 export type LessonDetail = {
@@ -84,6 +86,21 @@ function isNullableString(value: unknown): value is string | null {
     return value === null || typeof value === "string";
 }
 
+function isStoredFile(value: unknown): value is StoredFile {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        "id" in value &&
+        typeof value.id === "string" &&
+        "originalName" in value &&
+        typeof value.originalName === "string" &&
+        "mimeType" in value &&
+        typeof value.mimeType === "string" &&
+        "byteSize" in value &&
+        typeof value.byteSize === "number"
+    );
+}
+
 function isLessonMaterial(value: unknown): value is LessonMaterial {
     return (
         typeof value === "object" &&
@@ -101,7 +118,9 @@ function isLessonMaterial(value: unknown): value is LessonMaterial {
         "externalUrl" in value &&
         isNullableString(value.externalUrl) &&
         "fileAssetId" in value &&
-        isNullableString(value.fileAssetId)
+        isNullableString(value.fileAssetId) &&
+        (value.kind !== "FILE" ||
+            ("fileAsset" in value && isStoredFile(value.fileAsset)))
     );
 }
 

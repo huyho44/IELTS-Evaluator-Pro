@@ -6,6 +6,9 @@
 # TypeScript build cache
 *.tsbuildinfo
 
+# Uploaded files
+/storage/
+
 # Logs
 logs
 *.log

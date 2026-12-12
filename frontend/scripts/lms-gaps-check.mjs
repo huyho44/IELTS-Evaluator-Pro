@@ -69,6 +69,7 @@ const quiz = load("../src/features/management/authoring/quizDraft.ts");
 const draft = {
   title: " Reading 1 ",
   skillArea: "READING",
+  audio: null,
   promptText: " Passage ",
   instructions: "Answer",
   difficulty: 2,
@@ -80,6 +81,20 @@ const draft = {
 };
 assert.deepEqual(json(quiz.quizProblems(draft)), []);
 const payload = json(quiz.quizPayload(draft));
+// Listening quizzes need a recording; it is never sent with a Reading quiz.
+assert.equal("audioFileId" in payload, false);
+const listeningQuiz = { ...draft, skillArea: "LISTENING" };
+assert.ok(quiz.quizProblems(listeningQuiz).includes("Upload the audio recording."));
+assert.equal(quiz.quizPayload({ ...listeningQuiz, audio: { id: "a1" } }).audioFileId, "a1");
+assert.equal("audioFileId" in quiz.quizPayload({ ...draft, audio: { id: "a1" } }), false);
+{
+  const files = load("../src/lib/api/files.ts", () => ({}));
+  assert.equal(files.formatFileSize(200), "1 KB");
+  assert.equal(files.formatFileSize(5.5 * 1024 * 1024), "5.5 MB");
+  assert.equal(files.fileProblem({ name: "a.pdf", size: files.MAX_FILE_BYTES }), "");
+  assert.match(files.fileProblem({ name: "a.pdf", size: files.MAX_FILE_BYTES + 1 }), /limit is 20 MB/);
+  assert.match(files.fileProblem({ name: "a.pdf", size: 0 }), /empty/);
+}
 assert.equal(payload.title, "Reading 1");
 assert.deepEqual(payload.questions[1], {
   type: "SHORT_ANSWER",

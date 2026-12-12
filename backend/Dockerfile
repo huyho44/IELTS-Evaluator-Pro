@@ -16,6 +16,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000
 COPY --from=build --chown=node:node /app /app
+# The uploads volume takes its owner from this directory when it is created.
+RUN mkdir -p storage/files && chown -R node:node storage
 USER node
 EXPOSE 3000
 CMD ["node", "dist/main.js"]

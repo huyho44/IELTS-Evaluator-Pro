@@ -313,6 +313,11 @@ export type PracticeAttemptDetail = PracticeAttempt & {
         activityVersion: {
             promptText: string | null;
             instructions: string | null;
+            skillArea?: string;
+            // Listening quizzes: the recording, and whether the transcript
+            // (promptText) is withheld until the answers are submitted.
+            audio?: { id: string; originalName: string } | null;
+            transcriptLocked?: boolean;
             assessmentItems: PracticeQuestion[];
         };
     };
@@ -395,6 +400,10 @@ function isAttemptDetail(value: unknown): value is PracticeAttemptDetail {
             typeof activity.promptText === "string") &&
         (activity.instructions === null ||
             typeof activity.instructions === "string") &&
+        (activity.audio == null ||
+            (isObject(activity.audio) &&
+                typeof activity.audio.id === "string" &&
+                typeof activity.audio.originalName === "string")) &&
         Array.isArray(activity.assessmentItems) &&
         activity.assessmentItems.every(isQuestion)
     );

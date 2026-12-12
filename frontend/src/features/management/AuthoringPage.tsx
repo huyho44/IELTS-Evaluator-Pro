@@ -4,6 +4,7 @@ import { useSession } from "../auth/session";
 import ActionForm from "./ActionForm";
 import ContentEditor from "./authoring/ContentEditor";
 import { LessonLinksInput } from "./authoring/LessonLinks";
+import { LessonFilesInput } from "./authoring/FileUploads";
 import { cleanLinks } from "./authoring/lessonLinkUtils";
 import PrerequisitesEditor from "./authoring/PrerequisitesEditor";
 import SkillCheckboxes from "./authoring/SkillCheckboxes";
@@ -763,6 +764,7 @@ function Content() {
                               status: data.get("status"),
                               ...JSON.parse(String(data.get("placement"))),
                               ...(links.length ? { links } : {}),
+                              fileIds: data.getAll("files"),
                             });
                           }}
                         >
@@ -784,6 +786,7 @@ function Content() {
                             />
                           </label>
                           <LessonLinksInput name="links" />
+                          <LessonFilesInput name="files" />
                           <PlacementInput course={course} kind="Lesson" />
                         </ActionForm>
                       </div>

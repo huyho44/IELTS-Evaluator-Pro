@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service.js';
+import { fileSummary, withFileSize } from '../files/file-types.js';
 import { AccessService } from '../auth/access.service.js';
 import type { Actor } from '../auth/auth.service.js';
 import { band, object, text, uuid } from '../auth/validation.js';
@@ -431,7 +432,13 @@ export class ManagementService {
           chapters: { orderBy: { position: 'asc' } },
           learningItems: {
             include: {
-              lesson: { include: { lessonMaterials: true } },
+              lesson: {
+                include: {
+                  lessonMaterials: {
+                    include: { fileAsset: { select: fileSummary } },
+                  },
+                },
+              },
               practiceActivity: {
                 include: {
                   activityVersions: { orderBy: { versionNo: 'desc' } },
@@ -470,7 +477,21 @@ export class ManagementService {
         orderBy: { createdAt: 'desc' },
       }),
     ]);
-    return { courses, skills, rubrics, gradingConfigs };
+    return {
+      courses: courses.map((course) => ({
+        ...course,
+        learningItems: course.learningItems.map((item) => ({
+          ...item,
+          lesson: item.lesson && {
+            ...item.lesson,
+            lessonMaterials: item.lesson.lessonMaterials.map(withFileSize),
+          },
+        })),
+      })),
+      skills,
+      rubrics,
+      gradingConfigs,
+    };
   }
   async notifications(actor: Actor) {
     const rows = await this.prisma.notification.findMany({

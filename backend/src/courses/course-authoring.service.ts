@@ -13,22 +13,28 @@ import { date, integer, object, text, uuid } from '../auth/validation.js';
 import { serializable } from '../submissions/transaction.js';
 import { NotifierService } from '../notifications/notifier.service.js';
 import { lessonLinks } from './lesson-links.js';
+import { lessonFileIds } from '../files/file-types.js';
+import { FilesService } from '../files/files.service.js';
 import { afterItem, renumberItems } from './item-order.js';
 import {
   creationStatus,
   deleteDraftItem,
+  itemFileIds,
   publishPractice,
 } from './item-drafts.js';
 @Injectable()
 export class CourseAuthoringService {
   private readonly notifier: NotifierService;
+  private readonly files: FilesService;
   // Inject required services.
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     notifier?: NotifierService,
+    files?: FilesService,
   ) {
     this.notifier = notifier ?? new NotifierService(prisma);
+    this.files = files ?? new FilesService(prisma);
   }
   // Resolves where a new item goes. Clients either choose a place in the
   // section (afterItemId, default last) or send an explicit position.
@@ -50,13 +56,15 @@ export class CourseAuthoringService {
     return { sectionId, after, position };
   }
 
-  // Create a lesson: required text plus optional video/resource links.
+  // Create a lesson: required text plus optional links and uploaded PDFs.
   async lesson(courseId: string, input: unknown, actor: Actor) {
     await this.access.instructor(actor, courseId);
     const dto = object(input),
       title = text(dto.title, 'title', 240),
       content = text(dto.contentText, 'contentText', 100000),
-      links = dto.links === undefined ? [] : lessonLinks(dto.links);
+      links = dto.links === undefined ? [] : lessonLinks(dto.links),
+      fileIds = dto.fileIds === undefined ? [] : lessonFileIds(dto.fileIds);
+    await this.files.attachable(fileIds, 'PDF', actor);
     const summary = dto.summary == null ? null : text(dto.summary, 'summary');
     const status = creationStatus(dto.status);
     const { sectionId, after, position } = await this.placement(courseId, dto);
@@ -79,6 +87,11 @@ export class CourseAuthoringService {
                     kind: 'URL' as const,
                     position: index + 2,
                     externalUrl,
+                  })),
+                  ...fileIds.map((fileAssetId, index) => ({
+                    kind: 'FILE' as const,
+                    position: links.length + index + 2,
+                    fileAssetId,
                   })),
                 ],
               },
@@ -212,11 +225,12 @@ export class CourseAuthoringService {
   }
 
   // PATCH /courses/:id/items/:itemId
-  // { title?, position?, status?, sectionId?, summary?, contentText?, links? }
+  // { title?, position?, status?, sectionId?, summary?, contentText?, links?, fileIds? }
   // Publishing a draft also publishes its practice version and answer key; a
   // published item never returns to draft. Moving to another section puts the
-  // item last there. summary/contentText/links apply to lessons; links replaces the lesson's URL
-  // materials in order ([] removes them). Practice prompts are versioned and
+  // item last there. summary/contentText/links/fileIds apply to lessons; links
+  // and fileIds replace the lesson's links and PDFs in order ([] removes them);
+  // links are shown before files. Practice prompts are versioned and
   // are not edited in place, so past attempts keep the prompt they answered.
   async updateItem(
     courseId: string,
@@ -259,12 +273,19 @@ export class CourseAuthoringService {
     const lessonEdit =
       dto.summary !== undefined ||
       dto.contentText !== undefined ||
-      dto.links !== undefined;
+      dto.links !== undefined ||
+      dto.fileIds !== undefined;
     if (lessonEdit && !before.lesson)
       throw new BadRequestException(
-        'summary, contentText and links can only be edited on lessons',
+        'summary, contentText, links and fileIds can only be edited on lessons',
       );
     const links = dto.links === undefined ? undefined : lessonLinks(dto.links);
+    const attached = (before.lesson?.lessonMaterials ?? []).flatMap(
+      (material) => material.fileAssetId ?? [],
+    );
+    const fileIds =
+      dto.fileIds === undefined ? undefined : lessonFileIds(dto.fileIds);
+    if (fileIds) await this.files.attachable(fileIds, 'PDF', actor, attached);
     const summary =
       dto.summary === undefined
         ? undefined
@@ -325,23 +346,34 @@ export class CourseAuthoringService {
             },
           });
       }
-      if (links !== undefined) {
-        // Replace the URL materials; text and file materials keep their positions.
+      if (links !== undefined || fileIds !== undefined) {
+        // Rebuild links and files after the text; what was not sent is kept.
+        const current = await tx.lessonMaterial.findMany({
+          where: { lessonId: itemId, kind: { in: ['URL', 'FILE'] } },
+          orderBy: { position: 'asc' },
+        });
+        const materials = [
+          ...(links ?? current.flatMap((m) => m.externalUrl ?? [])).map(
+            (externalUrl) => ({ kind: 'URL' as const, externalUrl }),
+          ),
+          ...(fileIds ?? current.flatMap((m) => m.fileAssetId ?? [])).map(
+            (fileAssetId) => ({ kind: 'FILE' as const, fileAssetId }),
+          ),
+        ];
         await tx.lessonMaterial.deleteMany({
-          where: { lessonId: itemId, kind: 'URL' },
+          where: { lessonId: itemId, kind: { in: ['URL', 'FILE'] } },
         });
         const kept = await tx.lessonMaterial.findMany({
           where: { lessonId: itemId },
           select: { position: true },
         });
         const last = Math.max(0, ...kept.map((m) => m.position));
-        if (links.length)
+        if (materials.length)
           await tx.lessonMaterial.createMany({
-            data: links.map((externalUrl, index) => ({
+            data: materials.map((material, index) => ({
               lessonId: itemId,
-              kind: 'URL' as const,
               position: last + index + 1,
-              externalUrl,
+              ...material,
             })),
           });
       }
@@ -365,10 +397,15 @@ export class CourseAuthoringService {
           ...(summary !== undefined ? { summaryChanged: true } : {}),
           ...(contentText !== undefined ? { contentChanged: true } : {}),
           ...(links !== undefined ? { linkCount: links.length } : {}),
+          ...(fileIds !== undefined ? { fileCount: fileIds.length } : {}),
         },
       );
       return item;
     });
+    if (fileIds)
+      await this.files.removeUnused(
+        attached.filter((id) => !fileIds.includes(id)),
+      );
     if (before.status !== 'PUBLISHED' && updated.status === 'PUBLISHED')
       await this.announceItem(courseId, updated);
     const { chapterId, ...item } = updated;
@@ -378,6 +415,7 @@ export class CourseAuthoringService {
   // DELETE /courses/:id/items/:itemId (drafts only)
   async deleteItem(courseId: string, itemId: string, actor: Actor) {
     await this.access.instructor(actor, courseId);
+    let fileIds: string[] = [];
     await this.deleting(() =>
       serializable(this.prisma, async (tx) => {
         const item = await tx.learningItem.findFirst({
@@ -389,6 +427,7 @@ export class CourseAuthoringService {
           throw new ConflictException(
             'Only drafts can be deleted; hide published content instead',
           );
+        fileIds = await itemFileIds(tx, itemId);
         await deleteDraftItem(tx, item);
         await renumberItems(tx, courseId);
         await this.audit(
@@ -402,6 +441,7 @@ export class CourseAuthoringService {
         );
       }),
     );
+    await this.files.removeUnused(fileIds);
     return { id: itemId, deleted: true };
   }
 

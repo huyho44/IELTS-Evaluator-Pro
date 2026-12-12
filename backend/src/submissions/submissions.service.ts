@@ -305,7 +305,45 @@ export class SubmissionsService {
         actor,
         attempt.assignmentVersion.assignment.courseId,
       );
-    return attempt;
+    const { assignmentVersion } = attempt;
+    const audio =
+      assignmentVersion.assignment.activity.responseMode === 'OBJECTIVE'
+        ? await this.prisma.fileAsset.findFirst({
+            where: {
+              mimeType: { startsWith: 'audio/' },
+              questionVersions: {
+                some: {
+                  assessmentItems: {
+                    some: {
+                      activityVersionId: assignmentVersion.activityVersionId,
+                    },
+                  },
+                },
+              },
+            },
+            select: { id: true, originalName: true, mimeType: true },
+          })
+        : null;
+    // The transcript would give the answers away, so it is sent after submission.
+    const transcriptLocked =
+      audio !== null &&
+      attempt.learnerId === actor.id &&
+      !attempt.submissionRevisions.length;
+    return {
+      ...attempt,
+      assignmentVersion: {
+        ...assignmentVersion,
+        activityVersion: {
+          ...assignmentVersion.activityVersion,
+          promptText: transcriptLocked
+            ? null
+            : assignmentVersion.activityVersion.promptText,
+          skillArea: assignmentVersion.assignment.activity.skillArea,
+          audio,
+          transcriptLocked,
+        },
+      },
+    };
   }
   // Save a draft with version checking.
   async draft(id: string, input: unknown, actor: Actor) {

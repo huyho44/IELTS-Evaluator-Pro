@@ -105,6 +105,16 @@ assert.equal(
   "OBJECTIVE",
   "The dispatcher continues to support existing Reading drafts",
 );
+objective.assignmentVersion.activityVersion.promptText = null;
+assert.equal(
+  writing.parseAttempt(objective, objective.id).assignmentVersion
+    .activityVersion.promptText,
+  null,
+  "A Listening attempt opens while its transcript is withheld",
+);
+const withoutPrompt = structuredClone(attempt);
+withoutPrompt.assignmentVersion.activityVersion.promptText = null;
+assert.throws(() => writing.parseAttempt(withoutPrompt, attempt.id));
 responder = () => ok({ lockVersion: 5 });
 await writing.saveWritingDraft(
   attempt.id,

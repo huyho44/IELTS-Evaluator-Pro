@@ -11,6 +11,7 @@ import type { Actor } from '../auth/auth.service.js';
 import { object, text, uuid } from '../auth/validation.js';
 import { assertAcyclic } from '../management/management.service.js';
 import { visibleItemWhere } from './visibility.js';
+import { fileSummary, withFileSize } from '../files/file-types.js';
 
 const itemPath = (courseId: string, id: string, kind: string) =>
   `/courses/${courseId}/${kind === 'LESSON' ? 'lessons' : 'practices'}/${id}`;
@@ -392,7 +393,10 @@ export class CoursesService {
     const lesson = await this.prisma.lesson.findFirst({
       where: { id: lessonId, learningItem: { courseId, ...visibleItemWhere } },
       include: {
-        lessonMaterials: { orderBy: { position: 'asc' } },
+        lessonMaterials: {
+          orderBy: { position: 'asc' },
+          include: { fileAsset: { select: fileSummary } },
+        },
         learningItem: { select: { title: true } },
       },
     });
@@ -405,6 +409,7 @@ export class CoursesService {
     });
     return {
       ...lesson,
+      lessonMaterials: lesson.lessonMaterials.map(withFileSize),
       progress: progress ?? {
         status: 'NOT_STARTED',
         completedAt: null,

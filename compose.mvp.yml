@@ -47,6 +47,11 @@ services:
         condition: service_healthy
   api:
     <<: *backend
+    environment:
+      <<: *backend-env
+      FILE_STORAGE_DIR: /app/storage/files
+    volumes:
+      - mvp_files:/app/storage/files
     healthcheck:
       test:
         [
@@ -97,5 +102,6 @@ services:
 
 volumes:
   mvp_database:
+  mvp_files:
   mvp_certificates:
   mvp_caddy_config:

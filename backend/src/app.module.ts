@@ -3,6 +3,7 @@ import { HealthController } from './health.controller.js';
 import { PrismaModule } from './prisma.module.js';
 import { UsersModule } from './users/users.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { FilesModule } from './files/files.module.js';
 import { CoursesModule } from './courses/courses.module.js';
 import { SubmissionsModule } from './submissions/submissions.module.js';
 import { GradingModule } from './grading/grading.module.js';
@@ -19,6 +20,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     PrismaModule,
     UsersModule,
     AuthModule,
+    FilesModule,
     CoursesModule,
     SubmissionsModule,
     GradingModule,

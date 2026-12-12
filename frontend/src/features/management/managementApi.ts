@@ -1,5 +1,6 @@
 import { isAxiosError } from "axios";
 import axiosClient from "../../lib/api/axiosClient";
+import type { StoredFile } from "../../lib/api/files";
 
 export type UserRow = {
   id: string;
@@ -53,6 +54,7 @@ export type CourseRow = {
         position: number;
         contentText: string | null;
         externalUrl?: string | null;
+        fileAsset?: StoredFile | null;
       }[];
     } | null;
     practiceActivity: {

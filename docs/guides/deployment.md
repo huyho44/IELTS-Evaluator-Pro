@@ -120,7 +120,13 @@ Backup database trước migration nâng cấp. Lệnh ví dụ dưới đây gh
 cmd /c "docker compose --env-file .env.mvp -f compose.mvp.yml exec -T postgres pg_dump -U ielts -d ielts_db -Fc > ielts-backup.dump"
 ```
 
-Kiểm tra khả năng restore vào database riêng trước khi dùng bản backup cho vận hành. Không chạy `down -v` khi cần giữ dữ liệu. Rollback image không tự rollback schema. Đối với database đã tồn tại từ phiên bản cũ, đọc lịch sử migration và lập kế hoạch chuyển dữ liệu riêng; migration `newdatabase` trong repo có thao tác drop bảng của prototype cũ.
+File PDF và audio do instructor upload nằm trong volume `mvp_files`, không nằm trong bản dump trên. Backup cùng lúc với database (chạy trên VM, tạo `ielts-files.tar.gz` trong thư mục hiện tại):
+
+```bash
+docker compose --env-file .env.mvp -f compose.mvp.yml exec -T api tar -czf - -C /app/storage/files . > ielts-files.tar.gz
+```
+
+Kiểm tra khả năng restore vào database riêng trước khi dùng bản backup cho vận hành. Không chạy `down -v` khi cần giữ dữ liệu (lệnh này xóa cả database lẫn file đã upload). Rollback image không tự rollback schema. Đối với database đã tồn tại từ phiên bản cũ, đọc lịch sử migration và lập kế hoạch chuyển dữ liệu riêng; migration `newdatabase` trong repo có thao tác drop bảng của prototype cũ.
 
 ## Đã và chưa kiểm chứng
 

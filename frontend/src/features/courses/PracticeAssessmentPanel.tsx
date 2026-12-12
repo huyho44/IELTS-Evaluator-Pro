@@ -75,7 +75,7 @@ export default function PracticeAssessmentPanel({
     <section className="mt-4 rounded-xl border border-brand-200/90 bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-base font-bold text-slate-900">
-          Reading result
+          Your result
         </h3>
         <button
           type="button"
@@ -97,7 +97,7 @@ export default function PracticeAssessmentPanel({
         </p>
       ) : results.length === 0 ? (
         <p className="mt-3 text-sm leading-6 text-slate-600">
-          No Reading result is available to view yet.
+          No result is available to view yet.
         </p>
       ) : (
         <ul className="mt-4 space-y-4">

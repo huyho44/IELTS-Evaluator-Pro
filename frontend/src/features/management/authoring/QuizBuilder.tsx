@@ -10,6 +10,7 @@ import {
   type QuestionType,
   type QuizDraft,
 } from "./quizDraft";
+import { QuizAudioInput } from "./FileUploads";
 import PlacementPicker from "./PlacementPicker";
 import { placementBody, type Placement } from "./courseOrder";
 
@@ -23,6 +24,7 @@ function emptyDraft(): QuizDraft {
   return {
     title: "",
     skillArea: "READING",
+    audio: null,
     promptText: "",
     instructions: "Answer all questions.",
     difficulty: 2,
@@ -110,7 +112,7 @@ export default function QuizBuilder({
             className={`${selectField} mt-1`}
           >
             <option value="READING">Reading</option>
-            <option value="LISTENING">Listening (audio added later)</option>
+            <option value="LISTENING">Listening</option>
           </select>
         </label>
         <label className="block text-sm font-medium text-slate-800">
@@ -135,8 +137,14 @@ export default function QuizBuilder({
         title={draft.title}
         kind="Quiz"
       />
+      {draft.skillArea === "LISTENING" && (
+        <QuizAudioInput
+          audio={draft.audio}
+          onChange={(audio) => update({ audio })}
+        />
+      )}
       <label className="block text-sm font-medium text-slate-800">
-        {draft.skillArea === "READING" ? "Reading passage" : "Listening transcript or context"}
+        {draft.skillArea === "READING" ? "Reading passage" : "Transcript"}
         <textarea
           required
           rows={5}
@@ -144,6 +152,11 @@ export default function QuizBuilder({
           onChange={(event) => update({ promptText: event.target.value })}
           className={`${field} mt-1`}
         />
+        {draft.skillArea === "LISTENING" && (
+          <span className="mt-1 block text-xs font-normal text-slate-500">
+            Learners see this only after they submit.
+          </span>
+        )}
       </label>
       <label className="block text-sm font-medium text-slate-800">
         Instructions

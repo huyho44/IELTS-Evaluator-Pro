@@ -34,6 +34,31 @@ export async function publishPractice(
   });
 }
 
+// Uploaded files used by a lesson or practice.
+export async function itemFileIds(
+  tx: Prisma.TransactionClient,
+  itemId: string,
+) {
+  const files = await tx.fileAsset.findMany({
+    where: {
+      OR: [
+        { lessonMaterials: { some: { lessonId: itemId } } },
+        {
+          questionVersions: {
+            some: {
+              assessmentItems: {
+                some: { activityVersion: { activityId: itemId } },
+              },
+            },
+          },
+        },
+      ],
+    },
+    select: { id: true },
+  });
+  return files.map((file) => file.id);
+}
+
 // Deletes a draft lesson or practice with everything that belongs to it.
 // Foreign keys are RESTRICT, so anything unexpected (attempts, discussions)
 // aborts the transaction instead of being removed.
