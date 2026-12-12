@@ -1,40 +1,26 @@
-# Dữ liệu demo Courses/Lessons
+# Demo Data for Courses and Lessons
 
-Trong PowerShell, từ thư mục repository:
+From the repository root in PowerShell:
 
 ```powershell
 cd backend
 npm.cmd ci
-# Cấu hình DATABASE_URL trong backend/.env và áp dụng migrations hiện có nếu cần.
+# Configure DATABASE_URL in backend/.env and apply migrations if needed.
 npm.cmd run db:seed
 npm.cmd run start:dev
 ```
 
-Ở terminal khác, chạy `cd frontend`, `npm.cmd ci`, `npm.cmd run dev`.
-Mở Courses → `[Demo] IELTS Reading Foundations`. Course gồm practice có sẵn
-và hai chương Reading basics/Finding details, với bài Skimming/Scanning và TEXT materials.
-Seed lấy nguyên nội dung hai bài đã tạo qua API trên database local.
+In a second terminal, run `cd frontend`, `npm.cmd ci`, `npm.cmd run dev`. Open Courses → `[Demo] IELTS Reading Foundations`. The course includes an existing practice activity and two chapters (*Reading basics*, *Finding details*) with *Skimming* and *Scanning* `TEXT` lessons seeded from real API-created content.
 
-Seed có thể chạy lại: dữ liệu gốc vẫn dùng upsert với `update: {}`.
-Chương/bài mới dùng fixture ID khi chưa có; bản có ID từ API được tái sử dụng
-khi course, chương, vị trí, loại, trạng thái, tiêu đề, summary và materials khớp.
-Nếu nhiều ứng viên hoặc có xung đột, seed dừng và rollback toàn bộ transaction.
-Không tự chọn bản ghi đầu tiên theo tiêu đề, không ghi đè nội dung và không đụng tiến độ.
-Khi seed thất bại, kiểm tra dữ liệu ở vị trí chương 1/2 và lesson 10/20 trước khi thử lại;
-không reset database. Không chạy đồng thời nhiều tiến trình seed.
+Seed behaviour and safety:
+- Base records use `upsert` with `update: {}`.
+- Chapters and lessons use deterministic `fixtureId`s (`100`/`101` for chapters, `110`/`111` for lessons, `120`/`121` for materials) when absent, or reuse matching API-created records.
+- If duplicate candidates or conflicts exist, the seed aborts and rolls back the transaction without overwriting content or progress. Do not hardcode fixture IDs in the frontend, and do not run concurrent seed processes.
+- On failure, inspect chapters at positions 1/2 and lessons at positions 10/20 before retrying—do not reset the database.
 
-Fixture mới: chapter 100/101, lesson 110/111, material 120/121 trong hàm `fixtureId`.
-Không hardcode các ID này vào frontend: database đã có bài qua API giữ ID cũ.
+Session and progress behaviour:
+- `App.tsx` passes `accessToken` and `onSessionExpired` to `LessonPage` to handle `401` responses cleanly.
+- Learners must be enrolled (`ACTIVE` or `COMPLETED`); seeding creates missing enrolments without reactivating `LEFT` ones.
+- `GET` lesson returns `progress` (defaulting to `NOT_STARTED`); `POST .../complete` persists `COMPLETED` and `completedAt` in PostgreSQL rather than `localStorage`.
 
-Route lesson đã nối session thật: `App.tsx` truyền `accessToken` và
-`onSessionExpired` cho `LessonPage`; trang xử lý phản hồi 401 qua callback này.
-Đăng nhập bằng tài khoản learner trước khi mở bài học.
-Learner cần enrollment ACTIVE/COMPLETED; seed chỉ tạo enrollment khi chưa có,
-không kích hoạt lại enrollment đã LEFT.
-
-GET lesson trả `progress` theo enrollment, mặc định `NOT_STARTED` khi chưa có.
-POST complete lưu `COMPLETED` và `completedAt` trong database; frontend đọc lại
-trạng thái này nên nhãn hoàn thành được giữ khi tải lại hoặc chuyển bài.
-Không dùng localStorage để giả lập tiến độ.
-
-Kiểm tra seed: `npx.cmd vitest run prisma/seed-lessons.spec.ts`.
+Verify lesson seeding: `npx.cmd vitest run prisma/seed-lessons.spec.ts`.

@@ -1,24 +1,24 @@
 # IELTS Evaluator Pro
 
-MVP luyện IELTS với ba vai trò Student, Instructor và Admin. Luồng trọng tâm: Writing Task 2 → phản hồi có dẫn chứng → giảng viên xác nhận → hồ sơ kỹ năng → bài luyện phù hợp → revision và bài mới khác chủ đề.
+Three-role IELTS preparation MVP (Student, Instructor, Admin). Core workflow: Writing Task 2 submission → evidence-anchored feedback → instructor confirmation → skill profile → targeted practice recommendation → revision or new-topic transfer.
 
-**Bản demo:** https://ielts-hcmut.indiasouthcentral.cloudapp.azure.com. Đăng nhập bằng các tài khoản demo bên dưới; mật khẩu được nhóm gửi riêng. Cách triển khai xem [docs/guides/deployment.md](docs/guides/deployment.md#bản-demo-trên-azure).
+**Live demo:** https://ielts-hcmut.indiasouthcentral.cloudapp.azure.com. Sign in with the demo accounts below; the password is shared separately. For deployment steps, see [docs/guides/deployment.md](docs/guides/deployment.md#azure-demo).
 
-## Chạy local
+## Local Development
 
-Dùng Node.js 24 và PostgreSQL có pgvector. Có thể dùng PostgreSQL hiện có; `docker-compose.yml` cung cấp database phát triển tại cổng 5433.
+Requires Node.js 24 and PostgreSQL with `pgvector`. Use an existing PostgreSQL instance or start the development database on port `5433` via `docker-compose.yml`:
 
 ```powershell
-# Chỉ cần nếu chưa có PostgreSQL
+# Only needed if PostgreSQL is not already running
 docker compose up -d postgres
 
 cd backend
 npm ci
-# Chỉ tạo file khi chưa có backend/.env; giữ cấu hình database đang sử dụng.
+# Create backend/.env only if missing; keep existing database settings.
 if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 ```
 
-Sửa `backend/.env`: `DATABASE_URL` trỏ đúng database và `AUTH_TOKEN_SECRET` là chuỗi ngẫu nhiên ít nhất 32 byte. Sau đó:
+Edit `backend/.env`: point `DATABASE_URL` to your database and set `AUTH_TOKEN_SECRET` to a random string of at least 32 bytes. Then run:
 
 ```powershell
 # backend
@@ -28,7 +28,7 @@ npm run db:seed
 npm run start:dev
 ```
 
-Mở terminal khác:
+In a second terminal:
 
 ```powershell
 cd frontend
@@ -36,63 +36,63 @@ npm ci
 npm run dev
 ```
 
-Giao diện: http://localhost:5173. API: http://localhost:3000. Kiểm tra database: http://localhost:3000/health. Worker chạy cùng API khi phát triển; không cần bật thêm worker.
+Frontend: http://localhost:5173. API: http://localhost:3000. DB healthcheck: http://localhost:3000/health. The background worker runs inside the API process during `start:dev`, so no separate worker terminal is needed.
 
-Không chạy migration cũ lên database có dữ liệu quan trọng nếu chưa có backup. Seed dùng upsert, giữ nguyên các bản ghi trùng và không đặt lại mật khẩu đang có.
+Do not run migrations against a database with important data without a backup. `db:seed` uses upserts, preserves matching records, and never resets existing account passwords.
 
-## Tài khoản demo
+## Demo Accounts
 
-Sau khi seed database mới, mật khẩu chung là `IeltsDemo123!` (hoặc `DEMO_PASSWORD` tại lúc tạo tài khoản). Seed lại không đổi mật khẩu của tài khoản đã tồn tại.
+On a freshly seeded database, the shared password is `IeltsDemo123!` (or `DEMO_PASSWORD` at seed time). Re-running the seed does not overwrite passwords of existing accounts.
 
-| Vai trò    | Email                        | Nơi bắt đầu                                     |
+| Role       | Email                        | Where to Start                                  |
 | ---------- | ---------------------------- | ----------------------------------------------- |
 | Student    | `student.an@ielts.example`   | Courses → Writing Clinic; Skills and next steps |
-| Student    | `student.binh@ielts.example` | Cùng khóa, hồ sơ và lịch sử riêng               |
+| Student    | `student.binh@ielts.example` | Same course with an independent profile/history |
 | Instructor | `teacher@ielts.example`      | Review queue; Course authoring                  |
 | Admin      | `admin@ielts.example`        | Administration; AI configuration                |
 
-Seed gồm khóa Reading và **[Demo] Writing Clinic: evidence to transfer**, 6 kỹ năng Writing, 1 kỹ năng Reading và 6 hoạt động. Các mô tả rubric là tài liệu giảng dạy mẫu, chưa được hiệu chuẩn thành thang chấm IELTS chính thức. Bài làm, điểm và bằng chứng kỹ năng được tạo qua thao tác sử dụng; seed không giả kết quả học tập.
+The base seed installs a Reading course and **[Demo] Writing Clinic: evidence to transfer** (6 Writing skills, 1 Reading skill, 6 activities). Rubric descriptors are teaching samples rather than calibrated official IELTS scales. Attempts, scores, and skill evidence are generated through real usage; the seed does not fabricate learning outcomes.
 
-## Nội dung khóa học (tùy chọn)
+## Optional Course Content Seed
 
-`npm run db:seed:content` (trong `backend`, sau `db:seed`) tạo 4 khóa IELTS: Academic Reading, Academic Writing, Listening và Speaking. Mỗi khóa có 4 chương với bài giảng, video YouTube nhúng, link tới đề luyện miễn phí chính thức (British Council, ielts.org); khóa Reading và Listening có thêm 4 quiz tự chấm và 4 kỹ năng mới. Bài đọc, transcript và câu hỏi do nhóm tự soạn theo format IELTS, không sao chép đề có bản quyền. Khóa thuộc `teacher@ielts.example`. Script không tạo tài khoản; chạy lại sẽ bỏ qua khóa đã có cùng tên.
+`npm run db:seed:content` (from `backend/` after `db:seed`) adds 4 IELTS courses: Academic Reading, Academic Writing, Listening, and Speaking. Each has 4 chapters with lessons, embedded YouTube videos, and links to official free practice tests (British Council, ielts.org); Reading and Listening also include 4 auto-graded quizzes and 4 skills. Passages, transcripts, and questions are team-authored in IELTS format without copying copyrighted exams. Courses are owned by `teacher@ielts.example`. Re-running skips existing course names and creates no accounts.
 
-## Dữ liệu test (chỉ local/staging)
+## Test Data (Local / Staging Only)
 
-`npm run db:reset:test` (trong `backend`) **xóa toàn bộ database đang cấu hình**, chạy lại migration, seed gốc và `prisma/seed-test.ts`. Chỉ dùng với database dev; không chạy trên production. Không đặt `DEMO_GRADING_PROVIDER` khi chạy, để bài Writing đi vào hàng review của giảng viên. Seed test gọi chính các service của ứng dụng (nộp bài → giảng viên claim/confirm → công bố; quiz chấm theo đáp án), nên điểm, bằng chứng kỹ năng, thông báo và audit đều sinh từ luồng thật. Chạy lại `npm run db:seed:test` trên database đã có dữ liệu test sẽ tự dừng.
+`npm run db:reset:test` (from `backend/`) **wipes the configured database**, reapplies migrations, runs the base seed, and executes `prisma/seed-test.ts`. Use only on dev databases—never in production. Leave `DEMO_GRADING_PROVIDER` unset so Writing submissions enter the instructor review queue. The test seed invokes real application services (submit → claim/confirm → publish; answer-key quiz grading), so scores, skill evidence, notifications, and audit events come from real workflows. Re-running `npm run db:seed:test` on an already-seeded test DB exits safely.
 
-| Email                          | Vai trò    | Dùng để test                                                                                     |
-| ------------------------------ | ---------- | ------------------------------------------------------------------------------------------------ |
-| `admin@ielts.example`          | Admin      | Đơn xin làm giảng viên, báo cáo về khóa học, analytics, audit log, phân công giảng viên           |
-| `teacher@ielts.example`        | Instructor | Review queue (Binh chờ chấm, Chi đã claim), báo cáo chờ xử lý, thảo luận, soạn nội dung và quiz |
-| `teacher.lan@ielts.example`    | Instructor | Sở hữu IELTS Listening Starter, reviewer của Writing Clinic, đã chấm bài Dung                    |
-| `student.an@ielts.example`     | Learner    | Có điểm chính thức, kỹ năng, gợi ý; đã xong Reading Foundations; Continue learning; quiz sắp hạn |
-| `student.binh@ielts.example`   | Learner    | Bài chờ chấm; bị chặn ghi danh Reading Intermediate vì chưa xong khóa tiên quyết                 |
-| `student.chi@ielts.example`    | Learner    | Bài đang được chấm; học Listening Starter; người gửi báo cáo                                     |
-| `student.dung@ielts.example`   | Learner    | Có điểm bài Transfer và một phúc khảo đang chờ                                                   |
-| `student.em@ielts.example`     | Learner    | Học viên mới, chỉ học Listening Starter                                                          |
-| `applicant.minh@ielts.example` | Learner    | Có đơn xin làm giảng viên đang chờ duyệt                                                         |
-| `suspended@ielts.example`      | Learner    | Tài khoản bị khóa, không đăng nhập được                                                          |
+| Email                          | Role       | Test Scenario                                                                                     |
+| ------------------------------ | ---------- | ------------------------------------------------------------------------------------------------- |
+| `admin@ielts.example`          | Admin      | Instructor applications, content reports, analytics, audit log, instructor assignments            |
+| `teacher@ielts.example`        | Instructor | Review queue (Bình pending, Chi claimed), pending reports, discussions, authoring & quiz builder  |
+| `teacher.lan@ielts.example`    | Instructor | Owns IELTS Listening Starter; Writing Clinic reviewer; graded Dung's submission                   |
+| `student.an@ielts.example`     | Learner    | Official scores, skills, recommendations; completed Reading Foundations; Continue learning        |
+| `student.binh@ielts.example`   | Learner    | Pending submission; blocked from Reading Intermediate by unmet prerequisite                       |
+| `student.chi@ielts.example`    | Learner    | Submission under review; enrolled in Listening Starter; moderation reporter                       |
+| `student.dung@ielts.example`   | Learner    | Official Transfer result with a pending appeal                                                    |
+| `student.em@ielts.example`     | Learner    | New learner enrolled only in Listening Starter                                                    |
+| `applicant.minh@ielts.example` | Learner    | Pending instructor application                                                                    |
+| `suspended@ielts.example`      | Learner    | Suspended account (login rejected)                                                              |
 
-Khóa học: Reading Foundations, Writing Clinic, **IELTS Reading Intermediate** (yêu cầu Foundations; có chương và bài bị ẩn; 2 quiz, một quiz hết hạn trong 24 giờ sau khi seed), **IELTS Listening Starter** (của Lan) và **IELTS Speaking Lab (draft)**.
+Seeded courses: Reading Foundations, Writing Clinic, **IELTS Reading Intermediate** (requires Foundations; includes hidden chapter/item; 2 quizzes, one due within 24h after seeding), **IELTS Listening Starter** (owned by Lan), and **IELTS Speaking Lab (draft)**.
 
-## Bật AI thật
+## Enabling Live AI
 
-Backend hỗ trợ `OPENAI` qua Responses API và `JSON_HTTP` cho gateway riêng. Đặt khóa **chỉ ở server**, theo `backend/.env.example`, rồi khởi động lại API/worker. Không đưa khóa vào frontend hoặc Git.
+The backend supports `OPENAI` (Responses API) and `JSON_HTTP` for custom gateways. Configure keys **server-side only** per `backend/.env.example` and restart both API and worker. Never expose keys to the frontend or Git.
 
-Admin mở **Grading setup**, bấm **Set up AI** (hoặc **Change**) ở rubric Writing Task 2, chọn provider, model ID được tài khoản provider hỗ trợ và mã prompt; phiên bản prompt tự tăng. Bài nộp tiếp theo sử dụng cấu hình mới; lượt chấm cũ giữ cấu hình đã ghim. Khi chưa cấu hình AI, bài vẫn được lưu và chuyển giảng viên chấm thủ công.
+An Admin opens **Grading setup**, clicks **Set up AI** (or **Change**) on the Writing Task 2 rubric, selects a provider, supported model ID, and prompt code (prompt version auto-increments). New submissions use the new config; older runs retain their pinned config. Without AI configured, submissions route to `AI_NOT_CONFIGURED` for manual grading.
 
-OpenAI adapter sử dụng [Structured Outputs của Responses API](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses). Hệ thống kiểm tra lại tiêu chí, band, skill và trích dẫn chính xác; phản hồi AI không tự trở thành kết quả chính thức hoặc bằng chứng kỹ năng. Cờ chất lượng chỉ là điều kiện chuyển giảng viên kiểm tra.
+The OpenAI adapter uses [Responses API Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses). The backend validates criteria, bands, skills, and verbatim quotes; AI feedback never becomes an official score or skill evidence on its own. Quality flags only route submissions to instructors.
 
-## Kiểm tra và triển khai
+## Testing and Deployment
 
-Toàn bộ tài liệu được liệt kê theo nhóm trong [docs/README.md](docs/README.md).
+All documentation is indexed in [docs/README.md](docs/README.md).
 
-- [Hướng dẫn demo và vận hành MVP](docs/guides/mvp.md): các bước test từng vai trò, cấu hình, worker và giới hạn hiện tại.
-- [Triển khai Docker/HTTPS](docs/guides/deployment.md): API, worker, frontend, migration, PostgreSQL riêng và Caddy; bản demo trên VM Azure for Students.
-- [Evaluation](docs/evaluation/evaluation.md): dữ liệu dev/holdout, MAE, evidence, độ trễ/token và hai baseline recommendation.
+- [MVP Demo & Operations Guide](docs/guides/mvp.md): role walkthroughs, configuration, worker behaviour, and current limits.
+- [Docker / HTTPS Deployment](docs/guides/deployment.md): isolated API, worker, frontend, migration, PostgreSQL, and Caddy; Azure for Students VM setup.
+- [Evaluation](docs/evaluation/evaluation.md): dev/holdout protocol, MAE, evidence checks, latency/tokens, and recommendation baselines.
 - [Proposal](docs/proposal/proposal.md).
-- [Kế hoạch hoàn thiện 23/11–13/12/2026](docs/planning/completion-plan.md): việc còn lại theo đề CO3103, phân công và mốc thời gian.
+- [Completion Plan (23 Nov–13 Dec 2026)](docs/planning/completion-plan.md): CO3103 tasks, ownership, and milestones.
 
 ```powershell
 # backend
@@ -100,7 +100,7 @@ npm test
 npm run test:integration
 npm run build
 npm run lint
-# API local đang chạy và đã seed
+# with local API running and seeded
 npm run test:smoke
 
 # frontend
@@ -115,6 +115,6 @@ node scripts/discussion-check.mjs
 node scripts/lms-gaps-check.mjs
 ```
 
-`test:integration` tự tạo database cục bộ tên ngẫu nhiên kết thúc `_test`, áp dụng migration, seed và kiểm thử, rồi xóa đúng database tạm đó. Cần quyền tạo database; không reset database dự án. `test:smoke` đăng nhập/đăng xuất ba tài khoản demo và đọc API; hai API kỹ năng/gợi ý có thể lưu snapshot và recommendation run, không tạo bài làm hoặc dùng quota.
+`test:integration` creates a temporary local database ending in `_test`, applies migrations, seeds, runs specs, and drops that temporary database (requires DB-creation privileges; never resets the project DB). `test:smoke` logs in/out three demo accounts and reads APIs; `/me/skills` and `/me/recommendations` may persist a profile snapshot and run without creating attempts or consuming quota.
 
-Mã nguồn và kiểm thử chưa thay thế việc đánh giá bằng khóa AI thật, bài chấm độc lập của chuyên gia và người học thực tế. Không có kết quả MAE hay mức tăng band thực nghiệm được khẳng định từ dữ liệu synthetic.
+Code and automated tests do not replace live AI evaluation, independent expert ratings, or real-learner studies. No MAE or band-gain claim is made from synthetic fixtures.

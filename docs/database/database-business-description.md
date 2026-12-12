@@ -1,164 +1,164 @@
-# Mô tả nghiệp vụ database — IELTS Evaluator Pro
+# Database Business Description — IELTS Evaluator Pro
 
-Ngày đối chiếu: **24/10/2026**. Phạm vi: **73 bảng** trong [`schema.prisma`](../../backend/prisma/schema.prisma), bao gồm 5 bảng RAG mở rộng.
+Reference date: **2026-10-24**. Scope: **73 tables** in [`schema.prisma`](../../backend/prisma/schema.prisma), including 5 RAG extension tables.
 
-Tài liệu giải thích dữ liệu được tạo để phục vụ việc gì, các bảng liên hệ với nhau thế nào và mỗi luồng nghiệp vụ đọc/ghi những dữ liệu nào. Đây là mô tả thiết kế theo schema hiện tại; không có nghĩa mọi API, worker hoặc quy tắc bên dưới đã được lập trình xong.
+This document explains why data is created, how tables relate to one another, and what each business flow reads or writes. It describes the design based on the current schema; it does not imply that every API, worker, or rule below has been implemented.
 
-Nguồn đối chiếu:
+Reference sources:
 
-- [`schema.prisma`](../../backend/prisma/schema.prisma): model, trường, enum, khóa chính, unique và khóa ngoại.
-- [Migration ràng buộc nghiệp vụ](../../backend/prisma/migrations/20261025000000_enforce_domain_constraints/migration.sql): các CHECK, partial unique index và trigger được cài qua Prisma Migrate.
-- [`schema-notes.md`](schema-notes.md): giới hạn của schema và trách nhiệm service/worker.
-- Các ví dụ nghiệp vụ Reading, Writing, appeal, profile và recommendation đã trao đổi: dùng để diễn giải quan hệ; ID, điểm, phản hồi và tài nguyên minh họa không phải kết quả thực nghiệm.
-- [`seed.ts`](../../backend/prisma/seed.ts): bộ khởi tạo nhỏ gồm tài khoản, khóa học, đề Reading, đáp án, bài giao và rubric demo.
+- [`schema.prisma`](../../backend/prisma/schema.prisma): models, fields, enums, primary keys, unique constraints, and foreign keys.
+- [Domain constraints migration](../../backend/prisma/migrations/20261025000000_enforce_domain_constraints/migration.sql): CHECK constraints, partial unique indexes, and triggers applied via Prisma Migrate.
+- [`schema-notes.md`](schema-notes.md): schema limitations and service/worker responsibilities.
+- Reading, Writing, appeal, profile, and recommendation business examples: used to illustrate relationships; IDs, scores, feedback, and resources are illustrative rather than empirical results.
+- [`seed.ts`](../../backend/prisma/seed.ts): minimal initializer with demo accounts, courses, Reading activity, answer key, assignment, and rubric.
 
-## Mục lục
+## Table of Contents
 
-1. [Mục tiêu và quy ước đọc](#1-mục-tiêu-và-quy-ước-đọc)
-2. [Bức tranh dữ liệu toàn hệ thống](#2-bức-tranh-dữ-liệu-toàn-hệ-thống)
-3. [Tài khoản, phân quyền và tệp](#3-tài-khoản-phân-quyền-và-tệp)
-4. [Khóa học, nội dung và tiến độ](#4-khóa-học-nội-dung-và-tiến-độ)
-5. [Đề, bài giao, lượt làm và câu trả lời](#5-đề-bài-giao-lượt-làm-và-câu-trả-lời)
-6. [Rubric, AI và kết quả chấm](#6-rubric-ai-và-kết-quả-chấm)
-7. [Giáo viên duyệt, công bố và yêu cầu xem lại](#7-giáo-viên-duyệt-công-bố-và-yêu-cầu-xem-lại)
-8. [Kỹ năng và bằng chứng](#8-kỹ-năng-và-bằng-chứng)
-9. [Hồ sơ năng lực](#9-hồ-sơ-năng-lực)
-10. [Gợi ý học tập](#10-gợi-ý-học-tập)
-11. [Thảo luận, thông báo, kiểm duyệt và sự kiện](#11-thảo-luận-thông-báo-kiểm-duyệt-và-sự-kiện)
-12. [RAG và giải thích có nguồn](#12-rag-và-giải-thích-có-nguồn)
-13. [Trạng thái và ranh giới transaction](#13-trạng-thái-và-ranh-giới-transaction)
-14. [Quy tắc toàn vẹn và giới hạn hiện tại](#14-quy-tắc-toàn-vẹn-và-giới-hạn-hiện-tại)
-15. [Các đường truy xuất nghiệp vụ thường gặp](#15-các-đường-truy-xuất-nghiệp-vụ-thường-gặp)
-16. [Phạm vi seed và bộ sample](#16-phạm-vi-seed-và-bộ-sample)
+1. [Purpose and Reading Conventions](#1-purpose-and-reading-conventions)
+2. [System-Wide Data Overview](#2-system-wide-data-overview)
+3. [Accounts, Permissions, and Files](#3-accounts-permissions-and-files)
+4. [Courses, Content, and Progress](#4-courses-content-and-progress)
+5. [Activities, Assignments, Attempts, and Responses](#5-activities-assignments-attempts-and-responses)
+6. [Rubrics, AI, and Assessment Results](#6-rubrics-ai-and-assessment-results)
+7. [Instructor Review, Publication, and Appeals](#7-instructor-review-publication-and-appeals)
+8. [Skills and Evidence](#8-skills-and-evidence)
+9. [Learner Competency Profile](#9-learner-competency-profile)
+10. [Learning Recommendations](#10-learning-recommendations)
+11. [Discussions, Notifications, Moderation, and Events](#11-discussions-notifications-moderation-and-events)
+12. [RAG and Cited Explanations](#12-rag-and-cited-explanations)
+13. [States and Transaction Boundaries](#13-states-and-transaction-boundaries)
+14. [Integrity Rules and Current Limitations](#14-integrity-rules-and-current-limitations)
+15. [Common Business Query Paths](#15-common-business-query-paths)
+16. [Seed Scope and Sample Scenarios](#16-seed-scope-and-sample-scenarios)
 
-## 1. Mục tiêu và quy ước đọc
+## 1. Purpose and Reading Conventions
 
-### 1.1 Database phải trả lời được những câu hỏi nào?
+### 1.1 Questions the Database Must Answer
 
-1. Ai là học viên, giáo viên hoặc quản trị viên? Người đó có quyền gì trong từng khóa học?
-2. Khóa học có những bài học, học liệu và bài luyện nào? Học viên đã học đến đâu?
-3. Học viên đã làm phiên bản đề nào, dưới điều kiện giao bài nào và đã nộp nội dung gì?
-4. Kết quả đến từ AI, giáo viên hay đáp án? Đã dùng rubric, prompt và cấu hình nào?
-5. Kết quả nào được chấp nhận và đã công bố? Có bị thay thế sau yêu cầu xem lại không?
-6. Kỹ năng được nhận xét dựa trên những bài làm nào? Nguồn nào đủ điều kiện tính hồ sơ?
-7. Vì sao hệ thống đề xuất một bài học hoặc bài luyện? Học viên có bắt đầu làm từ gợi ý đó không?
-8. Nhận xét dựa trên đoạn nào trong bài viết, và phần giải thích tham khảo tài liệu nào?
+1. Who is a learner, instructor, or admin? What permissions does that user hold in each course?
+2. Which lessons, materials, and practice activities belong to a course? How far has a learner progressed?
+3. Which activity version did a learner take, under what assignment conditions, and what did they submit?
+4. Did a result come from AI, an instructor, or an answer key? Which rubric, prompt, and configuration were used?
+5. Which result is accepted and published? Was it superseded after an appeal?
+6. Which submissions support a skill observation? Which sources qualify for profile calculation?
+7. Why did the system recommend a lesson or practice activity? Did the learner start an attempt from that recommendation?
+8. Which passage in a submission supports a finding, and which reference document does an explanation cite?
 
-### 1.2 Cách đọc quan hệ
+### 1.2 Reading Relationships
 
-- **PK — khóa chính:** định danh một bản ghi. Phần lớn là UUID; một số bảng nối dùng khóa ghép.
-- **FK — khóa ngoại:** một hoặc nhiều cột trỏ tới khóa của bảng khác.
-- **1–N:** một bản ghi phía đầu có thể được nhiều bản ghi phía sau tham chiếu.
-- **N–N:** quan hệ nhiều–nhiều, được biểu diễn bằng một bảng nối.
-- **0..1:** có thể chưa có bản ghi liên quan; ví dụ một Attempt chưa chắc đã có bản nháp.
-- **Version:** phiên bản được lưu riêng để giữ ngữ cảnh lịch sử khi nội dung hoặc chính sách thay đổi.
+- **PK — Primary Key:** uniquely identifies a record. Mostly UUIDs; some join tables use composite keys.
+- **FK — Foreign Key:** one or more columns referencing another table's key.
+- **1–N:** one parent record can be referenced by multiple child records.
+- **N–N:** many-to-many relationship, modeled via a join table.
+- **0..1:** a related record may not exist yet (e.g., an `Attempt` does not necessarily have a draft).
+- **Version:** stored separately to preserve historical context when content or policies change.
 
-Tên model như `User` dùng trong Prisma; tên bảng như `APP_USER` dùng trong PostgreSQL. Cột camelCase trong tài liệu tương ứng với tên trường Prisma và có thể được ánh xạ thành snake_case ở database.
+Model names like `User` are Prisma names; table names like `APP_USER` are PostgreSQL table names. camelCase column references in this document correspond to Prisma field names and may map to snake_case in the database.
 
-ID như `AN`, `C1`, `AV_R1` trong các ví dụ chỉ là bí danh đọc hiểu. Không dùng chúng để nhập trực tiếp vào cột UUID. Các bảng ví dụ chỉ liệt kê trường cần giải thích, không phải payload tạo bản ghi đầy đủ.
+IDs such as `AN`, `C1`, and `AV_R1` in examples are readability aliases, not valid UUID column values. Example tables list only the fields relevant to the explanation, not full creation payloads.
 
-### 1.3 Những khái niệm cần tách rõ
+### 1.3 Key Concepts to Distinguish
 
-| Khái niệm | Ý nghĩa | Bảng chính |
+| Concept | Meaning | Primary Table(s) |
 |---|---|---|
-| Bài học | Nội dung để đọc, xem, nghe và học | `LearningItem`, `Lesson`, `LessonMaterial` |
-| Bài luyện/hoạt động | Định danh ổn định của một hoạt động thực hành | `LearningItem`, `PracticeActivity` |
-| Phiên bản đề | Nội dung cụ thể được dùng để làm bài | `ActivityVersion` |
-| Bài giao | Một lần tổ chức sử dụng hoạt động trong khóa học | `Assignment` |
-| Phiên bản bài giao | Đề được ghim cùng thời hạn, thời lượng, số lượt và cách công bố | `AssignmentVersion` |
-| Lượt làm | Một cơ hội làm bài của một học viên | `Attempt` |
-| Bản nháp | Nội dung đang làm, có thể cập nhật | `AttemptDraft` |
-| Bản nộp | Nội dung chính thức của một lần nộp trong lượt làm | `SubmissionRevision` |
-| Lần chấm AI | Một công việc chấm một bản nộp bằng một cấu hình | `GradingRun` |
-| Lần gọi provider | Một lần thực sự gọi dịch vụ AI, gồm cả lần thử lại | `ProviderAttempt` |
-| Kết quả chấm | Điểm, nhận xét và nguồn của một lần đánh giá | `AssessmentResult` và bảng loại tương ứng |
-| Kết quả được chấp nhận | Quyết định dùng một kết quả làm nguồn chính thức, kèm lịch công bố | `AcceptedAssessment` |
-| Quan sát kỹ năng | Nhận định về một kỹ năng trong một kết quả | `SkillObservation` |
-| Bằng chứng kỹ năng | Quan sát gắn với nguồn đủ điều kiện để tính hồ sơ | `SkillEvidence` |
-| Hồ sơ | Ảnh chụp tổng hợp năng lực tại một thời điểm | `LearnerProfileVersion`, `LearnerSkillState` |
+| Lesson | Content for reading, watching, listening, and studying | `LearningItem`, `Lesson`, `LessonMaterial` |
+| Practice activity | Stable identity of a practice exercise | `LearningItem`, `PracticeActivity` |
+| Activity version | Concrete content used for an attempt | `ActivityVersion` |
+| Assignment | An instance of organizing an activity within a course | `Assignment` |
+| Assignment version | Pinned activity version with deadline, time limit, attempt quota, and release policy | `AssignmentVersion` |
+| Attempt | One opportunity for a learner to take an assignment | `Attempt` |
+| Draft | In-progress work that can be updated | `AttemptDraft` |
+| Submission revision | Immutable content of a single submission within an attempt | `SubmissionRevision` |
+| AI grading run | A job to grade one revision with one configuration | `GradingRun` |
+| Provider attempt | An actual call to an AI provider, including retries | `ProviderAttempt` |
+| Assessment result | Score, feedback, and source of one evaluation | `AssessmentResult` and its subtype table |
+| Accepted assessment | Decision to designate a result as official, with release schedule | `AcceptedAssessment` |
+| Skill observation | Assessment of a skill within one result | `SkillObservation` |
+| Skill evidence | Observation linked to an eligible source for profile calculation | `SkillEvidence` |
+| Profile | Aggregated competency snapshot at a point in time | `LearnerProfileVersion`, `LearnerSkillState` |
 
-## 2. Bức tranh dữ liệu toàn hệ thống
+## 2. System-Wide Data Overview
 
-| Nhóm | Số bảng | Vai trò |
+| Group | Tables | Role |
 |---|---:|---|
-| Tài khoản, phân quyền và tệp | 6 | Danh tính, vai trò, phiên đăng nhập, duyệt giáo viên, thông tin tệp |
-| Khóa học, nội dung và tiến độ | 9 | Tổ chức việc học và quyền tham gia khóa |
-| Đề, bài giao, lượt làm và câu trả lời | 16 | Ghim nội dung và lưu bài làm có thể truy vết |
-| Rubric, AI và kết quả chấm | 15 | Quản lý tiêu chuẩn chấm, lần gọi AI và kết quả |
-| Giáo viên duyệt và công bố | 4 | Quyết định giáo viên, nguồn chính thức, yêu cầu xem lại |
-| Kỹ năng và bằng chứng | 6 | Nối nội dung, kết quả và năng lực |
-| Chính sách và hồ sơ | 4 | Tính và giữ lịch sử hồ sơ |
-| Recommendation | 2 | Lưu lần gợi ý và các mục được xếp hạng |
-| Tương tác và vận hành | 6 | Thảo luận, thông báo, kiểm duyệt, sự kiện, nhật ký |
-| RAG mở rộng | 5 | Tài liệu, đoạn tham khảo và giải thích có trích nguồn |
-| **Tổng** | **73** | |
+| Accounts, permissions, and files | 6 | Identity, roles, auth sessions, instructor approval, file metadata |
+| Courses, content, and progress | 9 | Course structure, learning items, and enrollment/progress |
+| Activities, assignments, attempts, and responses | 16 | Content pinning and traceable learner submissions |
+| Rubrics, AI, and assessment results | 15 | Grading criteria, AI invocations, and evaluation outputs |
+| Instructor review and publication | 4 | Instructor decisions, official sources, and appeals |
+| Skills and evidence | 6 | Linking content, results, and competencies |
+| Policies and profiles | 4 | Computing and retaining profile history |
+| Recommendations | 2 | Storing recommendation runs and ranked items |
+| Interaction and operations | 6 | Discussions, notifications, moderation, events, audit logs |
+| RAG extension | 5 | Knowledge documents, chunks, and cited explanations |
+| **Total** | **73** | |
 
-Sơ đồ dưới đây diễn tả **dòng nghiệp vụ**, không phải từng khóa ngoại trực tiếp:
+The diagram below illustrates the **business flow**, not individual direct foreign keys:
 
 ```mermaid
 flowchart TD
-  A[User và quyền tham gia khóa] --> B[Course và LearningItem]
-  B --> C[ActivityVersion và AssignmentVersion]
-  C --> D[Attempt và SubmissionRevision]
-  D --> E[Chấm đáp án hoặc AI hoặc giáo viên]
+  A[User and course permissions] --> B[Course and LearningItem]
+  B --> C[ActivityVersion and AssignmentVersion]
+  C --> D[Attempt and SubmissionRevision]
+  D --> E[Answer key, AI, or instructor grading]
   E --> F[AssessmentResult]
   F --> G[AcceptedAssessment]
   F --> H[SkillObservation]
   G --> I[SkillEvidence]
   H --> I
-  I --> J[Hồ sơ năng lực theo phiên bản]
-  J --> K[RecommendationRun và RecommendationItem]
+  I --> J[Versioned learner competency profile]
+  J --> K[RecommendationRun and RecommendationItem]
   K --> D
 ```
 
-Một bài nộp không cần đi qua mọi bảng. Reading có thể được chấm bằng đáp án; Writing dùng AI và giáo viên; Speaking có thể được giáo viên chấm trực tiếp; người học có thể chỉ đọc lesson mà chưa tạo Attempt.
+A submission does not have to pass through every table. Reading can be graded by answer key; Writing uses AI and instructor review; Speaking can be graded directly by an instructor; a learner may read a lesson without creating an `Attempt`.
 
-## 3. Tài khoản, phân quyền và tệp
+## 3. Accounts, Permissions, and Files
 
-### 3.1 Danh mục bảng
+### 3.1 Table Catalog
 
-| Model / bảng PostgreSQL | Trách nhiệm nghiệp vụ | Quan hệ và định danh chính |
+| Prisma Model / PostgreSQL Table | Business Responsibility | Key Identifiers & Relationships |
 |---|---|---|
-| `User` / `APP_USER` | Tài khoản chung, email, mật khẩu băm, tên hiển thị, trạng thái và mục tiêu học | PK `id`; email duy nhất. Một người có nhiều vai trò, phiên đăng nhập, lượt làm và phiên bản hồ sơ. |
-| `Role` / `ROLE` | Danh mục vai trò `LEARNER`, `INSTRUCTOR`, `ADMIN` | PK `id`; `code` duy nhất; nối với User qua UserRole. |
-| `UserRole` / `USER_ROLE` | Ghi nhận một vai trò được cấp cho một người | PK ghép `(userId, roleId)`; hai FK tới User và Role. |
-| `AuthSession` / `AUTH_SESSION` | Quản lý phiên refresh token, thời hạn và thời điểm thu hồi | PK `id`; FK `userId`; lưu `refreshTokenHash`, không lưu refresh token thô. |
-| `InstructorApplication` / `INSTRUCTOR_APPLICATION` | Hồ sơ xin làm giáo viên và quyết định xét duyệt | PK `id`; `applicantId` và `reviewerId` cùng trỏ User; reviewer có thể null khi chưa duyệt. |
-| `FileAsset` / `FILE_ASSET` | Metadata tệp: chủ sở hữu, khóa lưu trữ, tên, MIME, dung lượng và hash | PK `id`; FK `ownerId`; `storageKey` duy nhất. Được học liệu, câu hỏi, bài nói và tài liệu RAG tham chiếu. |
+| `User` / `APP_USER` | Core account, email, password hash, display name, status, and learning goals | PK `id`; unique `email`. One user has many roles, auth sessions, attempts, and profile versions. |
+| `Role` / `ROLE` | Role catalog: `LEARNER`, `INSTRUCTOR`, `ADMIN` | PK `id`; unique `code`; joined to `User` via `UserRole`. |
+| `UserRole` / `USER_ROLE` | Records a role granted to a user | Composite PK `(userId, roleId)`; FKs to `User` and `Role`. |
+| `AuthSession` / `AUTH_SESSION` | Refresh token session lifecycle, expiration, and revocation time | PK `id`; FK `userId`; stores `refreshTokenHash`, never raw refresh tokens. |
+| `InstructorApplication` / `INSTRUCTOR_APPLICATION` | Instructor application and review decision | PK `id`; `applicantId` and `reviewerId` reference `User`; `reviewerId` is nullable while pending. |
+| `FileAsset` / `FILE_ASSET` | File metadata: owner, storage key, name, MIME type, size, and hash | PK `id`; FK `ownerId`; unique `storageKey`. Referenced by lesson materials, questions, speaking audio, and RAG documents. |
 
-### 3.2 Luồng tài khoản và duyệt giáo viên
+### 3.2 Account and Instructor Approval Flow
 
-1. Tạo User và gán vai trò qua UserRole theo chính sách đăng ký.
-2. Người muốn dạy nộp InstructorApplication ở trạng thái PENDING.
-3. Admin xem hồ sơ, ghi reviewer, quyết định APPROVED/REJECTED, lý do và thời điểm duyệt.
-4. Nếu được duyệt, service cấp vai trò INSTRUCTOR theo chính sách. Cập nhật đơn không tự tạo UserRole nếu service chưa xử lý.
-5. Khi giáo viên tham gia một khóa, tạo CourseInstructor để xác định quyền trong khóa đó.
+1. Create `User` and assign roles via `UserRole` according to registration policy.
+2. An applicant submits an `InstructorApplication` in `PENDING` status.
+3. An admin reviews the application, sets `reviewerId`, records `APPROVED`/`REJECTED`, reason, and decision timestamp.
+4. If approved, the service grants the `INSTRUCTOR` role per policy. Updating the application does not automatically create `UserRole` without service logic.
+5. When an instructor joins a course, create `CourseInstructor` to define course-level authority.
 
-**Ví dụ:** Mai là `User.id=MAI`; UserRole cấp INSTRUCTOR cho Mai; CourseInstructor gán Mai làm OWNER của khóa C1. Chỉ có role INSTRUCTOR chưa đồng nghĩa Mai được sửa mọi khóa trong hệ thống.
+**Example:** Mai is `User.id=MAI`; `UserRole` grants `INSTRUCTOR` to Mai; `CourseInstructor` assigns Mai as `OWNER` of course `C1`. Having the `INSTRUCTOR` role alone does not grant Mai edit access to every course in the system.
 
-### 3.3 Tệp và quyền truy cập
+### 3.3 Files and Access Control
 
-FileAsset chỉ quản lý thông tin tệp. Nội dung tệp thực tế nằm ở kho lưu trữ được cấu hình; tạo một bản ghi không đồng nghĩa đã upload thành công. Service cần kiểm tra quyền sở hữu, MIME, dung lượng, trạng thái upload và khả năng truy cập trước khi gắn tệp vào bài học hoặc bản nộp.
+`FileAsset` manages file metadata only. Actual file bytes live in the configured storage backend; creating a record does not guarantee upload completion. Services must verify ownership, MIME type, size, upload status, and access rights before attaching a file to a lesson or submission.
 
-Schema không có bảng phân quyền tài nguyên riêng hoặc hệ thống permission chi tiết. Quyền được suy ra từ vai trò, quan hệ khóa học, chủ sở hữu và quy tắc của service.
+The schema has no separate resource-ACL or fine-grained permission table. Access is derived from roles, course memberships, ownership, and service-layer rules.
 
-## 4. Khóa học, nội dung và tiến độ
+## 4. Courses, Content, and Progress
 
-### 4.1 Danh mục bảng
+### 4.1 Table Catalog
 
-| Model / bảng PostgreSQL | Trách nhiệm nghiệp vụ | Quan hệ và định danh chính |
+| Prisma Model / PostgreSQL Table | Business Responsibility | Key Identifiers & Relationships |
 |---|---|---|
-| `Course` / `COURSE` | Khóa học, người tạo, trạng thái công bố, mở ghi danh và chính sách hoàn thành | PK `id`; FK `creatorId` tới User; 1–N với chương, nội dung, ghi danh và bài giao. |
-| `CourseInstructor` / `COURSE_INSTRUCTOR` | Phân công giáo viên và trách nhiệm trong khóa | PK ghép `(courseId, instructorId)`; nối Course–User. |
-| `Chapter` / `CHAPTER` | Nhóm nội dung theo chương, có thứ tự trong khóa | PK `id`; FK `courseId`; vị trí duy nhất trong mỗi khóa. |
-| `LearningItem` / `LEARNING_ITEM` | Thông tin chung của một mục: khóa, chương tùy chọn, loại, tiêu đề, trạng thái, vị trí | PK `id`; FK tới Course và Chapter; FK ghép bảo vệ chương thuộc cùng khóa. |
-| `Lesson` / `LESSON` | Phần chuyên biệt của một mục bài học | PK `id` đồng thời tham chiếu LearningItem cùng ID và kind. |
-| `PracticeActivity` / `PRACTICE_ACTIVITY` | Phần chuyên biệt của một bài luyện, gồm kỹ năng lớn và cách trả lời | PK `id` dùng chung với LearningItem; FK `creatorId`; 1–N với ActivityVersion. |
-| `LessonMaterial` / `LESSON_MATERIAL` | Các mảnh học liệu TEXT, URL hoặc FILE theo thứ tự | PK `id`; FK `lessonId`; FK `fileAssetId` tùy loại; vị trí duy nhất trong lesson. |
-| `Enrollment` / `ENROLLMENT` | Một người tham gia một khóa, trạng thái và các mốc tham gia/hoàn thành | PK `id`; cặp `(learnerId, courseId)` duy nhất; nối User–Course. |
-| `LessonProgress` / `LESSON_PROGRESS` | Tiến độ đọc/xem một lesson trong ngữ cảnh ghi danh | PK ghép `(enrollmentId, lessonId)`; FK tới Enrollment và Lesson; có vị trí đọc cuối và mốc hoàn thành. |
+| `Course` / `COURSE` | Course metadata, creator, publication status, enrollment openness, and completion policy | PK `id`; FK `creatorId` to `User`; 1–N with chapters, learning items, enrollments, and assignments. |
+| `CourseInstructor` / `COURSE_INSTRUCTOR` | Instructor assignment and role within a course | Composite PK `(courseId, instructorId)`; joins `Course`–`User`. |
+| `Chapter` / `CHAPTER` | Ordered content grouping within a course | PK `id`; FK `courseId`; unique position per course. |
+| `LearningItem` / `LEARNING_ITEM` | Shared item metadata: course, optional chapter, kind, title, status, position | PK `id`; FKs to `Course` and `Chapter`; composite FK ensures chapter belongs to the same course. |
+| `Lesson` / `LESSON` | Specialization for a lesson item | PK `id` referencing `LearningItem` with matching ID and `kind`. |
+| `PracticeActivity` / `PRACTICE_ACTIVITY` | Specialization for a practice item, including `skillArea` and `responseMode` | PK `id` shared with `LearningItem`; FK `creatorId`; 1–N with `ActivityVersion`. |
+| `LessonMaterial` / `LESSON_MATERIAL` | Ordered `TEXT`, `URL`, or `FILE` materials in a lesson | PK `id`; FK `lessonId`; optional FK `fileAssetId` depending on type; unique position per lesson. |
+| `Enrollment` / `ENROLLMENT` | Learner enrollment in a course, status, and join/completion timestamps | PK `id`; unique `(learnerId, courseId)`; joins `User`–`Course`. |
+| `LessonProgress` / `LESSON_PROGRESS` | Reading/viewing progress for a lesson within an enrollment | Composite PK `(enrollmentId, lessonId)`; FKs to `Enrollment` and `Lesson`; tracks last position and completion timestamp. |
 
-### 4.2 Quan hệ bài học và bài luyện
+### 4.2 Lesson and Practice Activity Relationships
 
 ```mermaid
 erDiagram
@@ -174,534 +174,534 @@ erDiagram
   Lesson ||--o{ LessonProgress : progresses
 ```
 
-Theo nghiệp vụ, mỗi LearningItem có **đúng một** loại con phù hợp với kind. Hai nhánh 0..1 trong hình biểu diễn từng quan hệ riêng; quy tắc hợp lại yêu cầu một mục không vừa là lesson vừa là practice, và không được thiếu loại con khi hoàn tất transaction.
+Each `LearningItem` has **exactly one** subtype matching its `kind`. The two `0..1` branches represent separate relations; combined rules forbid an item from being both a lesson and a practice activity, or missing its subtype upon transaction completion.
 
-**Ví dụ:** LearningItem `LESSON_SUPPORT` có kind LESSON và một Lesson cùng ID; LearningItem `READING_1` có kind PRACTICE và một PracticeActivity cùng ID. Thông tin chung như title nằm ở LearningItem; PracticeActivity bổ sung `skillArea=READING`, `responseMode=OBJECTIVE`.
+**Example:** `LearningItem` `LESSON_SUPPORT` has `kind=LESSON` and a `Lesson` with the same ID; `LearningItem` `READING_1` has `kind=PRACTICE` and a `PracticeActivity` with the same ID. Shared metadata like `title` resides on `LearningItem`; `PracticeActivity` adds `skillArea=READING` and `responseMode=OBJECTIVE`.
 
-### 4.3 Luồng học nội dung
+### 4.3 Content Learning Flow
 
-1. Mai tạo Course, Chapter và các LearningItem cùng loại con.
-2. Mai thêm LessonMaterial hoặc phiên bản đề cho PracticeActivity.
-3. Nội dung đủ điều kiện được chuyển sang PUBLISHED theo kiểm tra của service.
-4. An ghi danh bằng Enrollment E1 thuộc C1.
-5. An đọc lesson; LessonProgress trỏ `enrollmentId=E1` và lesson đang học để lưu tiến độ.
-6. Service xét `completionPolicyJson` và dữ liệu học tập để cập nhật hoàn thành khóa khi đủ điều kiện.
+1. Mai creates `Course`, `Chapter`, and `LearningItem` records with their subtypes.
+2. Mai adds `LessonMaterial` or `ActivityVersion` records for `PracticeActivity`.
+3. Eligible content transitions to `PUBLISHED` after service validation.
+4. An enrolls via `Enrollment` `E1` in `C1`.
+5. An studies a lesson; `LessonProgress` references `enrollmentId=E1` and the lesson to store progress.
+6. The service evaluates `completionPolicyJson` and learning records to mark course completion when criteria are met.
 
-Hoàn thành LessonProgress chỉ xác nhận việc học nội dung theo chính sách. Nó không tự chứng minh An đã đạt một kỹ năng và không tự tạo SkillEvidence.
+Completing `LessonProgress` only confirms content consumption per policy. It does not prove An has mastered a skill and does not create `SkillEvidence`.
 
-## 5. Đề, bài giao, lượt làm và câu trả lời
+## 5. Activities, Assignments, Attempts, and Responses
 
-### 5.1 Danh mục 16 bảng
+### 5.1 Catalog of 16 Tables
 
-| Model / bảng PostgreSQL | Trách nhiệm nghiệp vụ | Quan hệ và định danh chính |
+| Prisma Model / PostgreSQL Table | Business Responsibility | Key Identifiers & Relationships |
 |---|---|---|
-| `ActivityVersion` / `ACTIVITY_VERSION` | Nội dung đề cụ thể: đề bài, hướng dẫn, độ khó, thời gian dự kiến, hash và công bố | PK `id`; FK `activityId`; unique `(activityId, versionNo)`. |
-| `Assignment` / `ASSIGNMENT` | Tổ chức giao một hoạt động trong khóa; có thể gắn ngữ cảnh lesson | PK `id`; FK tới Course, PracticeActivity, User tạo và Lesson tùy chọn. |
-| `AssignmentVersion` / `ASSIGNMENT_VERSION` | Ghim phiên bản đề, rubric tùy loại, chế độ làm, thời hạn, quota và cách công bố | PK `id`; FK ghép tới Assignment và ActivityVersion cùng activity; unique `(assignmentId, versionNo)`. |
-| `Attempt` / `ATTEMPT` | Một cơ hội làm bài của người học, với đồng hồ và trạng thái riêng | PK `id`; FK tới User và AssignmentVersion; unique `(learnerId, assignmentId, attemptNo)`; có FK tùy chọn tới RecommendationItem. |
-| `AttemptDraft` / `ATTEMPT_DRAFT` | Bản nháp có thể cập nhật khi autosave | PK/FK `attemptId`; một Attempt có tối đa một draft; `lockVersion` phục vụ chống ghi đè đồng thời. |
-| `SubmissionRevision` / `SUBMISSION_REVISION` | Bản nộp cố định, lưu mode, nội dung/hash và thời điểm nộp | PK `id`; FK `attemptId`, audio FileAsset tùy loại; unique `(attemptId, revisionNo)`. |
-| `RevisionParagraph` / `REVISION_PARAGRAPH` | Đoạn văn thuộc bản nộp Writing, phục vụ định vị nhận xét | PK `id`; FK `revisionId`; unique `(revisionId, paragraphNo)`; lưu text và offset. |
-| `Question` / `QUESTION` | Định danh câu hỏi trong ngân hàng và người tạo | PK `id`; FK `authorId`; 1–N với QuestionVersion. |
-| `QuestionVersion` / `QUESTION_VERSION` | Nội dung câu hỏi ở một phiên bản; loại câu, stimulus text/audio tùy chọn | PK `id`; FK tới Question và FileAsset tùy chọn; unique `(questionId, versionNo)`. |
-| `QuestionOption` / `QUESTION_OPTION` | Các lựa chọn của một phiên bản câu hỏi | PK `id`; FK `questionVersionId`; code và vị trí lựa chọn duy nhất trong phiên bản câu hỏi. |
-| `AssessmentItem` / `ASSESSMENT_ITEM` | Đặt một phiên bản câu hỏi vào một phiên bản đề, kèm thứ tự và điểm tối đa | PK `id`; FK tới ActivityVersion và QuestionVersion; unique `(activityVersionId, position)`. |
-| `AnswerKeyVersion` / `ANSWER_KEY_VERSION` | Bộ đáp án theo phiên bản đề, có thể có quy tắc quy đổi điểm | PK `id`; FK `activityVersionId`; unique `(activityVersionId, versionNo)`. |
-| `AnswerKeyEntry` / `ANSWER_KEY_ENTRY` | Đáp án và quy tắc chấm cho một item trong bộ đáp án | PK `id`; FK tới AnswerKeyVersion và AssessmentItem; unique `(answerKeyVersionId, assessmentItemId)`. |
-| `AnswerKeyOption` / `ANSWER_KEY_OPTION` | Tập các lựa chọn đúng của một key entry | PK ghép `(entryId, optionId)`; nối AnswerKeyEntry–QuestionOption. |
-| `ItemResponse` / `ITEM_RESPONSE` | Câu trả lời của học viên cho một item trong một bản nộp | PK `id`; FK tới SubmissionRevision và AssessmentItem; unique `(revisionId, assessmentItemId)`. |
-| `ResponseSelection` / `RESPONSE_SELECTION` | Tập các lựa chọn học viên đã chọn | PK ghép `(responseId, optionId)`; nối ItemResponse–QuestionOption. |
+| `ActivityVersion` / `ACTIVITY_VERSION` | Concrete activity content: prompt, instructions, difficulty, estimated time, hash, publication | PK `id`; FK `activityId`; unique `(activityId, versionNo)`. |
+| `Assignment` / `ASSIGNMENT` | Organizes an activity in a course; optionally linked to a lesson context | PK `id`; FKs to `Course`, `PracticeActivity`, creator `User`, and optional `Lesson`. |
+| `AssignmentVersion` / `ASSIGNMENT_VERSION` | Pins activity version, optional rubric, mode, deadlines, attempt quota, and release policy | PK `id`; composite FKs to `Assignment` and `ActivityVersion` sharing the same activity; unique `(assignmentId, versionNo)`. |
+| `Attempt` / `ATTEMPT` | One learner attempt with its own timer and status | PK `id`; FKs to `User` and `AssignmentVersion`; unique `(learnerId, assignmentId, attemptNo)`; optional FK to `RecommendationItem`. |
+| `AttemptDraft` / `ATTEMPT_DRAFT` | Autosaved in-progress work | PK/FK `attemptId`; at most one draft per `Attempt`; `lockVersion` prevents concurrent overwrites. |
+| `SubmissionRevision` / `SUBMISSION_REVISION` | Immutable submission snapshot: mode, content/hash, and submission time | PK `id`; FK `attemptId`, optional audio `FileAsset`; unique `(attemptId, revisionNo)`. |
+| `RevisionParagraph` / `REVISION_PARAGRAPH` | Paragraph of a Writing submission for anchoring feedback | PK `id`; FK `revisionId`; unique `(revisionId, paragraphNo)`; stores text and offsets. |
+| `Question` / `QUESTION` | Question bank identity and author | PK `id`; FK `authorId`; 1–N with `QuestionVersion`. |
+| `QuestionVersion` / `QUESTION_VERSION` | Versioned question content: type, stimulus text, or optional audio | PK `id`; FKs to `Question` and optional `FileAsset`; unique `(questionId, versionNo)`. |
+| `QuestionOption` / `QUESTION_OPTION` | Options for a question version | PK `id`; FK `questionVersionId`; unique code and position per question version. |
+| `AssessmentItem` / `ASSESSMENT_ITEM` | Places a question version into an activity version with position and max marks | PK `id`; FKs to `ActivityVersion` and `QuestionVersion`; unique `(activityVersionId, position)`. |
+| `AnswerKeyVersion` / `ANSWER_KEY_VERSION` | Versioned answer key for an activity version, with optional score conversion rules | PK `id`; FK `activityVersionId`; unique `(activityVersionId, versionNo)`. |
+| `AnswerKeyEntry` / `ANSWER_KEY_ENTRY` | Correct answer and grading rules for one item in an answer key | PK `id`; FKs to `AnswerKeyVersion` and `AssessmentItem`; unique `(answerKeyVersionId, assessmentItemId)`. |
+| `AnswerKeyOption` / `ANSWER_KEY_OPTION` | Set of correct options for a key entry | Composite PK `(entryId, optionId)`; joins `AnswerKeyEntry`–`QuestionOption`. |
+| `ItemResponse` / `ITEM_RESPONSE` | Learner answer for one item in a submission revision | PK `id`; FKs to `SubmissionRevision` and `AssessmentItem`; unique `(revisionId, assessmentItemId)`. |
+| `ResponseSelection` / `RESPONSE_SELECTION` | Set of options selected by the learner | Composite PK `(responseId, optionId)`; joins `ItemResponse`–`QuestionOption`. |
 
-### 5.2 Tách nội dung đề khỏi điều kiện giao
+### 5.2 Separating Activity Content from Assignment Policy
 
-Ví dụ cùng đề READING_1 có thể được giao làm bài luyện 5 phút, 2 lượt; hoặc dùng trong một bài kiểm tra 3 phút, 1 lượt. Hai cách giao không đòi hỏi sao chép nội dung câu hỏi.
+For example, `READING_1` can be assigned as a 5-minute practice with 2 attempts, or as a 3-minute test with 1 attempt, without duplicating question content.
 
-| Bản ghi | Các trường minh họa |
+| Record | Illustrative Fields |
 |---|---|
-| PracticeActivity READING_1 | `skillArea=READING`, `responseMode=OBJECTIVE` |
-| ActivityVersion AV_R1 | `activityId=READING_1`, `versionNo=1`, nội dung đọc về thư viện |
-| Assignment ASG_R1 | `courseId=C1`, `activityId=READING_1`, `creatorId=MAI` |
-| AssignmentVersion ASGV_R1 | `assignmentId=ASG_R1`, `activityId=READING_1`, `activityVersionId=AV_R1`, `mode=PRACTICE`, `timeLimitSeconds=300`, `maxAttempts=2` |
+| `PracticeActivity` `READING_1` | `skillArea=READING`, `responseMode=OBJECTIVE` |
+| `ActivityVersion` `AV_R1` | `activityId=READING_1`, `versionNo=1`, reading passage about a library |
+| `Assignment` `ASG_R1` | `courseId=C1`, `activityId=READING_1`, `creatorId=MAI` |
+| `AssignmentVersion` `ASGV_R1` | `assignmentId=ASG_R1`, `activityId=READING_1`, `activityVersionId=AV_R1`, `mode=PRACTICE`, `timeLimitSeconds=300`, `maxAttempts=2` |
 
-Đổi nội dung đề tạo ActivityVersion mới. Đổi chính sách bài giao tạo AssignmentVersion mới. Attempt đã bắt đầu giữ các ID phiên bản của nó; service không âm thầm đổi đề hoặc thời hạn cho lượt đang làm.
+Editing activity content creates a new `ActivityVersion`. Changing assignment policy creates a new `AssignmentVersion`. Started attempts retain their pinned version IDs; the service must not silently swap prompts or deadlines for an active attempt.
 
-Quota đếm theo `(learnerId, assignmentId)`, không chỉ theo assignmentVersionId. Việc xuất bản phiên bản bài giao mới không tự cấp lại toàn bộ số lượt.
+Attempt quotas are counted per `(learnerId, assignmentId)`, not per `assignmentVersionId`. Publishing a new assignment version does not reset a learner's attempt quota.
 
-### 5.3 Bắt đầu, lưu nháp, nộp và làm lại
+### 5.3 Start, Draft, Submit, and Retake Flow
 
-1. API kiểm tra tài khoản, ghi danh, quyền truy cập, trạng thái công bố, giờ mở/đóng và số lượt còn lại.
-2. Cấp attemptNo, tạo Attempt với đúng AssignmentVersion và ActivityVersion. Nếu có thời lượng, tính expiresAt theo chính sách.
-3. Autosave cập nhật AttemptDraft; dùng lockVersion để phát hiện bản nháp đã được request khác cập nhật.
-4. Khi nộp, backend kiểm tra điều kiện lần cuối và tạo SubmissionRevision cùng các dữ liệu trả lời trong một transaction.
-5. Writing lưu writingText và các RevisionParagraph; Speaking trỏ audioAssetId; OBJECTIVE lưu ItemResponse/ResponseSelection.
-6. Sửa nội dung đã nộp tạo revision mới nếu maxRevisions cho phép. Làm lại như một cơ hội mới tạo Attempt mới và tiêu thụ quota.
-7. Bản nháp không tự tạo kết quả chấm hoặc evidence. Bản nộp đã sử dụng để chấm cần được giữ bất biến theo quy tắc của ứng dụng.
+1. API validates account, enrollment, access rights, publication status, open/close window, and remaining quota.
+2. Allocate `attemptNo` and create `Attempt` pinned to the exact `AssignmentVersion` and `ActivityVersion`. If timed, compute `expiresAt` per policy.
+3. Autosave updates `AttemptDraft`, using `lockVersion` to detect concurrent modifications.
+4. On submit, the backend re-validates conditions and creates `SubmissionRevision` along with response data in a single transaction.
+5. Writing saves `writingText` and `RevisionParagraph` rows; Speaking references `audioAssetId`; `OBJECTIVE` saves `ItemResponse`/`ResponseSelection`.
+6. Editing a submitted response creates a new revision if `maxRevisions` permits. Retaking as a new opportunity creates a new `Attempt` and consumes quota.
+7. Drafts do not generate assessment results or evidence. Revisions already used for grading must remain immutable per application rules.
 
-### 5.4 Ví dụ Reading: từ câu hỏi đến câu trả lời
+### 5.4 Reading Example: From Question to Response
 
-Đoạn đọc: “The library opens at 9 a.m. on weekdays. Visitors must bring a student card.”
+Passage: "The library opens at 9 a.m. on weekdays. Visitors must bring a student card."
 
-| Bảng/bản ghi | Dữ liệu và liên kết |
+| Table / Record | Data and Links |
 |---|---|
-| Question Q1 → QuestionVersion QV1 | Câu “What time does the library open?”, loại SHORT_ANSWER |
-| Question Q2 → QuestionVersion QV2 | Câu “What must visitors bring?”, loại SINGLE_CHOICE |
-| QuestionOption A/B/C | Cùng trỏ QV2; B là “A student card” |
-| AssessmentItem ITEM1 | Trỏ AV_R1 và QV1; vị trí 1; maxMarks=1 |
-| AssessmentItem ITEM2 | Trỏ AV_R1 và QV2; vị trí 2; maxMarks=1 |
-| AnswerKeyVersion KEY_R1 | Trỏ AV_R1 |
-| AnswerKeyEntry ENTRY1 | Trỏ KEY_R1 và ITEM1; nhận `9 a.m.`, `9 am`, `9:00`, `9`; quy tắc chuẩn hóa được lưu trong gradingRuleJson |
-| AnswerKeyEntry ENTRY2 | Trỏ KEY_R1 và ITEM2 |
-| AnswerKeyOption | `entryId=ENTRY2`, `optionId=B` |
-| Attempt ATT_R1 | `learnerId=AN`, `assignmentId=ASG_R1`, `assignmentVersionId=ASGV_R1`, `activityVersionId=AV_R1` |
-| SubmissionRevision REV_R1 | `attemptId=ATT_R1`, `responseMode=OBJECTIVE` |
-| ItemResponse RESP1 | `revisionId=REV_R1`, `assessmentItemId=ITEM1`, `textAnswer="10 a.m."` |
-| ItemResponse RESP2 | `revisionId=REV_R1`, `assessmentItemId=ITEM2`, textAnswer null |
-| ResponseSelection | `responseId=RESP2`, `optionId=B` |
+| `Question` `Q1` → `QuestionVersion` `QV1` | "What time does the library open?", `SHORT_ANSWER` |
+| `Question` `Q2` → `QuestionVersion` `QV2` | "What must visitors bring?", `SINGLE_CHOICE` |
+| `QuestionOption` `A`/`B`/`C` | Reference `QV2`; `B` is "A student card" |
+| `AssessmentItem` `ITEM1` | References `AV_R1` and `QV1`; position 1; `maxMarks=1` |
+| `AssessmentItem` `ITEM2` | References `AV_R1` and `QV2`; position 2; `maxMarks=1` |
+| `AnswerKeyVersion` `KEY_R1` | References `AV_R1` |
+| `AnswerKeyEntry` `ENTRY1` | References `KEY_R1` and `ITEM1`; accepts `9 a.m.`, `9 am`, `9:00`, `9`; normalization rules in `gradingRuleJson` |
+| `AnswerKeyEntry` `ENTRY2` | References `KEY_R1` and `ITEM2` |
+| `AnswerKeyOption` | `entryId=ENTRY2`, `optionId=B` |
+| `Attempt` `ATT_R1` | `learnerId=AN`, `assignmentId=ASG_R1`, `assignmentVersionId=ASGV_R1`, `activityVersionId=AV_R1` |
+| `SubmissionRevision` `REV_R1` | `attemptId=ATT_R1`, `responseMode=OBJECTIVE` |
+| `ItemResponse` `RESP1` | `revisionId=REV_R1`, `assessmentItemId=ITEM1`, `textAnswer="10 a.m."` |
+| `ItemResponse` `RESP2` | `revisionId=REV_R1`, `assessmentItemId=ITEM2`, `textAnswer=null` |
+| `ResponseSelection` | `responseId=RESP2`, `optionId=B` |
 
-**AnswerKeyOption là đáp án đúng; ResponseSelection là câu trả lời đã chọn.** Hai bảng không thay thế nhau. Khi chấm, backend đối chiếu hai bên trong đúng phiên bản đề, câu hỏi và bộ đáp án, rồi lưu QuestionMark và AnswerKeyResult như mục 6.
+**`AnswerKeyOption` holds the correct option(s); `ResponseSelection` holds the learner's selected option(s).** They are not interchangeable. During grading, the backend matches both within the same activity version, question, and answer key, then writes `QuestionMark` and `AnswerKeyResult` (Section 6).
 
-### 5.5 Listening và các loại câu hiện có
+### 5.5 Listening and Supported Question Types
 
-Listening tái sử dụng cấu trúc QuestionVersion, AssessmentItem, AnswerKeyEntry và ItemResponse. Tệp nghe có thể được tham chiếu qua QuestionVersion.stimulusAssetId; nhiều câu có thể cùng dùng một FileAsset theo chính sách.
+Listening reuses `QuestionVersion`, `AssessmentItem`, `AnswerKeyEntry`, and `ItemResponse`. Audio files can be referenced via `QuestionVersion.stimulusAssetId`; multiple questions may share one `FileAsset` per policy.
 
-QuestionType hiện có ba giá trị: SINGLE_CHOICE, MULTIPLE_CHOICE và SHORT_ANSWER. Schema chưa có model chuyên biệt cho mọi dạng giao diện IELTS như kéo thả, bảng điền nhiều ô hoặc matching. Muốn hỗ trợ cần định nghĩa cách ánh xạ vào item hiện có hoặc mở rộng schema và quy tắc chấm.
+`QuestionType` currently supports three values: `SINGLE_CHOICE`, `MULTIPLE_CHOICE`, and `SHORT_ANSWER`. The schema has no dedicated models for UI-specific IELTS formats such as drag-and-drop, multi-cell tables, or matching. Supporting them requires mapping to existing items or extending the schema and grading rules.
 
-Với MULTIPLE_CHOICE, cả AnswerKeyOption và ResponseSelection có thể có nhiều dòng. Chính sách cho điểm từng phần hay yêu cầu khớp toàn bộ tập lựa chọn phải được quy định trong gradingRuleJson và được backend thực thi.
+For `MULTIPLE_CHOICE`, both `AnswerKeyOption` and `ResponseSelection` may contain multiple rows. Partial credit versus exact-set matching must be defined in `gradingRuleJson` and enforced by the backend.
 
-## 6. Rubric, AI và kết quả chấm
+## 6. Rubrics, AI, and Assessment Results
 
-### 6.1 Danh mục 15 bảng
+### 6.1 Catalog of 15 Tables
 
-| Model / bảng PostgreSQL | Trách nhiệm nghiệp vụ | Quan hệ và định danh chính |
+| Prisma Model / PostgreSQL Table | Business Responsibility | Key Identifiers & Relationships |
 |---|---|---|
-| `RubricVersion` / `RUBRIC_VERSION` | Một phiên bản bộ tiêu chí cho loại bài | PK `id`; unique `(rubricCode, versionNo)`; có taskType, nguồn tham khảo tùy chọn và thời điểm công bố. |
-| `RubricCriterion` / `RUBRIC_CRITERION` | Tiêu chí thuộc rubric, định nghĩa, trọng số và điểm tối đa | PK `id`; FK `rubricVersionId`; unique `(rubricVersionId, code)`. |
-| `BandDescriptor` / `BAND_DESCRIPTOR` | Mô tả một mức band cho một tiêu chí | PK `id`; FK `criterionId`; unique `(criterionId, bandValue)`. |
-| `PromptVersion` / `PROMPT_VERSION` | Chỉ dẫn AI và cấu trúc output mong đợi theo phiên bản | PK `id`; unique `(promptCode, versionNo)`; được config chấm và phần giải thích tham chiếu. |
-| `GradingConfig` / `GRADING_CONFIG` | Tổ hợp rubric, prompt, provider, model và settings của lần chấm | PK `id`; FK tới RubricVersion và PromptVersion. |
-| `GradingRun` / `GRADING_RUN` | Công việc chấm AI cho một revision bằng một config | PK `id`; FK tới SubmissionRevision và GradingConfig; requestKey duy nhất; có lease/token xử lý và trạng thái. |
-| `ProviderAttempt` / `PROVIDER_ATTEMPT` | Nhật ký từng lần gọi provider, gồm response/lỗi, token và độ trễ | PK `id`; FK `gradingRunId`; unique `(gradingRunId, attemptNo)`. |
-| `AssessmentResult` / `ASSESSMENT_RESULT` | Phần chung của kết quả: revision, loại nguồn, rubric nếu có, điểm tổng, thang điểm, tóm tắt | PK `id`; FK tới SubmissionRevision và RubricVersion tùy loại. |
-| `AiResult` / `AI_RESULT` | Nguồn gốc và kết quả kiểm tra chất lượng của đánh giá AI | PK dùng chung AssessmentResult; FK ghép cùng revision; gradingRunId duy nhất. |
-| `TeacherResult` / `TEACHER_RESULT` | Nguồn gốc của kết quả do giáo viên quyết định | PK dùng chung AssessmentResult; FK ghép cùng revision; decisionId duy nhất. |
-| `AnswerKeyResult` / `ANSWER_KEY_RESULT` | Kết quả chấm bằng bộ đáp án, giữ rawScore và maxScore | PK dùng chung AssessmentResult; FK `answerKeyVersionId`; có các QuestionMark. |
-| `CriterionScore` / `CRITERION_SCORE` | Điểm và giải thích cho từng tiêu chí của một kết quả | PK `id`; FK ghép buộc result và criterion cùng rubricVersion; unique `(resultId, criterionId)`. |
-| `QuestionMark` / `QUESTION_MARK` | Điểm một câu trả lời khi đối chiếu một key entry | PK `id`; FK tới AnswerKeyResult, ItemResponse, AnswerKeyEntry; unique `(answerKeyResultId, responseId)`. |
-| `Finding` / `FINDING` | Một nhận xét cụ thể, điểm mạnh hoặc vấn đề trong kết quả | PK `id`; FK `resultId`; có thể gắn CriterionScore và Skill. |
-| `FindingAnchor` / `FINDING_ANCHOR` | Đoạn trích và vị trí văn bản làm căn cứ cho một finding | PK `id`; FK tới Finding và RevisionParagraph; lưu exactQuote và offset. |
+| `RubricVersion` / `RUBRIC_VERSION` | Versioned grading criteria set for a task type | PK `id`; unique `(rubricCode, versionNo)`; includes `taskType`, optional source reference, and `publishedAt`. |
+| `RubricCriterion` / `RUBRIC_CRITERION` | Criterion within a rubric, with definition, weight, and max score | PK `id`; FK `rubricVersionId`; unique `(rubricVersionId, code)`. |
+| `BandDescriptor` / `BAND_DESCRIPTOR` | Description of a band level for a criterion | PK `id`; FK `criterionId`; unique `(criterionId, bandValue)`. |
+| `PromptVersion` / `PROMPT_VERSION` | Versioned AI instructions and expected output schema | PK `id`; unique `(promptCode, versionNo)`; referenced by grading configs and explanations. |
+| `GradingConfig` / `GRADING_CONFIG` | Combination of rubric, prompt, provider, model, and settings | PK `id`; FKs to `RubricVersion` and `PromptVersion`. |
+| `GradingRun` / `GRADING_RUN` | AI grading job for one revision with one config | PK `id`; FKs to `SubmissionRevision` and `GradingConfig`; unique `requestKey`; holds lease/token and status. |
+| `ProviderAttempt` / `PROVIDER_ATTEMPT` | Log of each provider call, including response/error, tokens, and latency | PK `id`; FK `gradingRunId`; unique `(gradingRunId, attemptNo)`. |
+| `AssessmentResult` / `ASSESSMENT_RESULT` | Shared result header: revision, source kind, optional rubric, overall score, scale, summary | PK `id`; FKs to `SubmissionRevision` and optional `RubricVersion`. |
+| `AiResult` / `AI_RESULT` | Provenance and quality check status of an AI assessment | PK shared with `AssessmentResult`; composite FK ensuring matching revision; unique `gradingRunId`. |
+| `TeacherResult` / `TEACHER_RESULT` | Provenance of an instructor-decided result | PK shared with `AssessmentResult`; composite FK ensuring matching revision; unique `decisionId`. |
+| `AnswerKeyResult` / `ANSWER_KEY_RESULT` | Objective grading result holding `rawScore` and `maxScore` | PK shared with `AssessmentResult`; FK `answerKeyVersionId`; owns `QuestionMark` rows. |
+| `CriterionScore` / `CRITERION_SCORE` | Score and explanation per criterion for a result | PK `id`; composite FKs enforcing result and criterion share `rubricVersion`; unique `(resultId, criterionId)`. |
+| `QuestionMark` / `QUESTION_MARK` | Per-question score comparing a response against a key entry | PK `id`; FKs to `AnswerKeyResult`, `ItemResponse`, `AnswerKeyEntry`; unique `(answerKeyResultId, responseId)`. |
+| `Finding` / `FINDING` | Specific feedback point, strength, or issue in a result | PK `id`; FK `resultId`; optionally linked to `CriterionScore` and `Skill`. |
+| `FindingAnchor` / `FINDING_ANCHOR` | Quoted text span and position grounding a finding | PK `id`; FK to `Finding` and `RevisionParagraph`; stores `exactQuote` and offsets. |
 
-### 6.2 Rubric và phiên bản
+### 6.2 Rubrics and Versioning
 
-Rubric là bộ tiêu chí và mô tả mức chất lượng để chấm một loại bài. Ví dụ rubric Writing Task 2 gồm các tiêu chí TR, CC, LR, GRA; từng tiêu chí có các BandDescriptor tương ứng.
+A rubric defines criteria and band descriptors for a task type. For example, Writing Task 2 uses criteria `TR`, `CC`, `LR`, and `GRA`, each with `BandDescriptor` rows.
 
-`rubricCode` phân biệt bộ tiêu chí; `versionNo` ghi lịch sử thay đổi của bộ đó. Những chủ đề khác nhau trong cùng loại Writing Task 2 không mặc nhiên cần các rubric khác nhau. Đổi prompt chấm cũng không mặc nhiên đòi hỏi đổi rubric.
+`rubricCode` identifies the criteria set; `versionNo` tracks its revisions. Different topics within Writing Task 2 do not automatically require different rubrics, nor does updating a grading prompt require changing the rubric.
 
-Ví dụ: AssignmentVersion ghim RUBRIC_W1; GradingConfig dùng RUBRIC_W1 và PROMPT_W3; GradingRun giữ config đó; AssessmentResult và CriterionScore cùng trỏ đúng rubric. Có thể sửa prompt để cải thiện chỉ dẫn mà vẫn giữ tiêu chuẩn chấm.
+**Example:** `AssignmentVersion` pins `RUBRIC_W1`; `GradingConfig` uses `RUBRIC_W1` and `PROMPT_W3`; `GradingRun` records that config; `AssessmentResult` and `CriterionScore` reference the same rubric. Prompts can be iterated without altering grading standards.
 
-Versioning giúp truy vết, không bảo đảm provider sẽ sinh ra đầu ra giống hệt khi gọi lại. Bản descriptor trong sample là nội dung minh họa, không được coi là rubric chính thức đầy đủ.
+Versioning provides traceability, not deterministic provider outputs on replay. Sample descriptors are illustrative and do not represent a complete official rubric.
 
-### 6.3 Một kết quả chung và ba loại nguồn
+### 6.3 Shared Result Header and Three Source Subtypes
 
 ```text
 AssessmentResult RESULT_X
-  └─ đúng một loại con theo kind:
-       AiResult         nếu AI
-       TeacherResult    nếu TEACHER
-       AnswerKeyResult  nếu ANSWER_KEY
+  └─ exactly one subtype matching kind:
+       AiResult         if AI
+       TeacherResult    if TEACHER
+       AnswerKeyResult  if ANSWER_KEY
 ```
 
-ID ở bảng loại con bằng ID AssessmentResult, không phải một kết quả độc lập thứ hai. Một revision có thể có nhiều AssessmentResult: AI ban đầu, giáo viên duyệt, giáo viên xem lại hoặc chấm lại bằng cấu hình khác.
+The subtype ID equals the `AssessmentResult` ID; it is not a second independent result. One revision may have multiple `AssessmentResult` rows: initial AI, instructor review, appeal re-grade, or re-run with a different config.
 
-Theo thiết kế, AI/TEACHER dùng rubric phù hợp; ANSWER_KEY không cần rubric và giữ nguồn AnswerKeyVersion. ScoreScale phân biệt BAND và RAW. Không tự quy đổi một bài Reading hai câu thành IELTS band chỉ vì overallScore có giá trị số.
+By design, `AI` and `TEACHER` use an appropriate rubric; `ANSWER_KEY` does not require a rubric and references `AnswerKeyVersion`. `ScoreScale` distinguishes `BAND` from `RAW`. Do not treat a two-question Reading `overallScore` as an IELTS band simply because it is numeric.
 
-### 6.4 Luồng chấm bằng đáp án
+### 6.4 Answer-Key Grading Flow
 
-1. Chọn AnswerKeyVersion hợp lệ cho đúng ActivityVersion theo chính sách chấm.
-2. Đọc ItemResponse và ResponseSelection trong revision; nối sang AssessmentItem và AnswerKeyEntry tương ứng.
-3. Chuẩn hóa câu trả lời đúng theo gradingRuleJson: trim, phân biệt hoa/thường, khoảng trắng, giới hạn từ và tập đáp án được chấp nhận.
-4. Tính điểm từng câu ở backend, tạo AssessmentResult loại ANSWER_KEY, AnswerKeyResult và QuestionMark trong transaction.
-5. Kiểm tra tổng awardedMarks khớp rawScore; rawScore nằm trong khoảng từ 0 tới maxScore.
-6. Tạo SkillObservation theo ItemSkill và quy tắc tổng hợp, rồi công bố/nhận nguồn qua luồng AcceptedAssessment nếu đủ điều kiện.
+1. Select a valid `AnswerKeyVersion` for the `ActivityVersion` per grading policy.
+2. Read `ItemResponse` and `ResponseSelection` in the revision; join to `AssessmentItem` and `AnswerKeyEntry`.
+3. Normalize answers per `gradingRuleJson`: trim, case sensitivity, whitespace, word limits, and accepted variants.
+4. Score each item in the backend; create `AssessmentResult` (`ANSWER_KEY`), `AnswerKeyResult`, and `QuestionMark` in one transaction.
+5. Verify the sum of `awardedMarks` equals `rawScore`, with `0 <= rawScore <= maxScore`.
+6. Create `SkillObservation` rows using `ItemSkill` and aggregation rules, then accept/publish via `AcceptedAssessment` if eligible.
 
-**Kết quả ví dụ Reading ở mục 5:** RESP1 nhận 0, RESP2 nhận 1. AssessmentResult RESULT_R1 có `scoreScale=RAW`, `overallScore=1`; AnswerKeyResult cùng ID có `rawScore=1`, `maxScore=2`, `answerKeyVersionId=KEY_R1`. Hai QuestionMark lưu cách tính từng câu.
+**Reading example result (from Section 5):** `RESP1` scores 0, `RESP2` scores 1. `AssessmentResult` `RESULT_R1` has `scoreScale=RAW`, `overallScore=1`; `AnswerKeyResult` (same ID) has `rawScore=1`, `maxScore=2`, `answerKeyVersionId=KEY_R1`. Two `QuestionMark` rows record item-level scoring.
 
-AssignmentVersion chưa có FK trực tiếp tới AnswerKeyVersion. Vì vậy cách chọn key tại thời điểm chấm phải được service quy định rõ; AnswerKeyResult ghim key thực sự đã dùng để giữ lịch sử. Sửa key không được tự làm thay đổi các kết quả đã lưu.
+`AssignmentVersion` has no direct FK to `AnswerKeyVersion`. The service must define key selection at grading time; `AnswerKeyResult` pins the exact key used for auditability. Editing a key must not retroactively alter saved results.
 
-### 6.5 Luồng chấm AI
+### 6.5 AI Grading Flow
 
-1. Ghim SubmissionRevision cố định, đúng đề, rubric, prompt và GradingConfig.
-2. Tạo GradingRun QUEUED và OutboxEvent yêu cầu chấm trong cùng transaction với dữ liệu nộp theo thiết kế pipeline.
-3. Worker nhận công việc, claim bằng trạng thái/token/lease phù hợp; không chỉ dựa vào việc thông điệp có trong Redis.
-4. Mỗi lần gọi provider tạo ProviderAttempt. Lỗi mạng có thể thử lại; refusal, incomplete và output invalid được ghi riêng.
-5. Kiểm tra output: cấu trúc, đủ tiêu chí, miền điểm, đúng task, kỹ năng được phép, trích dẫn đúng bản nộp.
-6. Output hợp lệ được chuyển thành AssessmentResult loại AI, AiResult, CriterionScore, Finding/Anchor và SkillObservation tương ứng.
-7. AiResult giữ qualityStatus/validationJson; kết quả đáng ngờ cần luồng kiểm tra phù hợp. Lỗi/refusal không được biến thành điểm giả.
-8. AI có thể được hiển thị dưới nhãn dự kiến nếu release policy cho phép; không tự thành nguồn kỹ năng chính thức.
+1. Pin an immutable `SubmissionRevision` with its activity, rubric, prompt, and `GradingConfig`.
+2. Create `GradingRun` (`QUEUED`) and an `OutboxEvent` in the same transaction as the submission per pipeline design.
+3. A worker claims the job using status, lease, and token checks rather than relying solely on Redis message presence.
+4. Each provider call creates a `ProviderAttempt`. Transient network errors may retry; refusals, incomplete outputs, and invalid outputs are logged distinctly.
+5. Validate output: structure, all required criteria, score bounds, task match, allowed skills, and exact quotes from the submission.
+6. Persist valid output as `AssessmentResult` (`AI`), `AiResult`, `CriterionScore`, `Finding`/`FindingAnchor`, and `SkillObservation`.
+7. `AiResult` records `qualityStatus` and `validationJson`; flagged outputs require review handling. Errors or refusals must never be converted into fabricated scores.
+8. AI scores may be shown as provisional if the release policy allows; they do not automatically become official skill evidence.
 
-**Ví dụ:** RUN_W1 chấm REV_W1 bằng CONFIG_W1; ProviderAttempt số 1 ERROR, số 2 SUCCESS. Hệ thống có một công việc chấm và hai lần gọi provider; kết quả AI RESULT_AI overall 6.0 là dữ liệu giả lập để minh họa.
+**Example:** `RUN_W1` grades `REV_W1` with `CONFIG_W1`; `ProviderAttempt` 1 is `ERROR`, attempt 2 is `SUCCESS`. This represents one grading job with two provider calls; `RESULT_AI` with overall `6.0` is illustrative.
 
-### 6.6 Nhận xét và đoạn bằng chứng trong bài
+### 6.6 Findings and In-Submission Anchors
 
-Finding có thể gắn với CriterionScore để giải thích điểm, và gắn Skill để mô tả kỹ năng liên quan. Một Finding có thể có nhiều FindingAnchor hoặc chưa có anchor nếu là nhận xét toàn bài theo quy tắc được hỗ trợ.
+A `Finding` can link to a `CriterionScore` to justify a score and to a `Skill` to tag the relevant competency. A `Finding` may have multiple `FindingAnchor` rows or none if it is a holistic comment permitted by policy.
 
-RevisionParagraph lưu đoạn và vị trí của đoạn trong văn bản revision. FindingAnchor dùng khoảng vị trí trong đoạn cùng exactQuote; cần thống nhất quy ước ký tự và khoảng `[startOffset, endOffset)` khi implement, không trộn byte UTF-8 với chỉ số ký tự của ứng dụng. Bộ sample dùng offset tương đối với đoạn cho anchor.
+`RevisionParagraph` stores paragraphs and their positions within the revision text. `FindingAnchor` uses paragraph-relative `[startOffset, endOffset)` ranges plus `exactQuote`. Character indexing conventions must be consistent at implementation time—never mix UTF-8 byte offsets with application character indices. Sample data uses paragraph-relative offsets.
 
-Backend phải xác minh paragraph thuộc cùng revision với result, khoảng trích nằm trong đoạn và exactQuote khớp nguyên văn. RAG không cần thiết để tìm lại câu trong bài đã được gửi cho hệ thống.
+The backend must verify that the paragraph belongs to the same revision as the result, offsets fall within bounds, and `exactQuote` matches verbatim. RAG is not needed to locate sentences inside the learner's own submission.
 
-## 7. Giáo viên duyệt, công bố và yêu cầu xem lại
+## 7. Instructor Review, Publication, and Appeals
 
-### 7.1 Danh mục bảng
+### 7.1 Table Catalog
 
-| Model / bảng PostgreSQL | Trách nhiệm nghiệp vụ | Quan hệ và định danh chính |
+| Prisma Model / PostgreSQL Table | Business Responsibility | Key Identifiers & Relationships |
 |---|---|---|
-| `ReviewCase` / `REVIEW_CASE` | Một việc cần giáo viên xử lý, người nhận, ưu tiên và trạng thái | PK `id`; FK `revisionId`; targetRunId tùy chọn phải cùng revision; assigneeId tới User. |
-| `ReviewDecision` / `REVIEW_DECISION` | Quyết định giáo viên, lý do và lịch sử thay thế quyết định | PK `id`; FK ghép tới ReviewCase cùng revision; FK teacherId; supersedesId tự tham chiếu; unique `(reviewCaseId, decisionNo)`. |
-| `AcceptedAssessment` / `ACCEPTED_ASSESSMENT` | Một kết quả được chấp nhận, lịch công bố và hiệu lực hiện hành | PK `id`; resultId duy nhất; FK ghép buộc resultKind/revision khớp result; supersedesId trỏ bản accepted bị thay thế. |
-| `Appeal` / `APPEAL` | Yêu cầu xem lại một kết quả đã được chấp nhận | PK `id`; FK ghép tới AcceptedAssessment cùng revision; requesterId tới User; reviewCaseId tùy chọn để theo dõi việc xem lại. |
+| `ReviewCase` / `REVIEW_CASE` | Instructor review task, assignee, priority, and status | PK `id`; FK `revisionId`; optional `targetRunId` must belong to the same revision; `assigneeId` to `User`. |
+| `ReviewDecision` / `REVIEW_DECISION` | Instructor decision, rationale, and replacement chain | PK `id`; composite FK to `ReviewCase` sharing revision; FK `teacherId`; self-FK `supersedesId`; unique `(reviewCaseId, decisionNo)`. |
+| `AcceptedAssessment` / `ACCEPTED_ASSESSMENT` | Accepted official result, release schedule, and current flag | PK `id`; unique `resultId`; composite FK enforcing `resultKind`/`revisionId` match; `supersedesId` points to replaced accepted record. |
+| `Appeal` / `APPEAL` | Learner request to review an accepted assessment | PK `id`; composite FK to `AcceptedAssessment` sharing revision; `requesterId` to `User`; optional `reviewCaseId` for tracking. |
 
-### 7.2 Giáo viên duyệt bài
+### 7.2 Instructor Review Flow
 
-1. Tạo ReviewCase cho bản nộp; gắn targetRun nếu cần đối chiếu một lần chấm AI. Bài chấm tay không bắt buộc có GradingRun.
-2. Giáo viên có quyền claim case. Dùng lockVersion và điều kiện trạng thái để tránh hai người cùng ghi quyết định không còn hiệu lực.
-3. Giáo viên đọc bài, rubric, điểm AI dự kiến và finding nếu được phép.
-4. Tạo ReviewDecision, AssessmentResult loại TEACHER, TeacherResult, CriterionScore và các quan sát/nhận xét trong một transaction.
-5. Theo chính sách, tạo AcceptedAssessment và xử lý công bố ngay hoặc chờ mốc công bố.
+1. Create `ReviewCase` for a submission, linking `targetRunId` if reviewing an AI run. Manual grading does not require a `GradingRun`.
+2. An authorized instructor claims the case. Use `lockVersion` and status checks to prevent concurrent conflicting decisions.
+3. The instructor inspects the submission, rubric, provisional AI score, and findings (if permitted).
+4. Create `ReviewDecision`, `AssessmentResult` (`TEACHER`), `TeacherResult`, `CriterionScore`, and observations/findings in one transaction.
+5. Per policy, create `AcceptedAssessment` and publish immediately or schedule via `releaseAfter`.
 
-TeacherResult không bắt buộc là bản sao của AiResult. Nó là một nguồn đánh giá riêng có người chịu trách nhiệm và lý do quyết định.
+`TeacherResult` is not required to copy `AiResult`. It is an independent evaluation with an accountable instructor and rationale.
 
-### 7.3 Chấp nhận, công bố và hiệu lực
+### 7.3 Acceptance, Publication, and Current State
 
-- `acceptedAt`: thời điểm kết quả được chấp nhận.
-- `releaseAfter`: mốc sớm nhất được công bố nếu có lịch.
-- `publishedAt`: thời điểm thực sự công bố; null nghĩa chưa công bố.
-- `isCurrent`: nguồn hiện hành của revision.
-- `supersedesId`: bản accepted trước bị thay thế.
+- `acceptedAt`: when the result was accepted.
+- `releaseAfter`: earliest scheduled publication timestamp, if any.
+- `publishedAt`: actual publication timestamp; `null` means unpublished.
+- `isCurrent`: marks the active official source for the revision.
+- `supersedesId`: references the previously accepted record replaced by this one.
 
-Quy tắc nghiệp vụ chỉ cho TEACHER và ANSWER_KEY đi qua AcceptedAssessment. AI vẫn được lưu độc lập và có thể hiện dự kiến. `qualityStatus=PASSED` của AI không thay thế quyết định chấp nhận nguồn.
+Business rules permit only `TEACHER` and `ANSWER_KEY` results in `AcceptedAssessment`. AI results remain stored independently and may be displayed provisionally. `AiResult.qualityStatus=PASSED` does not substitute for acceptance.
 
-Một kết quả đã được chấp nhận nhưng còn chờ công bố chưa được dùng làm nguồn hiện hành. Khi thay nguồn, khóa ngữ cảnh revision, bỏ isCurrent của nguồn cũ, đặt nguồn mới đã công bố là current và ghi sự kiện trong cùng transaction.
+An accepted result awaiting publication is not yet the active official source. When replacing a source, lock the revision context, clear `isCurrent` on the old record, set `isCurrent=true` on the newly published record, and emit an event in the same transaction.
 
-Tính duy nhất nguồn hiện hành được xác định theo **revision**. Khi tạo hồ sơ, service còn phải chọn nguồn giữa các revision của cùng Attempt; không được hiểu mọi accepted current ở các revision là các bài độc lập.
+Uniqueness of `isCurrent` is scoped per **revision**. When building profiles, the service must also select across revisions of the same `Attempt`; current accepted records on different revisions of one attempt are not independent attempts.
 
-### 7.4 Ví dụ Writing và appeal
+### 7.4 Writing and Appeal Example
 
-| Bước | Bản ghi chính | Kết quả |
+| Step | Key Records | Outcome |
 |---|---|---|
-| AI chấm | RESULT_AI + AiResult | Điểm dự kiến 6.0 |
-| Mai duyệt lần đầu | CASE_W1 → DECISION_OLD → RESULT_TEACHER_OLD + TeacherResult | Điểm giáo viên 5.5 |
-| Công bố lần đầu | ACCEPT_OLD trỏ RESULT_TEACHER_OLD | publishedAt có giá trị, isCurrent=true |
-| An yêu cầu xem lại | APPEAL_W1 trỏ ACCEPT_OLD và REV_W1 | Tạo CASE_APPEAL để xử lý |
-| Mai xem lại | DECISION_NEW trỏ quyết định cũ qua supersedesId; tạo RESULT_TEACHER_NEW | Điểm mới 6.0 |
-| Công bố thay thế | ACCEPT_NEW trỏ kết quả mới và supersedesId=ACCEPT_OLD | Nguồn cũ isCurrent=false; nguồn mới true |
-| Cập nhật dữ liệu học tập | OutboxEvent → worker chọn lại evidence → profile mới | Không sửa đè hồ sơ và gợi ý lịch sử |
+| AI grading | `RESULT_AI` + `AiResult` | Provisional score 6.0 |
+| Mai's initial review | `CASE_W1` → `DECISION_OLD` → `RESULT_TEACHER_OLD` + `TeacherResult` | Instructor score 5.5 |
+| Initial publication | `ACCEPT_OLD` → `RESULT_TEACHER_OLD` | `publishedAt` set, `isCurrent=true` |
+| An submits appeal | `APPEAL_W1` → `ACCEPT_OLD` and `REV_W1` | Creates `CASE_APPEAL` for re-review |
+| Mai re-evaluates | `DECISION_NEW` supersedes `DECISION_OLD`; creates `RESULT_TEACHER_NEW` | Updated score 6.0 |
+| Replacement publication | `ACCEPT_NEW` → `RESULT_TEACHER_NEW`, `supersedesId=ACCEPT_OLD` | Old `isCurrent=false`; new `isCurrent=true` |
+| Profile update | `OutboxEvent` → worker re-selects evidence → new profile | Historical profiles and recommendations remain intact |
 
-Điểm cũ, quyết định cũ, appeal và profile cũ vẫn được giữ để giải thích lịch sử. supersedes phải cùng ngữ cảnh hợp lệ, không tự trỏ hoặc tạo chu trình; FK tự tham chiếu chưa kiểm tra hết các điều kiện này.
+Old scores, decisions, appeals, and profiles are preserved for auditability. `supersedesId` must stay within valid context with no self-references or cycles; self-referential FKs alone do not enforce these constraints.
 
-## 8. Kỹ năng và bằng chứng
+## 8. Skills and Evidence
 
-### 8.1 Danh mục bảng
+### 8.1 Table Catalog
 
-| Model / bảng PostgreSQL | Trách nhiệm nghiệp vụ | Quan hệ và định danh chính |
+| Prisma Model / PostgreSQL Table | Business Responsibility | Key Identifiers & Relationships |
 |---|---|---|
-| `Skill` / `SKILL` | Danh mục kỹ năng nhỏ có định nghĩa quan sát được | PK `id`; code duy nhất; skillArea chỉ rõ Reading/Listening/Writing/Speaking. |
-| `SkillPrerequisite` / `SKILL_PREREQUISITE` | Kỹ năng tiên quyết và ngưỡng strength/support nếu áp dụng | PK ghép `(skillId, prerequisiteSkillId)`; cả hai FK tới Skill. |
-| `LearningItemSkill` / `LEARNING_ITEM_SKILL` | Nội dung hướng tới kỹ năng nào, mục đích và độ bao phủ | PK ghép `(learningItemId, skillId)`; nối LearningItem–Skill. |
-| `ItemSkill` / `ITEM_SKILL` | Item trong đề tạo cơ hội quan sát kỹ năng nào, trọng số bao nhiêu | PK ghép `(assessmentItemId, skillId)`; nối AssessmentItem–Skill. |
-| `SkillObservation` / `SKILL_OBSERVATION` | Kết luận về một kỹ năng trong một kết quả chấm và lý do | PK `id`; FK tới AssessmentResult và Skill; unique `(resultId, skillId)`. |
-| `SkillEvidence` / `SKILL_EVIDENCE` | Quan sát gắn với nguồn accepted, giữ căn cứ để tính hồ sơ | PK `id`; FK ghép tới AcceptedAssessment và SkillObservation cùng resultId; unique `(acceptedId, observationId)`. |
+| `Skill` / `SKILL` | Granular skill catalog with observable definitions | PK `id`; unique `code`; `skillArea` specifies Reading/Listening/Writing/Speaking. |
+| `SkillPrerequisite` / `SKILL_PREREQUISITE` | Prerequisite skills and optional strength/support thresholds | Composite PK `(skillId, prerequisiteSkillId)`; both FKs to `Skill`. |
+| `LearningItemSkill` / `LEARNING_ITEM_SKILL` | Maps content to targeted skills, purpose, and coverage | Composite PK `(learningItemId, skillId)`; joins `LearningItem`–`Skill`. |
+| `ItemSkill` / `ITEM_SKILL` | Maps assessment items to observable skills and weights | Composite PK `(assessmentItemId, skillId)`; joins `AssessmentItem`–`Skill`. |
+| `SkillObservation` / `SKILL_OBSERVATION` | Skill outcome and rationale within a result | PK `id`; FKs to `AssessmentResult` and `Skill`; unique `(resultId, skillId)`. |
+| `SkillEvidence` / `SKILL_EVIDENCE` | Observation linked to an accepted source for profile calculation | PK `id`; composite FKs to `AcceptedAssessment` and `SkillObservation` sharing `resultId`; unique `(acceptedId, observationId)`. |
 
-### 8.2 Gắn kỹ năng cho nội dung và câu hỏi
+### 8.2 Tagging Content and Questions with Skills
 
-Ví dụ Skill W_SUPPORT là “Phát triển luận điểm bằng ví dụ”. LearningItemSkill nối lesson hướng dẫn và bài Writing thực hành với kỹ năng này. SkillPrerequisite có thể yêu cầu kỹ năng nêu luận điểm trước đó.
+For example, `Skill` `W_SUPPORT` is "Develop arguments with examples." `LearningItemSkill` links instructional lessons and Writing practice activities to it. `SkillPrerequisite` may require an argument-formulation skill beforehand.
 
-Với Reading, ItemSkill nối ITEM1 và ITEM2 với kỹ năng “Tìm thông tin trực tiếp”. Các điểm câu là dữ liệu đầu vào; service dùng policy để tổng hợp thành một SkillObservation cho mỗi cặp result–skill. Không nhất thiết tạo một observation cho từng câu vì cặp `(resultId, skillId)` đã là unique.
+In Reading, `ItemSkill` links `ITEM1` and `ITEM2` to "Locate explicit details." Item scores serve as inputs; the service aggregates them per policy into one `SkillObservation` per `(resultId, skillId)` pair, which is unique.
 
-Graph tiên quyết phải không có chu trình. Một bài học cùng lúc có thể hướng tới nhiều kỹ năng; một kỹ năng có thể được nhiều bài học/bài luyện hỗ trợ.
+The prerequisite graph must be acyclic. A single lesson can target multiple skills, and a skill can be supported by multiple lessons or activities.
 
-### 8.3 Quan sát khác với bằng chứng đủ điều kiện
+### 8.3 Observations vs. Eligible Evidence
 
-| Trường hợp | Có thể lưu SkillObservation? | Được dùng làm evidence trong hồ sơ chính thức? |
+| Case | Can Store `SkillObservation`? | Eligible as Official Profile Evidence? |
 |---|---|---|
-| AI nhận xét một kỹ năng | Có | Không theo chính sách nguồn hiện tại |
-| Giáo viên đã chấm, chưa công bố | Có | Chưa đủ điều kiện |
-| Giáo viên đã công bố nguồn hợp lệ | Có | Có thể, sau kiểm tra điều kiện |
-| Kết quả đáp án đã được chấp nhận và công bố | Có | Có thể, theo mapping kỹ năng và policy |
-| Quan sát thuộc nguồn cũ bị thay thế | Vẫn giữ | Giữ lịch sử; không cộng lại vào hồ sơ mới như nguồn hiện hành |
+| AI observes a skill | Yes | No, under current source policy |
+| Instructor graded, unpublished | Yes | Not yet eligible |
+| Instructor published valid source | Yes | Yes, after eligibility checks |
+| Answer-key result accepted and published | Yes | Yes, per skill mapping and policy |
+| Observation from superseded source | Retained | Preserved for history; not re-counted as current |
 
-Outcome gồm MET, PARTIAL, NOT_MET, NOT_OBSERVED. NOT_OBSERVED nghĩa chưa quan sát được, không phải làm sai. Không có Finding lỗi cũng chưa đủ kết luận MET.
+`SkillObservation` outcomes are `MET`, `PARTIAL`, `NOT_MET`, and `NOT_OBSERVED`. `NOT_OBSERVED` means insufficient signal, not failure. The absence of error findings alone does not establish `MET`.
 
-SkillEvidence lưu evidencePolicyVersion dạng chuỗi, **chưa có FK trực tiếp tới PolicyVersion**. Service cần có quy ước ánh xạ hoặc bổ sung quan hệ nếu cần truy vết chặt hơn khi triển khai. Hai FK ghép hiện tại bảo vệ việc observation và accepted phải thuộc cùng result; chúng không tự kiểm tra điều kiện công bố hay learner.
+`SkillEvidence` stores `evidencePolicyVersion` as a string and **has no direct FK to `PolicyVersion`**. Services need a mapping convention or an added relation if stricter traceability is required. The two composite FKs ensure observation and accepted records share `resultId`; they do not check publication state or learner identity.
 
-### 8.4 Ví dụ theo bài Writing của An
+### 8.4 An's Writing Example
 
-| Quan sát | Nguồn result | W_SUPPORT | Nguồn evidence |
+| Observation | Source Result | `W_SUPPORT` | Evidence Record |
 |---|---|---|---|
-| OBS_AI_SUPPORT | RESULT_AI | PARTIAL | Không đưa vào hồ sơ chính thức |
-| OBS_OLD_SUPPORT | RESULT_TEACHER_OLD | NOT_MET | EVID_OLD nối ACCEPT_OLD |
-| OBS_NEW_SUPPORT | RESULT_TEACHER_NEW | PARTIAL | EVID_NEW nối ACCEPT_NEW |
+| `OBS_AI_SUPPORT` | `RESULT_AI` | `PARTIAL` | Excluded from official profile |
+| `OBS_OLD_SUPPORT` | `RESULT_TEACHER_OLD` | `NOT_MET` | `EVID_OLD` linked to `ACCEPT_OLD` |
+| `OBS_NEW_SUPPORT` | `RESULT_TEACHER_NEW` | `PARTIAL` | `EVID_NEW` linked to `ACCEPT_NEW` |
 
-Trước appeal, profile có thể dùng EVID_OLD. Sau appeal, profile mới chọn EVID_NEW và không cộng cả hai như hai cơ hội làm bài. AI có điểm 6.0 và observation riêng vẫn được giữ, nhưng không có nghĩa nó trở thành nguồn chính thức.
+Before the appeal, the profile uses `EVID_OLD`. After the appeal, the new profile selects `EVID_NEW` without double-counting both as two attempts. AI score `6.0` and its observation remain stored but do not become official evidence.
 
-### 8.5 Ba nghĩa khác nhau của “bằng chứng”
+### 8.5 Three Distinct Meanings of "Evidence"
 
-| Dữ liệu | Câu hỏi nghiệp vụ |
+| Record | Business Question |
 |---|---|
-| FindingAnchor | Nhận xét dựa vào đoạn nào trong bài học viên? |
-| SkillEvidence | Quan sát nào có nguồn đủ điều kiện để tính hồ sơ kỹ năng? |
-| ExplanationCitation | Phần giải thích tham khảo đoạn nào trong kho tài liệu? |
+| `FindingAnchor` | Which span in the learner's submission supports this feedback? |
+| `SkillEvidence` | Which skill observation comes from an eligible source for profile calculation? |
+| `ExplanationCitation` | Which knowledge base chunk supports this explanation? |
 
-Ba khái niệm này liên quan nhưng không thay thế nhau. Một trích dẫn học liệu từ RAG không phải một bài làm mới của học viên.
+These concepts are related but non-interchangeable. A RAG citation from a reference document is not a new learner submission.
 
-## 9. Hồ sơ năng lực
+## 9. Learner Competency Profile
 
-### 9.1 Danh mục bảng
+### 9.1 Table Catalog
 
-| Model / bảng PostgreSQL | Trách nhiệm nghiệp vụ | Quan hệ và định danh chính |
+| Prisma Model / PostgreSQL Table | Business Responsibility | Key Identifiers & Relationships |
 |---|---|---|
-| `PolicyVersion` / `POLICY_VERSION` | Phiên bản quy tắc, config và codeVersion của thuật toán nghiệp vụ | PK `id`; unique `(policyCode, versionNo)`; policyKind phân biệt mục đích. |
-| `LearnerProfileVersion` / `LEARNER_PROFILE_VERSION` | Ảnh chụp hồ sơ của người học, mục tiêu và tập evidence đầu vào | PK `id`; FK learnerId và projectionPolicyId; unique `(learnerId, versionNo)`; có evidenceWatermark. |
-| `LearnerSkillState` / `LEARNER_SKILL_STATE` | Trạng thái một kỹ năng trong một phiên bản hồ sơ | PK ghép `(profileId, skillId)`; có strength, support, evidenceCount và observationStatus. |
-| `ProfileContribution` / `PROFILE_CONTRIBUTION` | Danh sách evidence thật sự đóng góp vào một profile, kèm trọng số | PK ghép `(profileId, evidenceId)`; nối LearnerProfileVersion–SkillEvidence. |
+| `PolicyVersion` / `POLICY_VERSION` | Versioned rules, config, and `codeVersion` for business algorithms | PK `id`; unique `(policyCode, versionNo)`; `policyKind` distinguishes purpose. |
+| `LearnerProfileVersion` / `LEARNER_PROFILE_VERSION` | Snapshot of a learner's profile, goals, and input evidence watermark | PK `id`; FKs `learnerId` and `projectionPolicyId`; unique `(learnerId, versionNo)`. |
+| `LearnerSkillState` / `LEARNER_SKILL_STATE` | State of one skill within a profile version | Composite PK `(profileId, skillId)`; stores `strength`, `support`, `evidenceCount`, and `observationStatus`. |
+| `ProfileContribution` / `PROFILE_CONTRIBUTION` | Exact list of evidence contributing to a profile, with weights | Composite PK `(profileId, evidenceId)`; joins `LearnerProfileVersion`–`SkillEvidence`. |
 
-### 9.2 Luồng tạo hồ sơ
+### 9.2 Profile Projection Flow
 
-1. Worker nhận sự kiện nguồn đã công bố, được thay thế hoặc thay đổi mục tiêu theo policy.
-2. Tìm những accepted phù hợp của đúng học viên; kiểm tra công bố và hiệu lực tại thời điểm dựng hồ sơ.
-3. Với từng `(Attempt, Skill)`, chọn nguồn hợp lệ theo policy, ví dụ revision phù hợp cao nhất đã đủ điều kiện. Không tính toàn bộ revision hoặc nhiều nguồn cho cùng cơ hội.
-4. Loại quan sát không phù hợp để tính strength theo policy; giữ UNKNOWN nếu chưa có quan sát hợp lệ, thay vì mặc định bằng 0.
-5. Áp dụng projectionPolicyId để tính trạng thái kỹ năng.
-6. Tạo LearnerProfileVersion, các LearnerSkillState và ProfileContribution trong một transaction.
-7. Lưu goalSnapshotJson và evidenceWatermark để diễn giải đầu vào. Watermark không thay thế danh sách contribution.
+1. Worker receives an event for a published/superseded source or a policy-relevant goal change.
+2. Query eligible `AcceptedAssessment` records for the learner, verifying publication and active status at projection time.
+3. For each `(Attempt, Skill)`, select one eligible source per policy (e.g., the highest eligible revision). Never count multiple revisions or sources for the same attempt.
+4. Exclude observations ineligible for `strength` calculation per policy; retain `UNKNOWN` when no valid observations exist rather than defaulting to `0`.
+5. Apply `projectionPolicyId` to compute skill states.
+6. Create `LearnerProfileVersion`, `LearnerSkillState`, and `ProfileContribution` in one transaction.
+7. Store `goalSnapshotJson` and `evidenceWatermark` to explain inputs. The watermark does not replace `ProfileContribution`.
 
-Không cập nhật đè profile cũ khi sửa điểm. Giữ profile cũ để truy lại vì sao gợi ý cũ được đưa ra; tạo profile mới phản ánh nguồn hiện hành.
+Never overwrite old profiles when scores change. Keep historical profiles to explain past recommendations; create a new profile version for current state.
 
-### 9.3 Ý nghĩa các chỉ số
+### 9.3 Metric Semantics
 
-- **strength:** mức thể hiện theo công thức nội bộ đã cấu hình, có thể null nếu chưa đủ quan sát phù hợp. Không phải IELTS band.
-- **support:** mức hỗ trợ của dữ liệu theo quy tắc hệ thống, không mặc nhiên là xác suất hoặc khoảng tin cậy thống kê.
-- **evidenceCount:** số evidence được tính theo policy sau khi chọn/lọc nguồn.
-- **observationStatus:** UNKNOWN khi chưa có quan sát hợp lệ; INSUFFICIENT khi còn ít dữ liệu; OBSERVED khi đủ điều kiện của policy. OBSERVED không đồng nghĩa đã thành thạo.
+- **`strength`:** performance level computed by an internal configured formula; nullable when valid observations are insufficient. Not an IELTS band.
+- **`support`:** data sufficiency score per system rules, not a statistical probability or confidence interval.
+- **`evidenceCount`:** count of evidence records included after source selection/filtering.
+- **`observationStatus`:** `UNKNOWN` (no valid observations), `INSUFFICIENT` (too little data), or `OBSERVED` (meets policy threshold). `OBSERVED` does not mean mastered.
 
-**Ví dụ trong sample:** W_SUPPORT ở PROFILE_AN_V2 có strength=0.5, support khoảng 0.3333, evidenceCount=1 và INSUFFICIENT. Kỹ năng suy luận Reading chưa được quan sát có strength=null, evidenceCount=0, UNKNOWN. Đây là chỉ số demo; không được diễn giải là An đạt band 5 hoặc có xác suất thành thạo 50%.
+**Sample example:** In `PROFILE_AN_V2`, `W_SUPPORT` has `strength=0.5`, `support≈0.3333`, `evidenceCount=1`, and `INSUFFICIENT`. An unobserved Reading inference skill has `strength=null`, `evidenceCount=0`, and `UNKNOWN`. These are demo metrics—never interpret `0.5` as Band 5.0 or a 50% mastery probability.
 
-## 10. Gợi ý học tập
+## 10. Learning Recommendations
 
-### 10.1 Danh mục bảng
+### 10.1 Table Catalog
 
-| Model / bảng PostgreSQL | Trách nhiệm nghiệp vụ | Quan hệ và định danh chính |
+| Prisma Model / PostgreSQL Table | Business Responsibility | Key Identifiers & Relationships |
 |---|---|---|
-| `RecommendationRun` / `RECOMMENDATION_RUN` | Một lần tạo gợi ý dựa trên profile và policy cụ thể, giữ context và tập ứng viên | PK `id`; FK ghép profileId/learnerId đảm bảo profile đúng người; FK policyId. |
-| `RecommendationItem` / `RECOMMENDATION_ITEM` | Một mục được đề xuất, thứ hạng, điểm xếp hạng, thành phần điểm, lý do và đích | PK `id`; FK runId và learningItemId; FK ghép tới activity/assignment version khi là practice; unique hạng và learning item trong mỗi run. |
+| `RecommendationRun` / `RECOMMENDATION_RUN` | One recommendation generation run tied to a profile and policy, storing context and candidates | PK `id`; composite FK `(profileId, learnerId)` ensures profile ownership; FK `policyId`. |
+| `RecommendationItem` / `RECOMMENDATION_ITEM` | Recommended item with rank, total score, components, rationale, and target versions | PK `id`; FKs `runId` and `learningItemId`; composite FKs to activity/assignment versions for practice; unique rank and item per run. |
 
-### 10.2 Luồng lựa chọn
+### 10.2 Selection Flow
 
-1. Chọn phiên bản hồ sơ phù hợp và policy gợi ý.
-2. Xác định mục tiêu: thiếu quan sát, cần luyện thêm một kỹ năng, hoặc cần học kỹ năng tiên quyết.
-3. Tìm nội dung qua LearningItemSkill; tham khảo SkillPrerequisite và trạng thái LearnerSkillState.
-4. Lọc quyền truy cập, ghi danh, nội dung công bố, lịch bài giao, quota, điều kiện tiên quyết và nội dung vừa làm theo policy.
-5. Xếp hạng ứng viên; ghi contextSnapshotJson/candidateSnapshotJson vào RecommendationRun.
-6. Tạo RecommendationItem gồm totalScore, scoreComponentsJson, reasonCode, reasonText và targetSnapshotJson.
-7. Với lesson, đích version để null. Với practice, ghim cả targetActivityVersionId và targetAssignmentVersionId đúng LearningItem.
-8. Khi học viên mở gợi ý, kiểm tra lại quyền và điều kiện tại thời điểm thực hiện; snapshot cũ không cấp quyền vĩnh viễn.
+1. Select the appropriate profile version and recommendation policy.
+2. Identify needs: unobserved skills, skills needing practice, or prerequisite gaps.
+3. Find candidate content via `LearningItemSkill`, checking `SkillPrerequisite` and `LearnerSkillState`.
+4. Filter by access rights, enrollment, publication status, assignment schedule, quota, prerequisites, and recency rules.
+5. Rank candidates and persist `contextSnapshotJson` and `candidateSnapshotJson` on `RecommendationRun`.
+6. Create `RecommendationItem` rows with `totalScore`, `scoreComponentsJson`, `reasonCode`, `reasonText`, and `targetSnapshotJson`.
+7. For lessons, target version FKs are `null`. For practice, pin both `targetActivityVersionId` and `targetAssignmentVersionId` matching `learningItemId`.
+8. When the learner opens a recommendation, re-verify permissions and eligibility at execution time; old snapshots do not grant permanent access.
 
-Trong SQL bổ sung hiện có quy tắc rank từ 1 đến 3; đó là giới hạn thiết kế cho các mục được xuất ra, không phải số ứng viên tối đa được xem xét. Policy và giao diện cần thống nhất nếu thay đổi giới hạn này.
+Additional SQL constraints currently cap `rank` between `1` and `3`; this is a design limit on output items, not on evaluated candidates. Policy and UI must stay aligned if this limit changes.
 
-### 10.3 Ví dụ và vòng phản hồi
+### 10.3 Example and Feedback Loop
 
-PROFILE_AN_V2 cho thấy W_SUPPORT mới có một evidence, chưa đủ chắc để kết luận ổn định. Sample đề xuất:
+`PROFILE_AN_V2` shows `W_SUPPORT` has only one evidence record, insufficient for a stable conclusion. Sample recommendations:
 
-| Hạng | LearningItem | Lý do |
+| Rank | LearningItem | Reason |
 |---|---|---|
-| 1 | WRITING_2 — đề mới về giao thông công cộng | Cần thêm cơ hội quan sát khả năng phát triển luận điểm |
-| 2 | LESSON_SUPPORT — hướng dẫn dùng ví dụ | Hỗ trợ cách giải thích liên hệ giữa ví dụ và luận điểm |
+| 1 | `WRITING_2` — new prompt on public transport | Needs another opportunity to observe argument support |
+| 2 | `LESSON_SUPPORT` — guide on using examples | Reinforces linking examples to main claims |
 
-An bắt đầu WRITING_2, tạo Attempt mới có recommendationItemId trỏ mục hạng 1 và các version trùng đích đã ghim. Service còn phải kiểm tra người nhận gợi ý đúng là An; FK đích version không tự bảo vệ toàn bộ quyền người học.
+An starts `WRITING_2`, creating a new `Attempt` with `recommendationItemId` pointing to rank 1 and matching pinned versions. The service must verify the recommendation belongs to An; version FKs alone do not enforce learner ownership.
 
-Sau khi nộp, được chấm và có nguồn hợp lệ, dữ liệu mới có thể tạo evidence → profile mới → lần gợi ý mới. Chỉ nhấn mở gợi ý hoặc lưu nháp chưa chứng minh recommendation hiệu quả.
+After submission, grading, and source acceptance, new evidence flows into a new profile and subsequent recommendation run. Opening a recommendation or saving a draft does not prove recommendation effectiveness.
 
-Schema hiện truy được việc bắt đầu practice từ recommendation qua Attempt. Nó chưa có bảng riêng ghi mọi impression/click/rating của gợi ý hoặc attribution cho việc mở lesson; nếu cần đo các hành vi này phải thiết kế thêm cách ghi nhận.
+The schema tracks practice starts from recommendations via `Attempt`. It has no dedicated table for impressions, clicks, ratings, or lesson-open attribution; tracking those requires additional instrumentation.
 
-## 11. Thảo luận, thông báo, kiểm duyệt và sự kiện
+## 11. Discussions, Notifications, Moderation, and Events
 
-### 11.1 Danh mục bảng
+### 11.1 Table Catalog
 
-| Model / bảng PostgreSQL | Trách nhiệm nghiệp vụ | Quan hệ và định danh chính |
+| Prisma Model / PostgreSQL Table | Business Responsibility | Key Identifiers & Relationships |
 |---|---|---|
-| `DiscussionThread` / `DISCUSSION_THREAD` | Chủ đề thảo luận trong khóa, có thể gắn với một mục nội dung | PK `id`; FK courseId, creatorId và contextItemId tùy chọn. |
-| `DiscussionPost` / `DISCUSSION_POST` | Nội dung trao đổi, người viết, trạng thái và trả lời lồng nhau | PK `id`; FK threadId, authorId; parentPostId tự tham chiếu tùy chọn. |
-| `Notification` / `NOTIFICATION` | Thông báo trong ứng dụng cho một người, có trạng thái đọc | PK `id`; FK recipientId; navigationPath và contextSnapshotJson mô tả điều hướng/ngữ cảnh. |
-| `ModerationReport` / `MODERATION_REPORT` | Báo cáo một khóa, nội dung hoặc post; quyết định xử lý | PK `id`; FK reporterId/resolverId và một đích Course/LearningItem/DiscussionPost theo quy tắc nghiệp vụ. |
-| `OutboxEvent` / `OUTBOX_EVENT` | Sự kiện cần chuyển cho xử lý nền, giữ trạng thái chuyển và số lần thử | PK `id`; eventType, aggregateType/Id/Version và payloadJson; aggregateId không phải FK đa hình được database kiểm tra. |
-| `AuditEvent` / `AUDIT_EVENT` | Nhật ký người thực hiện, hành động, đối tượng và thay đổi trước/sau | PK `id`; actorId tùy chọn trỏ User; entityType/entityKey xác định đối tượng theo quy ước, không phải FK tới mọi bảng. |
+| `DiscussionThread` / `DISCUSSION_THREAD` | Course discussion thread, optionally tied to a learning item | PK `id`; FKs `courseId`, `creatorId`, and optional `contextItemId`. |
+| `DiscussionPost` / `DISCUSSION_POST` | Post content, author, status, and nested replies | PK `id`; FKs `threadId`, `authorId`; optional self-FK `parentPostId`. |
+| `Notification` / `NOTIFICATION` | In-app user notification with read status | PK `id`; FK `recipientId`; `navigationPath` and `contextSnapshotJson` describe target/context. |
+| `ModerationReport` / `MODERATION_REPORT` | Report against a course, learning item, or post, with resolution | PK `id`; FKs `reporterId`, `resolverId`, and exactly one target (`Course`, `LearningItem`, or `DiscussionPost`). |
+| `OutboxEvent` / `OUTBOX_EVENT` | Background dispatch event with delivery status and retry count | PK `id`; `eventType`, `aggregateType`/`Id`/`Version`, and `payloadJson`; `aggregateId` is not a DB-enforced polymorphic FK. |
+| `AuditEvent` / `AUDIT_EVENT` | Audit log of actor, action, target, and before/after state | PK `id`; optional `actorId` to `User`; `entityType`/`entityKey` identify targets by convention, not FKs. |
 
-### 11.2 Ví dụ trao đổi và kiểm duyệt
+### 11.2 Discussion and Moderation Example
 
-An tạo thread trong C1, contextItemId trỏ bài Writing. Mai trả lời bằng DiscussionPost; parentPostId nếu có phải thuộc cùng thread. Một post của Bình bị báo cáo: ModerationReport trỏ postId, ghi người báo cáo; admin xử lý, cập nhật trạng thái post và lưu lý do/kết quả xử lý.
+An creates a thread in `C1` with `contextItemId` pointing to a Writing activity. Mai replies with a `DiscussionPost`; any `parentPostId` must belong to the same thread. A post by Binh is reported: `ModerationReport` references `postId` and `reporterId`; an admin resolves it, updates post status, and records rationale/outcome.
 
-Mỗi report chỉ có một đích theo thiết kế. Ẩn bài đăng không đòi hỏi xóa thread và các phản hồi lịch sử. Quyền xem nội dung bị ẩn do service kiểm tra.
+Each report targets exactly one entity by design. Hiding a post does not require deleting the thread or historical replies. Visibility of hidden content is enforced by the service.
 
-### 11.3 Outbox, thông báo và audit có mục đích khác nhau
+### 11.3 Distinct Roles of Outbox, Notifications, and Audit
 
-Ví dụ công bố kết quả Writing:
+Publishing a Writing result:
 
-1. Transaction lưu accepted hiện hành và một OutboxEvent với loại sự kiện được ứng dụng quy ước.
-2. Dispatcher đọc sự kiện, chuyển công việc tới queue bằng ID ổn định.
-3. Worker xử lý evidence/profile hoặc tạo Notification theo trách nhiệm.
-4. AuditEvent ghi ai đã công bố kết quả và đối tượng liên quan.
+1. Transaction commits the current `AcceptedAssessment` and an `OutboxEvent` with an application-defined `eventType`.
+2. Dispatcher reads the event and enqueues a job using a stable ID.
+3. Worker processes evidence/profile updates or creates a `Notification` per its responsibility.
+4. `AuditEvent` records who published the result and which entity changed.
 
-Outbox giúp công việc cần thực hiện được lưu cùng thay đổi nghiệp vụ. Nó không tự bảo đảm xử lý đúng một lần; worker phải chống trùng khi thông điệp được gửi lại hoặc tiến trình chết giữa các bước. DISPATCHED chỉ xác nhận đã chuyển theo cơ chế của dispatcher, không mặc nhiên xác nhận mọi tác vụ phía sau đã hoàn tất.
+The outbox ensures background work is persisted atomically with domain changes. It does not guarantee exactly-once execution; workers must be idempotent against duplicate deliveries or mid-flight crashes. `DISPATCHED` only confirms handoff by the dispatcher, not completion of downstream tasks.
 
-Notification là dữ liệu người dùng nhìn thấy; AuditEvent phục vụ truy vết; OutboxEvent phục vụ điều phối. Không dùng một bảng thay cả ba trách nhiệm.
+`Notification` is user-facing data; `AuditEvent` is for compliance/traceability; `OutboxEvent` is for asynchronous orchestration. Never conflate these three tables.
 
-## 12. RAG và giải thích có nguồn
+## 12. RAG and Cited Explanations
 
-### 12.1 Danh mục bảng
+### 12.1 Table Catalog
 
-| Model / bảng PostgreSQL | Trách nhiệm nghiệp vụ | Quan hệ và định danh chính |
+| Prisma Model / PostgreSQL Table | Business Responsibility | Key Identifiers & Relationships |
 |---|---|---|
-| `KnowledgeDocument` / `KNOWLEDGE_DOCUMENT` | Tài liệu tri thức thuộc khóa, chủ sở hữu, trạng thái và phạm vi xem | PK `id`; FK courseId, ownerId và sourceItemId tùy chọn. |
-| `KnowledgeDocumentVersion` / `KNOWLEDGE_DOCUMENT_VERSION` | Nội dung tài liệu tại một phiên bản, hash và tệp nguồn tùy chọn | PK `id`; FK documentId và fileAssetId tùy chọn; unique `(documentId, versionNo)`. |
-| `KnowledgeChunk` / `KNOWLEDGE_CHUNK` | Một đoạn được chia từ phiên bản tài liệu, text và embedding tùy chọn | PK `id`; FK documentVersionId; unique `(documentVersionId, chunkNo)`; giữ model/config embedding. |
-| `FeedbackExplanation` / `FEEDBACK_EXPLANATION` | Một lượt hỏi–giải thích cho học viên, có ngữ cảnh revision/finding tùy chọn | PK `id`; FK learnerId, promptVersionId và revisionId/findingId tùy chọn; lưu provider/model và retrievalSnapshotJson. |
-| `ExplanationCitation` / `EXPLANATION_CITATION` | Trích dẫn trong một giải thích, ghim đoạn tài liệu đã dùng | PK ghép `(explanationId, citationNo)`; FK explanationId và chunkId; lưu exactQuote. |
+| `KnowledgeDocument` / `KNOWLEDGE_DOCUMENT` | Course knowledge document, owner, status, and visibility scope | PK `id`; FKs `courseId`, `ownerId`, and optional `sourceItemId`. |
+| `KnowledgeDocumentVersion` / `KNOWLEDGE_DOCUMENT_VERSION` | Versioned document content, hash, and optional source file | PK `id`; FKs `documentId` and optional `fileAssetId`; unique `(documentId, versionNo)`. |
+| `KnowledgeChunk` / `KNOWLEDGE_CHUNK` | Chunk split from a document version, text, and optional embedding | PK `id`; FK `documentVersionId`; unique `(documentVersionId, chunkNo)`; stores embedding model/config. |
+| `FeedbackExplanation` / `FEEDBACK_EXPLANATION` | Learner Q&A explanation turn, optionally scoped to a revision/finding | PK `id`; FKs `learnerId`, `promptVersionId`, and optional `revisionId`/`findingId`; stores provider/model and `retrievalSnapshotJson`. |
+| `ExplanationCitation` / `EXPLANATION_CITATION` | Citation in an explanation pinning the source chunk | Composite PK `(explanationId, citationNo)`; FKs `explanationId` and `chunkId`; stores `exactQuote`. |
 
-### 12.2 Luồng dữ liệu
+### 12.2 Data Flow
 
-1. Giáo viên tạo KnowledgeDocument cho học liệu được phép sử dụng.
-2. Tạo KnowledgeDocumentVersion chứa textSnapshot cố định và nguồn file nếu có.
-3. Chia nội dung thành KnowledgeChunk; tạo embedding bằng cấu hình được chọn khi triển khai retrieval.
-4. An hỏi về một Finding; backend kiểm tra quyền và lọc tài liệu được phép xem trước khi retrieval.
-5. Chọn các chunk phù hợp, đưa vào prompt giải thích; lưu FeedbackExplanation với retrievalSnapshotJson.
-6. Lưu ExplanationCitation tới đúng chunk, phiên bản tài liệu và đoạn trích để người học kiểm tra nguồn.
+1. Instructor creates a `KnowledgeDocument` for approved reference material.
+2. Create a `KnowledgeDocumentVersion` holding immutable `textSnapshot` and optional source file.
+3. Split content into `KnowledgeChunk` rows and generate embeddings with the configured model.
+4. An asks about a `Finding`; the backend verifies permissions and filters accessible documents before retrieval.
+5. Select relevant chunks, inject them into the explanation prompt, and save `FeedbackExplanation` with `retrievalSnapshotJson`.
+6. Save `ExplanationCitation` rows pointing to the exact chunk, document version, and quote for learner verification.
 
-Ví dụ: Finding nói “Ví dụ đã có nhưng liên hệ với luận điểm chưa rõ”. Phần giải thích trích một chunk từ bài học LESSON_SUPPORT hướng dẫn viết câu liên hệ. Citation chứng minh nguồn của lời giải thích; anchor chỉ câu trong bài An; SkillEvidence quyết định có cập nhật hồ sơ hay không.
+**Example:** A `Finding` states, "Example provided, but the link to the main claim is unclear." The explanation cites a chunk from `LESSON_SUPPORT` on writing linking sentences. `ExplanationCitation` proves the explanation's source; `FindingAnchor` locates the sentence in An's essay; `SkillEvidence` governs profile updates.
 
-RAG không bắt buộc cho chấm đáp án hoặc luồng giáo viên xác nhận. FeedbackExplanation không được tự thay điểm, công bố một kết quả mới hoặc tạo evidence. Mọi thay đổi điểm phải đi qua luồng Assessment/Review tương ứng.
+RAG is not required for answer-key grading or instructor sign-off. `FeedbackExplanation` must never alter scores, publish results, or generate evidence. All score changes must go through Assessment/Review flows.
 
-KnowledgeChunk.embedding dùng kiểu vector mở rộng của PostgreSQL. Server phải có pgvector và database phải bật extension trước migration tạo cột. Dimension, embedding model, cách chunk và chỉ mục cần được chốt khi implement; schema hiện không tự định nghĩa một cấu hình retrieval hoàn chỉnh.
+`KnowledgeChunk.embedding` uses PostgreSQL's `vector` type. The server must have `pgvector` installed and enabled before running the migration. Vector dimensions, embedding model, chunking strategy, and indexes must be finalized at implementation time; the schema does not define a complete retrieval configuration.
 
-## 13. Trạng thái và ranh giới transaction
+## 13. States and Transaction Boundaries
 
-### 13.1 Các trạng thái chính
+### 13.1 Core State Enums and Fields
 
-Các giá trị dưới đây có trong schema; đường chuyển được mô tả là quy tắc nghiệp vụ cần được service thực thi, không phải database tự chạy workflow.
+These values exist in the schema; state transitions are business rules enforced by services, not automated database workflows.
 
-| Đối tượng | Giá trị/trường trạng thái | Diễn giải |
+| Entity | State Values / Field | Meaning |
 |---|---|---|
-| User | ACTIVE, SUSPENDED, CLOSED | Cho phép hoạt động, đình chỉ, đóng tài khoản theo quyền |
-| InstructorApplication | PENDING, APPROVED, REJECTED | Chờ duyệt và kết quả duyệt |
-| Nội dung công bố | DRAFT, PUBLISHED, HIDDEN, ARCHIVED | Soạn, công bố, ẩn hoặc lưu trữ; version có publishedAt dùng mốc công bố riêng |
-| Attempt | IN_PROGRESS, SUBMITTED, FINISHED, CANCELLED | Đang làm, đã nộp, kết thúc cơ hội làm hoặc hủy; FINISHED không được dùng thay trạng thái công bố điểm |
-| GradingRun | QUEUED, RUNNING, COMPLETED, FAILED | Trạng thái công việc AI; retry cần quy tắc lease/token rõ ràng |
-| ProviderAttempt | SUCCESS, REFUSED, INCOMPLETE, INVALID, ERROR | Kết quả từng lần gọi provider |
-| AiResult | PASSED, FLAGGED | Chất lượng/validation theo quy tắc hệ thống, không phải kết quả accepted |
-| ReviewCase | PENDING, CLAIMED, CONFIRMED, CANCELLED | Chờ xử lý, đã nhận, đã quyết định, hủy |
-| Appeal | PENDING, IN_REVIEW, RESOLVED, REJECTED | Chờ tiếp nhận, đang xem, đã giải quyết hoặc từ chối |
-| SkillObservation | MET, PARTIAL, NOT_MET, NOT_OBSERVED | Kết luận quan sát ở một bài, không phải trạng thái xử lý công việc |
-| LearnerSkillState | UNKNOWN, INSUFFICIENT, OBSERVED | Mức đủ dữ liệu trong một profile |
-| ModerationReport | PENDING, RESOLVED, DISMISSED | Chờ xử lý, đã xử lý hoặc bác báo cáo |
-| OutboxEvent | PENDING, DISPATCHED, FAILED | Trạng thái chuyển sự kiện theo dispatcher |
+| `User` | `ACTIVE`, `SUSPENDED`, `CLOSED` | Active, suspended, or closed account |
+| `InstructorApplication` | `PENDING`, `APPROVED`, `REJECTED` | Pending review and decision outcomes |
+| Publishable content | `DRAFT`, `PUBLISHED`, `HIDDEN`, `ARCHIVED` | Authoring, live, hidden, or archived; versions have separate `publishedAt` timestamps |
+| `Attempt` | `IN_PROGRESS`, `SUBMITTED`, `FINISHED`, `CANCELLED` | Active, submitted, completed, or cancelled; `FINISHED` does not indicate score publication |
+| `GradingRun` | `QUEUED`, `RUNNING`, `COMPLETED`, `FAILED` | AI job lifecycle; retries require explicit lease/token rules |
+| `ProviderAttempt` | `SUCCESS`, `REFUSED`, `INCOMPLETE`, `INVALID`, `ERROR` | Outcome of an individual provider call |
+| `AiResult` | `PASSED`, `FLAGGED` | System validation/quality status, not acceptance status |
+| `ReviewCase` | `PENDING`, `CLAIMED`, `CONFIRMED`, `CANCELLED` | Awaiting pickup, claimed, decided, or cancelled |
+| `Appeal` | `PENDING`, `IN_REVIEW`, `RESOLVED`, `REJECTED` | Submitted, under review, resolved, or rejected |
+| `SkillObservation` | `MET`, `PARTIAL`, `NOT_MET`, `NOT_OBSERVED` | Skill outcome on one result, not a job status |
+| `LearnerSkillState` | `UNKNOWN`, `INSUFFICIENT`, `OBSERVED` | Data sufficiency level in a profile |
+| `ModerationReport` | `PENDING`, `RESOLVED`, `DISMISSED` | Open, actioned, or dismissed report |
+| `OutboxEvent` | `PENDING`, `DISPATCHED`, `FAILED` | Dispatcher delivery state |
 
-Enrollment.status, LessonProgress.status, DiscussionThread.status và DiscussionPost.status hiện là String, không phải enum. Service cần danh mục giá trị và quy tắc chuyển thống nhất; không tự suy ra một giá trị là hợp lệ chỉ vì cột cho lưu chuỗi.
+`Enrollment.status`, `LessonProgress.status`, `DiscussionThread.status`, and `DiscussionPost.status` are currently `String` fields, not enums. Services must enforce canonical value sets and transition rules rather than accepting arbitrary strings.
 
-### 13.2 Các nhóm ghi cần nguyên tử
+### 13.2 Atomic Write Groups
 
-| Hành động | Nhóm dữ liệu nên được ghi cùng transaction |
+| Action | Records Written in the Same Transaction |
 |---|---|
-| Tạo nội dung | LearningItem và đúng Lesson/PracticeActivity; dữ liệu con bắt buộc |
-| Duyệt giáo viên | Quyết định InstructorApplication và cấp quyền tương ứng theo policy |
-| Bắt đầu làm | Kiểm tra/cấp attemptNo, quota và tạo Attempt trong cơ chế đồng thời phù hợp |
-| Nộp bài | Revision, paragraphs hoặc responses/selections, cập nhật Attempt; GradingRun/outbox nếu cần AI |
-| Lưu chấm đáp án | AssessmentResult, AnswerKeyResult, QuestionMark và dữ liệu kết quả cần nhất quán |
-| Lưu output AI | AssessmentResult, AiResult, CriterionScore và nhận xét/quan sát được chấp nhận bởi validator |
-| Giáo viên quyết định | ReviewDecision, AssessmentResult, TeacherResult và các dòng chi tiết |
-| Công bố/thay nguồn | Cập nhật current cũ, accepted mới, mốc công bố và outbox |
-| Dựng hồ sơ | LearnerProfileVersion, ProfileContribution và LearnerSkillState |
-| Tạo gợi ý | RecommendationRun và các RecommendationItem |
+| Create content | `LearningItem` and matching `Lesson` or `PracticeActivity`, plus required child records |
+| Approve instructor | `InstructorApplication` decision and corresponding role grant per policy |
+| Start attempt | Quota/`attemptNo` check and `Attempt` creation under appropriate concurrency control |
+| Submit attempt | `SubmissionRevision`, paragraphs or responses/selections, `Attempt` update; `GradingRun`/outbox if AI-graded |
+| Save answer-key grade | `AssessmentResult`, `AnswerKeyResult`, `QuestionMark`, and related result rows |
+| Save AI output | `AssessmentResult`, `AiResult`, `CriterionScore`, and validated findings/observations |
+| Instructor decision | `ReviewDecision`, `AssessmentResult`, `TeacherResult`, and detail rows |
+| Publish / replace source | Clear old `isCurrent`, insert/update new `AcceptedAssessment`, `publishedAt`, and `OutboxEvent` |
+| Build profile | `LearnerProfileVersion`, `ProfileContribution`, and `LearnerSkillState` |
+| Generate recommendations | `RecommendationRun` and `RecommendationItem` rows |
 
-Không giữ transaction database mở trong thời gian chờ provider AI trả lời. Tách claim công việc, gọi mạng và lưu kết quả; khi ghi lại phải xác minh worker còn quyền xử lý bằng token/trạng thái phù hợp.
+Never hold a database transaction open while waiting for an AI provider response. Separate job claiming, network calls, and result persistence; verify the worker still holds a valid lease/token before writing results.
 
-## 14. Quy tắc toàn vẹn và giới hạn hiện tại
+## 14. Integrity Rules and Current Limitations
 
-### 14.1 Phân biệt nơi thực thi quy tắc
+### 14.1 Enforcement Layers
 
-| Lớp | Bảo vệ những gì? | Không tự bảo vệ những gì? |
+| Layer | What It Enforces | What It Does Not Enforce |
 |---|---|---|
-| Prisma schema và migration tương ứng | Kiểu, nullability, PK, unique, FK đơn/ghép | Quyền truy cập, toàn bộ ngữ cảnh xuyên nhiều bảng, quy trình công bố và chất lượng điểm |
-| Migration ràng buộc nghiệp vụ | 17 CHECK, 3 partial unique index và trigger cho hai nhóm cha–con theo thiết kế | Tính đúng của AI, nội dung trích dẫn, chọn evidence, công thức profile, quyền người dùng |
-| Service/worker và transaction | Điều kiện nghiệp vụ, quyền, đồng thời, idempotency, thuật toán | Phải được implement; một tài liệu hoặc comment schema không tự tạo kiểm tra |
+| Prisma schema & migrations | Types, nullability, PKs, uniques, single/composite FKs | Permissions, cross-table business context, publication workflows, score quality |
+| Domain constraints migration | 17 CHECK constraints, 3 partial unique indexes, and triggers for two parent–subtype pairs | AI accuracy, quote validity, evidence selection, profile math, user authorization |
+| Services, workers & transactions | Business rules, authZ, concurrency, idempotency, algorithms | Must be implemented in code; docs or schema comments do not enforce rules at runtime |
 
-Repository đã có [migration ràng buộc nghiệp vụ](../../backend/prisma/migrations/20261025000000_enforce_domain_constraints/migration.sql) chứa các CHECK, partial unique index và trigger nói trên. Áp dụng bằng `npx prisma migrate deploy` từ `backend/`, không chạy lại SQL thủ công. Tài liệu này không kiểm tra catalog database đang chạy nên không khẳng định migration đã được áp dụng tại đó. Migration chuyển schema trước đó xóa bảng legacy; cần backup và kế hoạch chuyển dữ liệu nếu database có dữ liệu cần giữ.
+The repository includes the [domain constraints migration](../../backend/prisma/migrations/20261025000000_enforce_domain_constraints/migration.sql) containing the CHECK constraints, partial unique indexes, and triggers above. Apply via `npx prisma migrate deploy` from `backend/`; do not run SQL manually. This document does not inspect any live database catalog and makes no claim about whether migrations have been applied to a specific environment. Prior schema migrations dropped legacy tables; back up and plan data migration if retaining existing data.
 
-### 14.2 Các điều kiện nghiệp vụ quan trọng
+### 14.2 Critical Business Invariants
 
-1. **Đúng khóa:** lesson, activity, assignment, enrollment, progress và ngữ cảnh thảo luận phải thuộc khóa phù hợp. Có FK tồn tại không thay thế kiểm tra quyền.
-2. **Đúng version:** Attempt giữ đề và chính sách đã ghim; cấu hình chấm và rubric phải phù hợp với bài giao.
-3. **Đúng câu:** response thuộc item của đề đang làm; option thuộc câu hỏi đó; key entry, result và response phải cùng ngữ cảnh.
-4. **Đúng nội dung theo mode:** Writing có text, Speaking có audio, OBJECTIVE có responses theo thiết kế; không dùng payload lẫn loại.
-5. **Đúng nguồn:** accepted chỉ cho TEACHER/ANSWER_KEY; đúng một loại con phù hợp cho mỗi AssessmentResult và LearningItem.
-6. **Đúng thời điểm:** đã accepted chưa đồng nghĩa đã published; người học chỉ đọc provisional/chính thức theo release policy.
-7. **Đúng evidence:** nguồn đã công bố, đúng learner, đủ điều kiện và không nhân đôi cùng Attempt–Skill khi dựng hồ sơ.
-8. **Không nhầm thiếu dữ liệu với yếu:** UNKNOWN/NOT_OBSERVED không quy thành điểm 0; thông báo thiếu quan sát phải khác kết luận kỹ năng yếu.
-9. **Đúng đích gợi ý:** practice ghim cả hai version; lesson không có đích practice; khi bắt đầu phải kiểm tra lại điều kiện và người học.
-10. **Không mất lịch sử:** bản nộp/kết quả/version đã sử dụng không sửa đè tùy tiện; điều chỉnh tạo bản mới và giữ quan hệ thay thế.
-11. **Không trùng công việc:** requestKey, unique, transaction và xử lý sự kiện lặp phải được phối hợp; queue không tự giải quyết idempotency.
-12. **Không có chu trình sai:** tiên quyết kỹ năng, reply và supersedes phải được kiểm tra đúng ngữ cảnh và không có vòng lặp.
+1. **Course alignment:** lessons, activities, assignments, enrollments, progress, and discussion contexts must belong to the appropriate course. Existing FKs do not replace authorization checks.
+2. **Version pinning:** attempts retain their pinned activity and assignment versions; grading configs and rubrics must align with the assignment.
+3. **Item alignment:** responses belong to items in the attempted activity version; options belong to that question; key entries, results, and responses share context.
+4. **Mode-specific payloads:** Writing has text, Speaking has audio, `OBJECTIVE` has item responses; do not mix payload types.
+5. **Valid sources:** only `TEACHER` and `ANSWER_KEY` may be accepted; each `AssessmentResult` and `LearningItem` has exactly one matching subtype.
+6. **Release timing:** accepted does not mean published; learners see provisional or official results strictly per release policy.
+7. **Valid evidence:** sources must be published, match the learner, meet eligibility rules, and never double-count the same `(Attempt, Skill)` in a profile.
+8. **Missing data vs. weakness:** `UNKNOWN`/`NOT_OBSERVED` must not be coerced to `0`; distinguish insufficient signal from low competency.
+9. **Recommendation targets:** practice recommendations pin both versions; lessons have no practice targets; re-validate learner and eligibility when starting.
+10. **Immutable history:** used submissions, results, and versions are not overwritten; corrections create new versions with replacement links.
+11. **Idempotent jobs:** combine `requestKey`, unique constraints, transactions, and duplicate-event handling; queues alone do not guarantee idempotency.
+12. **Acyclic graphs:** skill prerequisites, nested replies, and `supersedesId` chains must be validated for context and cycle-freedom.
 
-### 14.3 Ràng buộc nâng cao có chủ đích
+### 14.3 Intentional Advanced Constraints
 
-- Một `(id, kind, revisionId)` tuy chứa ID duy nhất vẫn được dùng làm khóa tham chiếu để bảo vệ đúng nguồn và revision ở bảng loại con.
-- SkillEvidence có hai FK ghép cùng resultId để không gắn observation của result A với accepted của result B.
-- CriterionScore tham chiếu đồng thời rubricVersion của result và criterion để không chấm bằng tiêu chí của rubric khác.
-- Unique current theo điều kiện phải cho phép nhiều bản lịch sử không current. Không thay bằng unique `(revisionId, isCurrent)` vì cách đó còn vô tình chỉ cho một dòng lịch sử false.
-- onDelete/onUpdate Restrict bảo vệ bản ghi đang được tham chiếu, nhưng không tự cấm mọi UPDATE hoặc DELETE trên toàn bộ lịch sử. Muốn bất biến cần service/quyền database phù hợp.
+- Composite `(id, kind, revisionId)` keys are used as FK targets even though `id` is unique, ensuring subtypes match the parent's source kind and revision.
+- `SkillEvidence` uses two composite FKs sharing `resultId` so an observation from result A cannot pair with an acceptance of result B.
+- `CriterionScore` references `rubricVersion` from both the result and the criterion, preventing cross-rubric scoring.
+- Conditional unique indexes on `isCurrent` allow multiple historical `false` rows. Never replace them with `UNIQUE (revisionId, isCurrent)`, which would allow only one historical `false` row.
+- `onDelete`/`onUpdate Restrict` protects referenced records from deletion/key-mutation, but does not prevent all `UPDATE` or `DELETE` statements on historical rows. Immutability requires service logic or database privileges.
 
-### 14.4 Kiểu dữ liệu và dữ liệu có cấu trúc
+### 14.4 Data Types and Structured Fields
 
-- UUID dùng cho ID nghiệp vụ. Bảng nối dùng khóa ghép khi không cần ID riêng.
-- Decimal dùng cho điểm và trọng số; strength/support cần kiểm tra miền giá trị theo policy. Tránh coi kiểu Decimal đã tự giới hạn 0–1.
-- Timestamptz lưu thời điểm; giao diện hiển thị theo múi giờ. targetExamDate là ngày lịch, cần xử lý khác một thời điểm chính xác.
-- JSON lưu cấu hình, snapshot, payload nháp và output provider. JSON phải có schema/validator theo từng loại; tên trường JSON không tự là FK.
-- Hash hỗ trợ nhận diện nội dung và đầu vào, không tự chứng minh chất lượng chấm hoặc quyền truy cập.
-- Raw response, nội dung bài làm, token phiên và audit có dữ liệu nhạy cảm: cần phân quyền đọc và chính sách lưu giữ phù hợp; không trả toàn bộ log provider ra frontend.
+- UUIDs are used for business entities. Join tables use composite PKs when no surrogate ID is needed.
+- `Decimal` stores scores and weights; `strength`/`support` bounds must be enforced by policy—`Decimal` alone does not restrict values to `0–1`.
+- `Timestamptz` stores instants; UI formats per user timezone. `targetExamDate` is a calendar date and must be handled differently from an instant.
+- JSON columns store configs, snapshots, draft payloads, and provider outputs. Each JSON shape needs an explicit validator; JSON keys are not FKs.
+- Hashes aid content/input deduplication and identification; they do not prove grading quality or access rights.
+- Raw provider responses, submission text, session tokens, and audit logs contain sensitive data: enforce read access control and retention policies; never expose raw provider logs to the frontend.
 
-## 15. Các đường truy xuất nghiệp vụ thường gặp
+## 15. Common Business Query Paths
 
-Các chuỗi dưới đây là đường nối dữ liệu để đọc, không phải khẳng định tất cả đều là một FK trực tiếp.
+These paths show logical data traversal; not every hop is a single direct FK.
 
-| Nhu cầu | Đường truy xuất |
+| Query Need | Traversal Path |
 |---|---|
-| An học những khóa nào? | User → Enrollment → Course |
-| Ai được dạy khóa C1? | Course → CourseInstructor → User; kiểm tra thêm UserRole và trạng thái |
-| Nội dung và tiến độ của An trong khóa? | Course → Chapter/LearningItem → Lesson; Enrollment → LessonProgress |
-| An đã làm chính xác đề nào? | Attempt → AssignmentVersion → ActivityVersion; ActivityVersion → AssessmentItem → QuestionVersion |
-| An đã trả lời gì? | Attempt → SubmissionRevision → ItemResponse → ResponseSelection/QuestionOption; Writing đọc writingText; Speaking đọc audioAssetId |
-| Vì sao Reading đạt 1/2? | AssessmentResult → AnswerKeyResult → QuestionMark → ItemResponse và AnswerKeyEntry → AnswerKeyVersion |
-| AI dùng cấu hình nào? | AiResult → GradingRun → GradingConfig → PromptVersion/RubricVersion; GradingRun → ProviderAttempt |
-| Ai quyết định điểm giáo viên? | TeacherResult → ReviewDecision → User; ReviewDecision → ReviewCase → SubmissionRevision |
-| Kết quả chính thức nào đang có hiệu lực? | Revision → AcceptedAssessment đã công bố/isCurrent → AssessmentResult; vẫn phải tôn trọng release policy |
-| Vì sao điểm bị đổi? | AcceptedAssessment.supersedes; ReviewDecision.supersedes; Appeal → ReviewCase và các quyết định liên quan |
-| Nhận xét nằm ở đâu trong bài? | AssessmentResult → Finding → FindingAnchor → RevisionParagraph |
-| Vì sao hồ sơ nhận định một kỹ năng như vậy? | LearnerSkillState → LearnerProfileVersion → ProfileContribution → SkillEvidence → SkillObservation/AcceptedAssessment → AssessmentResult → Revision → Attempt |
-| Vì sao bài này được gợi ý? | RecommendationItem → RecommendationRun → LearnerProfileVersion/PolicyVersion; xem context, ứng viên, scoreComponents và reason |
-| Học viên có bắt đầu từ gợi ý không? | Attempt.recommendationItemId → RecommendationItem → RecommendationRun; kiểm tra learner và đích version |
-| Giải thích dựa vào tài liệu nào? | FeedbackExplanation → ExplanationCitation → KnowledgeChunk → KnowledgeDocumentVersion → KnowledgeDocument |
-| Ai đã sửa/công bố dữ liệu? | AuditEvent theo actorId và entityType/entityKey; đối chiếu các mốc và bản ghi nghiệp vụ |
+| Which courses is An enrolled in? | `User` → `Enrollment` → `Course` |
+| Who can teach course `C1`? | `Course` → `CourseInstructor` → `User` (plus `UserRole` and status checks) |
+| An's content and progress in a course? | `Course` → `Chapter`/`LearningItem` → `Lesson`; `Enrollment` → `LessonProgress` |
+| Exact prompt/questions An attempted? | `Attempt` → `AssignmentVersion` → `ActivityVersion`; `ActivityVersion` → `AssessmentItem` → `QuestionVersion` |
+| What did An submit? | `Attempt` → `SubmissionRevision` → `ItemResponse` → `ResponseSelection`/`QuestionOption`; Writing reads `writingText`; Speaking reads `audioAssetId` |
+| Why did Reading score 1/2? | `AssessmentResult` → `AnswerKeyResult` → `QuestionMark` → `ItemResponse` and `AnswerKeyEntry` → `AnswerKeyVersion` |
+| Which config did AI use? | `AiResult` → `GradingRun` → `GradingConfig` → `PromptVersion`/`RubricVersion`; `GradingRun` → `ProviderAttempt` |
+| Who decided the instructor score? | `TeacherResult` → `ReviewDecision` → `User`; `ReviewDecision` → `ReviewCase` → `SubmissionRevision` |
+| Which official result is active? | `SubmissionRevision` → published/current `AcceptedAssessment` → `AssessmentResult` (subject to release policy) |
+| Why did a score change? | `AcceptedAssessment.supersedes`; `ReviewDecision.supersedes`; `Appeal` → `ReviewCase` and related decisions |
+| Where is feedback anchored in the essay? | `AssessmentResult` → `Finding` → `FindingAnchor` → `RevisionParagraph` |
+| Why does the profile rate a skill this way? | `LearnerSkillState` → `LearnerProfileVersion` → `ProfileContribution` → `SkillEvidence` → `SkillObservation`/`AcceptedAssessment` → `AssessmentResult` → `SubmissionRevision` → `Attempt` |
+| Why was this item recommended? | `RecommendationItem` → `RecommendationRun` → `LearnerProfileVersion`/`PolicyVersion` (inspect context, candidates, `scoreComponents`, and reason) |
+| Did the learner start from a recommendation? | `Attempt.recommendationItemId` → `RecommendationItem` → `RecommendationRun` (verify learner and target versions) |
+| Which document supports an explanation? | `FeedbackExplanation` → `ExplanationCitation` → `KnowledgeChunk` → `KnowledgeDocumentVersion` → `KnowledgeDocument` |
+| Who modified or published a record? | `AuditEvent` by `actorId` and `entityType`/`entityKey`, cross-referenced with domain timestamps |
 
-## 16. Phạm vi seed và bộ sample
+## 16. Seed Scope and Sample Scenarios
 
-### 16.1 Seed thực thi hiện tại
+### 16.1 Current Executable Seed
 
-seed.ts dùng upsert để tạo dữ liệu tác giả ban đầu: 3 role, 4 tài khoản, khóa Reading cùng bài học, practice 2 câu, options và đáp án; khóa Writing Clinic có 6 kỹ năng và 6 hoạt động; phân công giáo viên, ghi danh, bài giao theo phiên bản và rubric Writing demo. Seed lại giữ nguyên các bản ghi khớp và không đặt lại mật khẩu tài khoản đã có.
+`seed.ts` uses `upsert` to initialize author-side data: 3 roles, 4 accounts, a Reading course with a lesson, 2-question practice, options, and answer key; a Writing Clinic course with 6 skills and 6 activities; instructor assignments, enrollments, versioned assignments, and a demo Writing rubric. Re-running the seed preserves matching records and does not reset existing account passwords.
 
-Seed chưa tạo Attempt, SubmissionRevision, điểm AI/giáo viên/đáp án, evidence, profile hoặc recommendation. Chạy seed không tự chạy các workflow kể trên và không tự nhập file full-system-sample-data.json.
+The seed does not create `Attempt`, `SubmissionRevision`, AI/instructor/answer-key results, evidence, profiles, or recommendations. Running the seed does not execute those workflows or import `full-system-sample-data.json`.
 
-### 16.2 Sample toàn hệ thống
+### 16.2 System-Wide Sample Scenarios
 
-Các tình huống sample được dùng trong tài liệu gồm nội dung, Writing qua AI/giáo viên/appeal, Reading, Listening, Speaking, hồ sơ và gợi ý, thảo luận/kiểm duyệt, outbox/audit và RAG. Đây là ví dụ giả lập để đọc quan hệ; không phải kết quả đánh giá thật hoặc xác nhận các bản ghi đó đã tồn tại trong database.
+Sample scenarios referenced throughout this document cover content, Writing (AI, instructor review, appeal), Reading, Listening, Speaking, profiles, recommendations, discussions/moderation, outbox/audit, and RAG. These are illustrative examples for reading relationships—not real evaluation outputs or claims that those records exist in the database.
 
-Tại thời điểm đối chiếu lần này, file full-system-sample-data.json đã nhắc trong trao đổi trước không có trong workspace. Tài liệu không tạo lại hoặc tự nhập bộ dữ liệu đó. Những chỗ gọi là “sample” trong các mục trên chỉ tình huống minh họa, có thể đọc độc lập với một file JSON.
+At the reference date, `full-system-sample-data.json` from earlier discussions is not present in the workspace. This document neither recreates nor imports that file. References to "sample" denote illustrative scenarios that stand independently of any JSON file.
 
-Nếu xây bộ seed đầy đủ sau này, cần xử lý Decimal/BigInt, thời gian và quy ước null theo Prisma; không coi JSON trao đổi là payload createMany dùng trực tiếp. Các tệp media cần upload thật nếu muốn thử luồng audio/PDF; embedding cần được tạo nếu muốn thử retrieval. Bộ nạp phải tuân theo thứ tự FK, parent/subtype và transaction, đồng thời tách dữ liệu demo khỏi môi trường thật.
+If a full seed dataset is built later, it must handle `Decimal`/`BigInt` types, timestamps, and Prisma `null` conventions rather than treating example JSON as a raw `createMany` payload. Media files must be uploaded to test audio/PDF flows, and embeddings must be generated to test retrieval. Any loader must respect FK order, parent/subtype invariants, and transactions, while keeping demo data isolated from production environments.
 
-Tài liệu này mô tả thiết kế database và các quy tắc cần triển khai. Không có migration, seed hay thay đổi dữ liệu database nào được thực hiện khi tạo tài liệu.
+This document describes the database design and rules to be implemented. No migrations, seeds, or database modifications were executed while authoring it.

@@ -1,49 +1,49 @@
-# Tài liệu IELTS Evaluator Pro
+# IELTS Evaluator Pro Documentation
 
-Mục lục toàn bộ tài liệu của dự án, chia theo nhóm. Cách chạy local và danh sách tài khoản demo nằm ở [README gốc](../README.md). Tài liệu thiết kế giao diện nằm ở [design-system/](../design-system/ielts-evaluator-pro/MASTER.md), vì skill thiết kế và `frontend/src/index.css` tham chiếu tới đường dẫn đó.
+Index of all project documentation by category. For local setup and demo accounts, see the [root README](../README.md). UI design tokens and rules live in [design-system/](../design-system/ielts-evaluator-pro/MASTER.md) (referenced by `frontend/src/index.css`).
 
-| Thư mục | Nội dung |
+| Folder | Contents |
 |---|---|
-| [proposal/](proposal/) | Đề xuất dự án |
-| [planning/](planning/) | Kế hoạch hoàn thiện, phân công, mốc thời gian |
-| [guides/](guides/) | Hướng dẫn demo, vận hành, triển khai |
-| [architecture/](architecture/) | Kiến trúc và module backend |
-| [database/](database/) | Mô hình dữ liệu, EERD, ghi chú schema |
-| [evaluation/](evaluation/) | Phương pháp đánh giá và kết quả |
-| [testing/](testing/) | Biên bản kiểm thử |
-| [reports/](reports/) | Mã nguồn LaTeX của các báo cáo |
+| [proposal/](proposal/) | Project proposal and scope changes |
+| [planning/](planning/) | Completion plan, ownership, and milestones |
+| [guides/](guides/) | Demo, operations, and deployment guides |
+| [architecture/](architecture/) | Backend architecture and module contracts |
+| [database/](database/) | Data model, EERD, and schema notes |
+| [evaluation/](evaluation/) | Evaluation protocol and benchmark results |
+| [testing/](testing/) | Test reports and verification logs |
+| [reports/](reports/) | LaTeX report sources |
 
-## Đề xuất và kế hoạch
+## Proposal and Planning
 
-- [proposal/proposal.md](proposal/proposal.md): đề xuất dự án.
-- [planning/completion-plan.md](planning/completion-plan.md): kế hoạch hoàn thiện 23/11–13/12/2026 theo đề CO3103.
+- [proposal/proposal.md](proposal/proposal.md): updated proposal and target architecture.
+- [planning/completion-plan.md](planning/completion-plan.md): CO3103 completion plan (23 Nov–13 Dec 2026).
 
-## Hướng dẫn
+## Guides
 
-- [guides/mvp.md](guides/mvp.md): kịch bản demo theo từng vai trò, cấu hình AI, worker và các giới hạn hiện tại.
-- [guides/deployment.md](guides/deployment.md): triển khai bằng Docker Compose và Caddy (HTTPS); bản demo trên VM Azure for Students.
-- [guides/demo-lessons.md](guides/demo-lessons.md): dữ liệu demo cho Courses/Lessons.
+- [guides/mvp.md](guides/mvp.md): role-by-role demo script, AI config, worker setup, and current limits.
+- [guides/deployment.md](guides/deployment.md): Docker Compose and Caddy (HTTPS) deployment; Azure for Students VM guide.
+- [guides/demo-lessons.md](guides/demo-lessons.md): demo lesson seed and progress behaviour.
 
-## Kiến trúc và dữ liệu
+## Architecture and Data
 
-- [architecture/core-modules.md](architecture/core-modules.md): các module `auth`, `courses`, `submissions`, `grading`, `reviews`, `recommendations`.
-- [database/database-business-description.md](database/database-business-description.md): mô tả nghiệp vụ của từng nhóm bảng.
-- [database/schema-notes.md](database/schema-notes.md): giới hạn của Prisma schema và trách nhiệm của service/worker.
-- [database/eerd/data-dictionary.md](database/eerd/data-dictionary.md) và [database/eerd/data-model.pdf](database/eerd/data-model.pdf): từ điển dữ liệu và sơ đồ EERD.
+- [architecture/core-modules.md](architecture/core-modules.md): `auth`, `courses`, `submissions`, `grading`, `reviews`, and `recommendations` integration notes.
+- [database/database-business-description.md](database/database-business-description.md): business description of each table group.
+- [database/schema-notes.md](database/schema-notes.md): Prisma schema boundaries and service/worker responsibilities.
+- [database/eerd/data-dictionary.md](database/eerd/data-dictionary.md) and [database/eerd/data-model.pdf](database/eerd/data-model.pdf): EERD data dictionary and diagram.
 
-## Đánh giá và kiểm thử
+## Evaluation and Testing
 
-- [evaluation/evaluation.md](evaluation/evaluation.md): dữ liệu dev/holdout, MAE, evidence, độ trễ/token và baseline cho recommendation.
-- [evaluation/results/](evaluation/results/): kết quả B3 (`b3-results.md`) và các báo cáo chạy trên fixture synthetic. Các file synthetic chỉ chứng minh pipeline chạy được, không phải số đo độ chính xác.
-- [testing/mvp-checks-2026-10-30.md](testing/mvp-checks-2026-10-30.md): biên bản kiểm tra MVP ngày 30/10/2026.
-- [testing/interim-student-checks.md](testing/interim-student-checks.md): kiểm tra luồng student/auth cho báo cáo giữa kỳ.
+- [evaluation/evaluation.md](evaluation/evaluation.md): dev/holdout evaluation protocol, MAE, anchor validity, latency/tokens, and recommendation baselines.
+- [evaluation/results/](evaluation/results/): live B3 results (`b3-results.md`) and synthetic pipeline smoke outputs (plumbing checks only, not accuracy evidence).
+- [testing/mvp-checks-2026-10-30.md](testing/mvp-checks-2026-10-30.md): MVP verification log (30 Oct 2026).
+- [testing/interim-student-checks.md](testing/interim-student-checks.md): student/auth flow checks for the Interim report.
 
-## Báo cáo
+## Reports
 
-- [reports/interim/](reports/interim/): các section LaTeX của báo cáo giữa kỳ. Biên dịch trong thư mục này để `figures/section4/` được tìm thấy.
+- [reports/interim/](reports/interim/): Interim report LaTeX sections (compile inside that folder so `figures/section4/` resolves).
 
-## Quy ước
+## Conventions
 
-- Tên file dùng chữ thường, nối các từ bằng gạch ngang (kebab-case).
-- Tài liệu mới đặt vào thư mục cùng nhóm và thêm một dòng vào mục lục này.
-- Link giữa các tài liệu dùng đường dẫn tương đối.
+- Use lowercase kebab-case for filenames.
+- Place new docs in the matching category folder and add an entry here.
+- Use relative links between repository docs.

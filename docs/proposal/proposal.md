@@ -1,281 +1,269 @@
-# IELTS Evaluator Pro: thay đổi so với proposal và kiến trúc mục tiêu
+# IELTS Evaluator Pro: Changes from Proposal and Target Architecture
 
-## 1\. Thay đổi trọng tâm sản phẩm
+## 1\. Product Focus Shift
 
-Định vị ban đầu là nền tảng IELTS all-in-one với phản hồi AI và lộ trình học động. Thiết kế mới giữ nền tảng học trực tuyến, nhưng tập trung đóng góp kỹ thuật vào Writing Clinic: phản hồi có bằng chứng → kiểm duyệt → luyện kỹ năng mục tiêu → viết lại → kiểm tra khả năng áp dụng vào bài mới.
+The original positioning was an all-in-one IELTS platform with AI feedback and a dynamic learning roadmap. The revised design retains the online learning platform while focusing its technical contribution on the **Writing Clinic**: evidence-backed feedback → moderation/review → targeted skill practice → revision → transfer testing on new prompts.
 
-Hai thành phần nâng cao chính:
+Two core advanced components:
 
-1. AI-assisted Writing Assessment có kiểm tra đầu ra, bằng chứng và quyết định giáo viên truy xuất được.  
-2. Explainable Recommendation dựa trên bằng chứng theo kỹ năng, điều kiện tiên quyết và lịch sử hoạt động.
+1. **AI-assisted Writing Assessment** with output validation, grounded evidence, and traceable instructor decisions.  
+2. **Explainable Recommendation** driven by skill-level evidence, prerequisites, and activity history.
 
-Thành phần thứ nhất theo hướng Automated Assessment và thành phần thứ hai theo hướng Personalised Learning Paths and Recommendations.&nbsp;
+The first component aligns with Automated Assessment, and the second aligns with Personalised Learning Paths and Recommendations.
 
-## 2\. Ma trận thay đổi chi tiết
+## 2\. Detailed Change Matrix
 
-| Chủ đề | Proposal ban đầu | Thiết kế mới | Lý do và đóng góp cần chứng minh |
-| :---- | :---- | :---- | :---- |
-| Luồng học | Học, thi, nhận phản hồi và roadmap | Liên kết nhận xét → kỹ năng → bài luyện → kết quả → bản viết lại/đề mới | Theo dõi được phản hồi có được khắc phục và áp dụng hay không |
-| AI chấm | Structured prompt, line-by-line, bốn tiêu chí, điểm tạm | Pipeline đọc phiên bản cố định, chọn rubric, gọi AI, kiểm tra và phân luồng | Có thể kiểm tra hợp lệ, truy vết và xử lý kết quả sai |
-| Bằng chứng | Mô tả line-by-line nhưng chưa đặc tả hợp đồng bằng chứng | Finding gắn paragraph ID, trích nguyên văn, loại quan sát và phiên bản bài; backend kiểm tra | Phát hiện viện dẫn không tồn tại, không gắn sai bản viết |
-| Rubric và cấu hình | Có rubric và stack nhưng chưa tách vòng đời cấu hình | Lưu rubric, prompt và cấu hình mô hình độc lập theo phiên bản | Biết mỗi kết quả dùng bộ quy tắc nào; đổi prompt không tự đổi rubric |
-| Điểm tạm | Đã có provisional band | Quy định rõ kết quả tạm, kết quả đã xác nhận và thời điểm công bố | Học viên không nhầm đầu ra AI với quyết định của khóa học |
-| Teacher portal | Queue và review/adjust AI | Nhận bài, ưu tiên theo tín hiệu và thời gian chờ, xác nhận từng phần, lý do sửa, lịch sử, xem lại | Kiểm soát quyền, trách nhiệm và cập nhật đồng thời |
-| Bài sửa | Có attempt history nhưng chưa đặc tả chuỗi sửa | Mỗi lần nộp là revision; liên kết revision với bài gốc và cơ hội kiểm tra mới | Không ghi đè bài cũ; phân biệt sửa đúng với áp dụng kỹ năng |
-| Recommendation | Chọn criterion thấp nhất | Dùng kỹ năng cụ thể có bằng chứng, prerequisites, độ khó, lịch sử, mục tiêu và giải thích | Hai người cùng CC thấp có thể được gợi ý bài khác |
-| Nguồn năng lực | Điểm và lịch sử nói chung | Chỉ bằng chứng chấp nhận hoặc bài luyện có đáp án cập nhật trạng thái chính thức | Nhận xét AI chưa duyệt không tự công nhận học viên đã đạt |
-| Queue/retry | BullMQ \+ worker \+ retries đã có | Outbox, định danh công việc, kiểm tra trùng, đối soát và ngăn kết quả cũ ghi muộn | Không mất yêu cầu hoặc tạo tác động dữ liệu trùng khi có lỗi |
-| RAG | Tên Grounded AI Tutor và pgvector; roadmap nhắc RAG | Luồng riêng tìm học liệu được phép và sinh giải thích có nguồn | Không đồng nhất truy hồi học liệu với trích câu trong bài hoặc bảo đảm điểm đúng |
-| Đánh giá AI | 20–30 bài benchmark, MAE mục tiêu ≤0.5 | Giữ MAE; phân tách phát triển/giữ riêng, đo lỗi tiêu chí, bằng chứng và công sức duyệt | Báo cáo bằng chứng thực nghiệm và giới hạn; mục tiêu không phải kết quả đã đạt |
-| Đánh giá gợi ý | Mô phỏng improvement/completion so fixed path | Mô phỏng kiểm tra policy; expert labels đánh giá phù hợp; pilot thật nếu kết luận tiến bộ | Tránh dùng giả định của simulator để chứng minh hiệu quả học |
-| Kiến trúc | Client-server, 5 lớp, modular monolith \+ worker | Giữ topology; chi tiết hóa domain, dữ liệu, trạng thái và hợp đồng | Chiều sâu đến từ quyết định nghiệp vụ và bảo đảm tính đúng |
-
-&nbsp;
-
-## 3\. Kiến trúc triển khai tổng thể
-
-**Kiến trúc:** *modular monolith* cho nghiệp vụ, xử lý tác vụ dài bất đồng bộ bằng worker độc lập. Có sự kiện nội bộ/outbox, nhưng không tách từng module thành microservice.
+| Topic | Original Proposal | Revised Design | Rationale & Required Proof |
+| :--- | :--- | :--- | :--- |
+| Learning Flow | Learn, take tests, receive feedback and roadmap | Link findings → skills → practice activities → outcomes → revision/new prompt | Track whether feedback is addressed and skills transfer |
+| AI Grading | Structured prompt, line-by-line, four criteria, provisional score | Pipeline reads immutable revision, selects rubric, calls AI, validates, and routes | Enables validity checks, traceability, and handling invalid outputs |
+| Evidence | Described line-by-line without an evidence contract | Finding binds paragraph ID, verbatim quote, observation type, and revision; backend-verified | Detects hallucinated citations and prevents misbinding to wrong revisions |
+| Rubric & Config | Had rubric and stack without separating config lifecycles | Version rubric, prompt, and model config independently | Know exact rules per result; prompt edits do not silently alter rubrics |
+| Provisional Score | Included provisional band | Clearly define provisional results, confirmed results, and publication timing | Learners do not confuse AI output with official course decisions |
+| Teacher Portal | Queue and review/adjust AI | Claim submissions, prioritize by signals and wait time, confirm per-item, log edit reasons, history, appeals | Enforces permissions, accountability, and concurrency control |
+| Revisions | Had attempt history without modeling revision chains | Each submission is a revision; link revisions to original prompt and transfer opportunities | Prevents overwriting prior work; distinguishes local fixes from skill transfer |
+| Recommendation | Select lowest-scoring criterion | Use specific evidenced skills, prerequisites, difficulty, history, goals, and explanations | Two learners with identical low CC can receive different activities |
+| Mastery Source | Scores and general history | Only accepted evidence or answer-keyed practice updates official skill state | Unreviewed AI comments do not automatically certify skill mastery |
+| Queue/Retry | BullMQ + worker + retries | Outbox, stable job keys, deduplication, reconciliation, and stale-write prevention | Prevents lost requests or duplicate side effects under failures |
+| RAG | Grounded AI Tutor + pgvector; roadmap mentioned RAG | Separate flow retrieving authorized learning materials and generating cited explanations | Avoids conflating material retrieval with essay quoting or score accuracy |
+| AI Evaluation | 20–30 benchmark essays, target MAE ≤0.5 | Keep MAE; split dev/held-out sets, measure criterion error, evidence validity, and review effort | Report empirical evidence and limits; targets are not achieved results |
+| Recommendation Eval | Simulate improvement/completion vs fixed path | Simulation checks policy behavior; expert labels assess fit; real pilot for learning gains | Avoids using simulator assumptions to prove real learning efficacy |
+| Architecture | Client-server, 5-layer, modular monolith + worker | Keep topology; detail domain, data, states, and contracts | Technical depth comes from domain decisions and correctness guarantees |
 
 &nbsp;
+
+## 3\. Overall Deployment Architecture
+
+**Architecture:** *Modular monolith* for core business logic, with an independent worker for asynchronous long-running tasks. Uses internal events/outbox without splitting modules into microservices.
 
 ![][image1]
 
-### 3.1 Các phần chạy độc lập
+### 3.1 Runtime Components
 
-- **Frontend React** phục vụ ba portal theo quyền.  
-- **API NestJS** nhận yêu cầu HTTP, thực hiện nghiệp vụ ngắn và trả dữ liệu.  
-- **Worker NestJS** chạy chấm AI, chuyển outbox và cập nhật dữ liệu tổng hợp. Các processor có thể nằm chung một tiến trình khi ở MVP.  
-- **PostgreSQL** lưu dữ liệu nghiệp vụ, trạng thái, lịch sử và công việc cần thực thi.  
-- **Redis/BullMQ** điều phối thực thi công việc, không là nơi duy nhất giữ yêu cầu chấm.  
-- **Object storage** giữ tệp lớn; Writing dạng văn bản nằm trong PostgreSQL.  
-- **Provider** là phụ thuộc ngoài, được gọi qua adapter phía server.
+- **React Frontend** serves three role-based portals.  
+- **NestJS API** handles HTTP requests, executes short-lived business transactions, and returns responses.  
+- **NestJS Worker** executes AI grading, dispatches outbox events, and updates projections. Processors can share a single process in the MVP.  
+- **PostgreSQL** stores business data, states, history, and pending outbox jobs.  
+- **Redis/BullMQ** coordinates job execution without being the sole source of truth for grading requests.  
+- **Object Storage** stores large files; text-based Writing submissions live in PostgreSQL.  
+- **Provider** is an external dependency invoked via a server-side adapter.
 
-### 3.2 Quyền sở hữu dữ liệu
+### 3.2 Data Ownership
 
-Các module dùng cùng database nhưng chỉ sửa dữ liệu thuộc trách nhiệm của mình thông qua service được định nghĩa. Module khác gọi service hoặc phát sự kiện, không sửa tùy ý mọi bảng.
+Modules share one database but only mutate their own tables through defined services. Other modules interact via service calls or events rather than arbitrary cross-table writes.
 
-## 4\. Các module và trách nhiệm
+## 4\. Modules and Responsibilities
 
-| Module | Trách nhiệm | Dữ liệu chính |
-| :---- | :---- | :---- |
-| Identity & Access | Đăng nhập, trạng thái tài khoản, vai trò, giáo viên được duyệt, quyền theo lớp | User, Session, InstructorAssignment |
-| LMS & Content | Danh mục, chương/bài, học liệu, ghi danh, bài giao, thời hạn và tiến độ nội dung | Course, Chapter, Lesson, Enrollment, Assignment, LessonProgress |
-| Testing & Submission | Lượt làm Reading/Listening/Speaking/Writing, lưu nháp, nộp và phiên bản | TestSession, Attempt, Submission, SubmissionRevision |
-| Assessment | Tạo lượt chấm, cấu hình, kết quả AI, chọn trạng thái có hiệu lực | GradingRun, GradingConfig, RubricVersion, CriterionAssessment, Finding |
-| Instructor Review | Phân công/nhận bài, quyết định giáo viên, điều chỉnh và yêu cầu xem lại | ReviewCase, ReviewDecision, AcceptedAssessment, Appeal |
-| Skills & Learning | Danh mục kỹ năng, hoạt động, tiên quyết, bằng chứng và hồ sơ tổng hợp | Skill, ActivitySkill, SkillPrerequisite, SkillEvidence, LearnerSkillState |
-| Recommendation | Lọc ứng viên, xếp hạng, đa dạng lựa chọn, giải thích và lưu quyết định | RecommendationRun, RecommendationItem, PolicyVersion |
-| Notification & Reporting | Thông báo, báo cáo theo quyền, chất lượng chấm và tiến độ | Notification, AuditEvent, các truy vấn báo cáo |
-| Knowledge Retrieval (mở rộng) | Quản lý nguồn đã duyệt, chunk, chỉ mục và nguồn truy hồi | KnowledgeDocument, KnowledgeChunk, embedding |
-
-&nbsp;
-
-## 5\. Pipeline AI Assessment
-
-### 5.1 Luồng nộp và chấm
-
-1. API kiểm tra học viên thuộc khóa, bài đang mở, thời hạn và số lượt.  
-2. Nội dung được đóng thành SubmissionRevision cố định; lưu cả phiên bản đề đang áp dụng.  
-3. Trong cùng transaction, tạo revision, GradingRun và outbox GradeRequested.  
-4. API trả 202 với revisionId và gradingRunId; frontend lấy trạng thái qua API.  
-5. Dispatcher chuyển công việc từ outbox sang BullMQ bằng định danh ổn định.  
-6. Grading processor nhận quyền xử lý lượt chấm, đọc đúng revision/rubric/prompt/config.  
-7. Bài được chia đoạn có ID; provider nhận đề, bài, rubric và hướng dẫn. Ví dụ mẫu chỉ dùng khi đã chọn hợp lệ từ dữ liệu phát triển.  
-8. Provider trả đánh giá dự kiến có cấu trúc. Hệ thống xử lý refusal, incomplete và lỗi tạm thời riêng.  
-9. Schema/business validators kiểm tra đủ tiêu chí, miền giá trị, task, danh mục kỹ năng, paragraph ID và trích dẫn.  
-10. Lưu kết quả AI gốc, findings, kết quả kiểm tra, thông tin mô hình và mức sử dụng. Kết quả không hợp lệ không được công bố như điểm hợp lệ.  
-11. Áp dụng chính sách công bố/kiểm duyệt theo chế độ bài.
-
-Rubric nhỏ được chọn chính xác theo loại bài và phiên bản. Bản đầu có thể chỉ dùng một rubric version. Sửa prompt không tự làm thay đổi rubric. Lưu phiên bản để truy vết và so sánh; không cam kết mô hình luôn tái sinh cùng đầu ra.
-
-### 5.2 Hai loại bằng chứng
-
-- Evidence trong bài: paragraph ID và trích nguyên văn/quan sát toàn bài. Backend tự xác định vị trí trong revision, không tin offset mô hình đưa ra. Không cần RAG để trích câu từ bài đã gửi.  
-- Căn cứ giải thích: rubric hoặc học liệu/ví dụ được tìm từ kho tài liệu. RAG có thể bổ sung loại thứ hai.
-
-Quan sát như thiếu phát triển luận điểm có thể cần tham chiếu nhiều đoạn, khác lỗi ngữ pháp cục bộ. Trích dẫn tồn tại chưa chứng minh nhận xét đúng chuyên môn.
-
-### 5.3 Vai trò của provider
-
-Adapter chuyển dữ liệu nghiệp vụ thành request và nhận response. Mô hình không trực tiếp phân quyền, ghi database, xác nhận điểm chính thức hoặc cập nhật năng lực. Khóa provider nằm phía server. Nội dung bài học viên là dữ liệu không tin cậy, tách khỏi hướng dẫn điều khiển hệ thống.
-
-## 6\. Chính sách kết quả và portal giáo viên
-
-| Loại bài | Kết quả sau AI hợp lệ | Khi nào có kết quả chính thức? |
-| :---- | :---- | :---- |
-| Writing tự luyện | Phản hồi tạm thời; cờ bất thường/yêu cầu xem lại chuyển giáo viên trong phạm vi khóa phụ trách | Khi được giáo viên xác nhận, nếu có quy trình duyệt |
-| Writing đánh giá trong khóa | Chờ giáo viên; không có cờ vẫn cần duyệt | Giáo viên xác nhận và công bố theo lịch bài |
-| Reading/Listening | Chấm theo đáp án/phiên bản đề | Theo quy định công bố của bài |
-| Speaking | Chờ giáo viên | Giáo viên chấm và công bố |
+| Module | Responsibilities | Primary Data |
+| :--- | :--- | :--- |
+| Identity & Access | Authentication, account status, roles, approved instructors, class-level permissions | User, Session, InstructorAssignment |
+| LMS & Content | Catalog, chapters/lessons, materials, enrollments, assignments, deadlines, content progress | Course, Chapter, Lesson, Enrollment, Assignment, LessonProgress |
+| Testing & Submission | Reading/Listening/Speaking/Writing attempts, drafts, submissions, and revisions | TestSession, Attempt, Submission, SubmissionRevision |
+| Assessment | Grading run creation, config binding, AI outputs, active result selection | GradingRun, GradingConfig, RubricVersion, CriterionAssessment, Finding |
+| Instructor Review | Assignment/claiming, instructor decisions, adjustments, and appeal handling | ReviewCase, ReviewDecision, AcceptedAssessment, Appeal |
+| Skills & Learning | Skill catalog, activities, prerequisites, evidence, and aggregated learner profile | Skill, ActivitySkill, SkillPrerequisite, SkillEvidence, LearnerSkillState |
+| Recommendation | Candidate filtering, ranking, diversity, explanation generation, decision logging | RecommendationRun, RecommendationItem, PolicyVersion |
+| Notification & Reporting | Notifications, role-scoped reports, grading quality, and progress | Notification, AuditEvent, reporting queries |
+| Knowledge Retrieval (Extension) | Approved source management, chunking, indexing, and retrieval provenance | KnowledgeDocument, KnowledgeChunk, embedding |
 
 &nbsp;
 
-Quality gate hỗ trợ phát hiện lỗi và ưu tiên công việc; không bỏ qua yêu cầu giáo viên duyệt bài đánh giá của lớp. Hàng chờ kết hợp mức cần kiểm tra và thời gian chờ để tránh bài thường bị bỏ quên.
+## 5\. AI Assessment Pipeline
 
-Portal gồm queue, màn hình đối chiếu và báo cáo. Giáo viên nhận bài, xem bằng chứng, xác nhận/sửa nhận xét và điểm, ghi lý do. Claim giảm xử lý trùng; kiểm tra version khi lưu mới bảo vệ khỏi ghi đè đồng thời.
+### 5.1 Submission and Grading Flow
 
-Quyết định giáo viên được lưu thành phiên bản riêng. AI chạy lại không sửa quyết định đã xác nhận. Muốn đổi kết quả cần một quyết định thay thế có lịch sử; có thể liên quan đến yêu cầu xem lại của học viên.
+1. API verifies learner enrollment, open assignment window, deadline, and attempt limits.  
+2. Content is frozen into an immutable `SubmissionRevision`; the active assignment version is recorded.  
+3. In one transaction, create the revision, `GradingRun`, and `GradeRequested` outbox event.  
+4. API returns `202` with `revisionId` and `gradingRunId`; frontend polls status via API.  
+5. Dispatcher enqueues the outbox job into BullMQ using a stable request key.  
+6. Grading processor claims the run and loads the exact revision, rubric, prompt, and config.  
+7. Essay is segmented into ID-tagged paragraphs; provider receives prompt, essay, rubric, and instructions. Few-shot examples are only used if validly selected from the dev set.  
+8. Provider returns structured provisional evaluation. Refusals, incomplete outputs, and transient errors are handled distinctly.  
+9. Schema/business validators verify all criteria, score ranges, task alignment, skill IDs, paragraph IDs, and verbatim quotes.  
+10. Persist raw AI output, findings, validation results, model metadata, and token usage. Invalid outputs are never published as valid scores.  
+11. Apply publication/review policy according to assignment mode.
 
-AcceptedAssessment là snapshot kết quả được chấp nhận. Với Writing/Speaking, nguồn là quyết định giáo viên; với Reading/Listening hoặc bài luyện chấm đáp án, nguồn có thể là kết quả lượt làm theo đáp án mà không cần teacher review. Đối với kết quả chưa đến thời điểm công bố, không để hồ sơ/gợi ý hiển thị tiết lộ đánh giá trước hạn. Sự kiện phục vụ học tập được xử lý khi kết quả đủ điều kiện chấp nhận và công bố.
+Granular rubrics are selected strictly by task type and version. The initial release may use a single rubric version. Editing a prompt does not alter the rubric. Versions are stored for traceability and comparison; deterministic model reproduction is not assumed.
 
-## 7\. Recommendation dựa trên bằng chứng
+### 5.2 Two Types of Evidence
 
-### 7.1 Dữ liệu đầu vào
+- **Essay Evidence:** Paragraph ID and verbatim quote or whole-essay observation. The backend resolves character offsets within the revision rather than trusting model-supplied offsets. RAG is not needed to quote from the submitted essay.  
+- **Explanation Grounding:** Rubric rules or approved learning materials/examples retrieved from the knowledge store. RAG can support this second type.
 
-- Mục tiêu và khóa học của học viên.  
-- Kỹ năng nội bộ được định nghĩa quan sát được.  
-- Bằng chứng đã được chấp nhận, trạng thái chưa quan sát và mức đầy đủ bằng chứng.  
-- Metadata hoạt động: kỹ năng, độ khó, thời lượng, tiên quyết và quyền truy cập.  
-- Lịch sử thực hiện, kết quả và bài vừa làm.
+Observations like insufficient argument development may span multiple paragraphs, unlike localized grammar errors. A valid quote alone does not prove the pedagogical comment is sound.
 
-Band theo criterion là dữ liệu tổng quát. Không suy CC thấp thành mọi kỹ năng con đều yếu. Nhận xét AI chưa duyệt có thể gợi ý hoạt động chẩn đoán tạm thời nhưng không công nhận đã đạt.
+### 5.3 Provider Role
 
-### 7.2 Luồng chọn bài
+The adapter maps domain data into provider requests and parses responses. The model never directly manages permissions, writes to the database, confirms official grades, or updates skill mastery. Provider keys remain server-side. Learner essay text is untrusted input, isolated from system control instructions.
 
-1. Sau khi kết quả được chấp nhận và đủ điều kiện công bố, sự kiện AssessmentAccepted được ghi bền vững. Nguồn có thể là quyết định giáo viên hoặc kết quả chấm đáp án của lượt làm.  
-2. Learning processor tạo/thay thế bằng chứng hiện hành, tính lại trạng thái kỹ năng liên quan.  
-3. Recommendation service đọc hồ sơ mới khi học viên yêu cầu gợi ý.  
-4. Nếu thiếu bằng chứng, chọn hoạt động chẩn đoán thay vì mặc định coi kỹ năng chưa biết là yếu.  
-5. Lọc bài đã công bố, thuộc quyền học viên, đáp ứng tiên quyết và phù hợp điều kiện học.  
-6. Chấm điểm theo nhu cầu kỹ năng, độ khó, mục tiêu và nhu cầu ôn; chuẩn hóa các thành phần.  
-7. Hạn chế lặp và chọn tối đa ba hoạt động có độ đa dạng phù hợp.  
-8. Lưu phiên bản chính sách, dữ liệu căn cứ và lý do hiển thị.
+## 6\. Result Policy and Teacher Portal
 
-Bản đầu dùng rule-based ranking có giải thích; hệ số là chính sách thử nghiệm, không phải tham số học được hay xác suất mastery đã hiệu chuẩn. Quy tắc chọn criterion thấp nhất của proposal trở thành baseline để so sánh.
+| Assignment Type | Post-Valid-AI State | When Official Result Is Available |
+| :--- | :--- | :--- |
+| Self-practice Writing | Provisional feedback; flagged anomalies/appeals routed to course instructors | Upon instructor confirmation, if a review flow applies |
+| Graded Course Writing | Pending instructor review; unflagged essays still require approval | Instructor confirmation and scheduled publication |
+| Reading/Listening | Graded against answer key / test version | Per assignment publication policy |
+| Speaking | Pending instructor review | Instructor grading and publication |
 
-Ví dụ: A và B cùng CC 5.5. Giáo viên xác nhận A có vấn đề triển khai thứ tự ý, B có vấn đề tham chiếu. A nhận bài sắp xếp đoạn; B nhận bài sửa đại từ mơ hồ. Lý do được sinh từ evidence thực, không để LLM tự bịa.
+Quality gates help detect errors and prioritize the queue; they do not bypass instructor approval for graded coursework. The queue combines review priority and wait time to prevent normal submissions from starving.
 
-### 7.3 Khi điểm hoặc quyết định thay đổi
+The portal provides a review queue, comparison view, and reports. Instructors claim submissions, inspect evidence, confirm/edit comments and bands, and log reasons. Claiming reduces duplicate work; optimistic version checks on save prevent concurrent overwrites.
 
-Quyết định mới được ghi nhận lịch sử ngay, nhưng chỉ thay thế nguồn bằng chứng khi đủ điều kiện chấp nhận và công bố. Trong lúc chờ, nguồn đã công bố trước đó vẫn có hiệu lực. Khi thay thế, không cộng thêm như học viên vừa làm một bài khác. Với dữ liệu quy mô đồ án, tính lại tổng hợp từ evidence hiện hành giúp đơn giản hóa xử lý trùng/sai thứ tự. Bản sửa cùng đề và nhiều findings trong cùng bài không được coi là hàng loạt quan sát độc lập; bài mới cung cấp bằng chứng áp dụng kỹ năng mạnh hơn.
+Instructor decisions are stored as separate versions. Re-running AI never overwrites a confirmed decision. Changing an official result requires a superseding decision with full history, optionally linked to a learner appeal.
 
-## 8\. RAG là nhánh mở rộng riêng
+`AcceptedAssessment` is the snapshot of the accepted result. For Writing/Speaking, its source is an instructor decision; for Reading/Listening or answer-keyed practice, it can come from the answer-keyed attempt without instructor review. Results before their publication time must not leak through skill profiles or recommendations. Learning events are processed only when results are both accepted and eligible for publication.
 
-Proposal gốc đã nhắc embedding/pgvector và RAG. Thiết kế mới làm rõ phạm vi, không giới thiệu RAG như công nghệ mới hoàn toàn:
+## 7\. Evidence-Based Recommendation
 
-- Khi giáo viên công bố học liệu: lưu nguồn/phiên bản/quyền truy cập → chia đoạn → tạo embedding → lập chỉ mục.  
-- Khi học viên cần giải thích phản hồi: tạo truy vấn từ câu hỏi và kỹ năng → lọc tài liệu theo quyền, task, trạng thái công bố → tìm đoạn phù hợp → đưa vào request giải thích → trả lời gắn nguồn.  
-- Nếu thiếu nguồn phù hợp, thể hiện giới hạn và mời xem lại hoặc hỏi giáo viên, không bịa bài học.  
-- Đánh giá riêng việc truy hồi đúng đoạn và giải thích có được nguồn hỗ trợ.
+### 7.1 Input Data
 
-Có thể lưu vector trong cùng PostgreSQL với pgvector. Cần extension, kiểu cột và truy vấn phù hợp. `embedding Json?` ở schema hiện tại chưa thực hiện vector search. Không bắt buộc một vector database server riêng.
+- Learner goals and enrolled courses.  
+- Observable internal skill definitions.  
+- Accepted evidence, unobserved status, and evidence sufficiency.  
+- Activity metadata: skills, difficulty, duration, prerequisites, and access permissions.  
+- Attempt history, outcomes, and recently completed activities.
 
-## 9\. Mô hình dữ liệu mục tiêu
+Criterion bands are coarse signals. A low CC band does not imply every sub-skill is weak. Unreviewed AI comments may suggest optional diagnostic practice but never certify mastery.
 
-| Entity | Trường/quan hệ tiêu biểu | Quy tắc |
-| :---- | :---- | :---- |
-| Submission | Chủ sở hữu, assignment, phiên bản hiện hành | Phân quyền theo người và lớp |
-| SubmissionRevision | revisionNo, text/media, assignmentVersion, contentHash, submittedAt | UNIQUE(submissionId, revisionNo); nội dung đã nộp cố định |
-| GradingConfig | rubricVersion, promptVersion, provider/model, settings | Lượt chấm gắn đúng cấu hình |
-| GradingRun | revisionId, configId, requestKey, status, attempts, processingToken | Request định danh ổn định; chấm lại chủ ý tạo run mới |
-| CriterionAssessment | runId, criterion, band, explanation | Một kết quả tiêu chí cho mỗi run; AI gốc được giữ |
-| Finding | criterionAssessmentId, kind, paragraphRefs, quote, skillId, validation | Phân biệt cục bộ/toàn bài; không coi đề xuất AI là accepted evidence |
-| ReviewCase | revision/run, assignee, status, version | Một người chịu trách nhiệm duyệt hiện hành |
-| ReviewDecision | teacherId, version, scores, findings, reason | Lưu lịch sử, có supersedes khi thay thế |
-| AcceptedAssessment | sourceType, sourceVersion, decisionId hoặc answerKeyResultId, publication | Nguồn là quyết định giáo viên hoặc lượt làm chấm đáp án; đúng một loại nguồn, không tự bị AI ghi đè |
-| Skill/ActivitySkill | Định nghĩa kỹ năng, ánh xạ hoạt động và mức độ bao phủ | Một bài luyện có thể gắn nhiều kỹ năng |
-| SkillPrerequisite | prerequisiteSkillId, targetSkillId | Kiểm tra không tạo chu trình |
-| SkillEvidence | learnerId, skillId, sourceVersion, opportunityId, outcome, status | Duy nhất theo nguồn/cơ hội; evidence thay thế có lịch sử |
-| LearnerSkillState | strength/status, support, updatedThrough, policyVersion | Là tổng hợp có thể tính lại, không phải nguồn gốc |
-| RecommendationRun/Item | policyVersion, evidenceVersion, candidates, scoreComponents, reasons | Truy xuất được lý do và so baseline |
-| OutboxEvent | eventId, type, aggregate/version, payload, dispatchStatus | Lưu cùng transaction với thay đổi nghiệp vụ |
-| AuditEvent | actor, action, entity/version, timestamp | Append-only ở tầng ứng dụng; không tuyên bố chống sửa bởi mọi quản trị DB |
+### 7.2 Selection Flow
 
-&nbsp;
+1. Once a result is accepted and publishable, an `AssessmentAccepted` event is durably recorded (sourced from an instructor decision or answer-keyed attempt).  
+2. The learning processor creates/replaces active evidence and recomputes related skill states.  
+3. The recommendation service reads the updated profile on learner request.  
+4. If evidence is insufficient, select diagnostic activities rather than assuming unknown skills are weak.  
+5. Filter activities that are published, accessible to the learner, satisfy prerequisites, and fit learning constraints.  
+6. Score candidates by skill need, difficulty, goal alignment, and review need; normalize score components.  
+7. Limit repetition and select up to three diverse activities.  
+8. Persist policy version, supporting evidence, and displayable reasons.
 
-Mối liên hệ cốt lõi:
+The initial version uses explainable rule-based ranking; weights are experimental policy parameters, not learned weights or calibrated mastery probabilities. The proposal's lowest-criterion rule serves as the comparison baseline.
+
+Example: Learners A and B both have CC 5.5. Instructor confirms A has paragraph ordering issues and B has pronoun reference issues. A receives paragraph-ordering practice; B receives ambiguous-pronoun correction. Reasons are generated from real evidence, never fabricated by an LLM.
+
+### 7.3 When Scores or Decisions Change
+
+New decisions are logged immediately in history, but only replace the evidence source once accepted and publishable. While pending, previously published sources remain active. Replacement updates evidence in place rather than stacking as a new attempt. At project scale, recomputing projections from active evidence avoids duplicate/out-of-order event complexity. Multiple revisions on the same prompt or multiple findings in one essay are not treated as independent observations; a new prompt provides stronger evidence of skill transfer.
+
+## 8\. RAG as a Separate Extension
+
+The original proposal already mentioned embeddings/pgvector and RAG. The revised design scopes it clearly without presenting RAG as an unrelated novelty:
+
+- When instructors publish materials: store source/version/access scope → chunk → generate embeddings → index.  
+- When learners request feedback explanations: build query from question and skill → filter materials by access, task, and publication status → retrieve relevant chunks → include in explanation request → return cited response.  
+- If supporting sources are missing, state the limitation and suggest reviewing or asking an instructor rather than fabricating lessons.  
+- Evaluate chunk retrieval accuracy and citation faithfulness separately.
+
+Vectors can be stored in the same PostgreSQL instance using `pgvector` with the proper extension, column type, and index/query operators. The current `embedding Json?` field does not yet perform vector search. A dedicated vector database server is not required.
+
+## 9\. Target Data Model
+
+| Entity | Key Fields / Relations | Rules |
+| :--- | :--- | :--- |
+| Submission | Owner, assignment, active revision | Scoped by user and class permissions |
+| SubmissionRevision | revisionNo, text/media, assignmentVersion, contentHash, submittedAt | `UNIQUE(submissionId, revisionNo)`; submitted content is immutable |
+| GradingConfig | rubricVersion, promptVersion, provider/model, settings | Each grading run binds to an exact config |
+| GradingRun | revisionId, configId, requestKey, status, attempts, processingToken | Stable request key; intentional re-grading creates a new run |
+| CriterionAssessment | runId, criterion, band, explanation | One criterion result per run; raw AI output preserved |
+| Finding | criterionAssessmentId, kind, paragraphRefs, quote, skillId, validation | Distinguishes local vs whole-essay; AI suggestions are not accepted evidence |
+| ReviewCase | revision/run, assignee, status, version | Single active reviewer assigned |
+| ReviewDecision | teacherId, version, scores, findings, reason | Versioned history with `supersedes` on replacement |
+| AcceptedAssessment | sourceType, sourceVersion, decisionId or answerKeyResultId, publication | Sourced from instructor decision or answer-keyed attempt; exactly one source type; never overwritten by AI |
+| Skill/ActivitySkill | Skill definition, activity mapping, coverage level | One activity can map to multiple skills |
+| SkillPrerequisite | prerequisiteSkillId, targetSkillId | Validated to prevent cycles |
+| SkillEvidence | learnerId, skillId, sourceVersion, opportunityId, outcome, status | Unique per source/opportunity; replaced evidence retains history |
+| LearnerSkillState | strength/status, support, updatedThrough, policyVersion | Recomputable projection, not source of truth |
+| RecommendationRun/Item | policyVersion, evidenceVersion, candidates, scoreComponents, reasons | Traceable reasons and baseline comparison |
+| OutboxEvent | eventId, type, aggregate/version, payload, dispatchStatus | Persisted in same transaction as business state change |
+| AuditEvent | actor, action, entity/version, timestamp | Application-level append-only; not claimed immutable against DB superusers |
+
+Core relationships:
 
 ![][image2]
 
-## 10\. Trạng thái và bảo đảm khi có lỗi
+## 10\. States and Failure Guarantees
 
-Các trạng thái tách riêng:
+Decoupled state machines:
 
-- GradingRun: QUEUED → RUNNING → COMPLETED hoặc FAILED.  
-- Quality gate: PASSED, FLAGGED hoặc INVALID.  
-- ReviewCase: PENDING → CLAIMED → CONFIRMED; quyết định sửa có phiên bản mới.  
-- Publication: chưa công bố hoặc đã công bố theo chính sách bài.
+- **GradingRun:** `QUEUED` → `RUNNING` → `COMPLETED` or `FAILED`.  
+- **Quality gate:** `PASSED`, `FLAGGED`, or `INVALID`.  
+- **ReviewCase:** `PENDING` → `CLAIMED` → `CONFIRMED`; edits create a new decision version.  
+- **Publication:** unpublished or published per assignment policy.
 
-COMPLETED không đồng nghĩa điểm chính thức. INVALID không được công bố như điểm tạm hợp lệ. Nếu không sửa được đầu ra sau số lần thử cho phép, chuyển chấm thủ công hoặc trạng thái cần hỗ trợ.
+`COMPLETED` does not mean official grade. `INVALID` is never published as a valid provisional score. If output cannot be repaired within retry limits, route to manual grading or needs-assistance state.
 
-| Tình huống | Cách xử lý đề xuất |
-| :---- | :---- |
-| API lưu bài rồi dừng trước enqueue | Outbox đã cùng transaction; dispatcher gửi lại |
-| Dispatcher gửi thành công rồi dừng trước đánh dấu | Có thể giao lại; định danh ổn định và DB constraint bảo vệ |
-| Redis mất công việc | Đối soát GradingRun chờ quá lâu từ PostgreSQL và đưa lại |
-| Worker chạy trùng | Claim/CAS và unique constraint bảo vệ ghi kết quả |
-| Worker cũ trả kết quả sau khi quyền xử lý đã chuyển | Processing token/version không hợp lệ thì không cho commit |
-| Worker chết sau khi provider xử lý | Có thể phải gọi provider lại; ghi nhận attempts/chi phí, không hứa exactly-once request |
-| Hai giáo viên cùng lưu | expectedVersion; nếu không khớp thì trả conflict và tải lại |
-| Giáo viên sửa kết quả | Lưu quyết định mới; khi đủ điều kiện công bố thì thay thế evidence và tính lại projection |
-| Sự kiện học tập trùng hoặc đến sai thứ tự | Đọc nguồn hiện hành và kiểm tra watermark/version trước khi ghi projection |
+| Failure Scenario | Proposed Handling |
+| :--- | :--- |
+| API saves submission then crashes before enqueue | Outbox shares the same transaction; dispatcher retries |
+| Dispatcher enqueues then crashes before marking sent | May re-dispatch; stable request key and DB constraints prevent duplicates |
+| Redis loses jobs | Reconcile stale `QUEUED` `GradingRun` records from PostgreSQL and re-enqueue |
+| Duplicate worker execution | Claim/CAS and unique constraints guard result writes |
+| Stale worker returns after ownership moved | Invalid processing token/version blocks commit |
+| Worker crashes after provider call | Provider may be called again; log attempts/cost, no exactly-once provider claim |
+| Two instructors save concurrently | `expectedVersion`; mismatch returns conflict and prompts reload |
+| Instructor edits result | Persist new decision; when publishable, replace evidence and recompute projection |
+| Duplicate or out-of-order learning events | Read active source and check watermark/version before writing projection |
 
-&nbsp;
+Never hold a database transaction open during a provider API call. Transactions wrap short, consistent state changes; worker ownership is re-verified on write.
 
-Không giữ database transaction mở trong suốt thời gian gọi provider. Transaction dùng cho các thay đổi ngắn, nhất quán; quyền xử lý worker được kiểm tra lại khi ghi kết quả.
+## 11\. Core APIs
 
-## 11\. API chính
+| Proposed Endpoint | Responsibility |
+| :--- | :--- |
+| `POST /assignments/:id/submissions` | Validate eligibility, create revision + grading request; return 202 |
+| `GET /grading-runs/:id` | Read run status (permission-scoped) |
+| `GET /submission-revisions/:id/assessment` | Return assessment for exact revision and publication policy |
+| `GET /teacher/reviews` | List review cases by status, class, and reason |
+| `POST /reviews/:id/claim` | Claim review case |
+| `POST /reviews/:id/confirm` | Submit `expectedVersion`, bands, confirmed findings, and reason |
+| `POST /assessments/:id/appeals` | Submit appeal request |
+| `POST /activities/:id/attempts` | Submit practice attempt and generate rule-based evidence |
+| `GET /me/skills` | Learner skill profile and evidence sufficiency |
+| `GET /me/recommendations` | Recommended activities and explanations |
+| `GET /teacher/quality-reports` | Instructor-scoped quality reports |
 
-| Endpoint đề xuất | Nghiệp vụ |
-| :---- | :---- |
-| POST /assignments/:id/submissions | Kiểm điều kiện, tạo revision \+ yêu cầu chấm; trả 202 |
-| GET /grading-runs/:id | Đọc trạng thái theo quyền |
-| GET /submission-revisions/:id/assessment | Kết quả đúng revision và chính sách công bố |
-| GET /teacher/reviews | Danh sách theo trạng thái, lớp và lý do |
-| POST /reviews/:id/claim | Nhận bài xử lý |
-| POST /reviews/:id/confirm | Gửi expectedVersion, điểm, findings đã xác nhận và lý do |
-| POST /assessments/:id/appeals | Gửi yêu cầu xem lại |
-| POST /activities/:id/attempts | Nộp bài luyện và tạo nguồn bằng chứng theo quy tắc |
-| GET /me/skills | Hồ sơ kỹ năng và mức đầy đủ bằng chứng |
-| GET /me/recommendations | Các hoạt động được chọn và lý do |
-| GET /teacher/quality-reports | Báo cáo thuộc phạm vi giáo viên |
+These represent the target contract; core course and account APIs remain required. `GET /me/recommendations` can compute lightweight ranking in the API without a separate model server. When a profile is updating, return an explicit status instead of silently treating stale data as current.
 
-&nbsp;
+## 12\. Deployment and Observability
 
-Đây là hợp đồng mục tiêu; các API core khóa học/tài khoản vẫn cần thực hiện. GET gợi ý có thể tính xếp hạng đơn giản trong API, không cần một model server riêng. Khi hồ sơ đang cập nhật, trả trạng thái rõ thay vì ngầm coi dữ liệu cũ là mới.
+The MVP deploys on a single VPS via Docker Compose: Nginx/frontend, API, worker, PostgreSQL, and Redis. Object storage uses an S3-compatible service (S3 or MinIO depending on environment). Dispatcher and learning processor do not require separate containers initially.
 
-## 12\. Triển khai và quan sát vận hành
+- Expose only frontend/API over HTTPS; keep DB and Redis on an internal network.  
+- Enforce permission checks on audio/learning files; use time-limited signed URLs for direct access.  
+- Keep secrets and provider credentials server-side.  
+- Maintain PostgreSQL and file backups with tested restore procedures. A single VPS does not provide multi-node fault tolerance.  
+- Correlate logs using `requestId`, `revisionId`, `gradingRunId`, and `reviewId`; avoid logging full essays or PII.  
+- Monitor queue wait time, grading latency, provider errors, retries, invalid outputs, review backlog, and model usage.  
+- Separate pre-review AI metrics, post-review outcomes, and instructor effort in quality reports.
 
-MVP triển khai trên một VPS bằng Docker Compose: Nginx/frontend, API, worker, PostgreSQL và Redis. Object storage chọn một dịch vụ S3-compatible; có thể dùng S3 hoặc MinIO tùy môi trường. Dispatcher và learning processor không cần container riêng trong bản đầu.
+Application audit logs record critical actions such as role changes, score edits, re-grading, submission reopening, and report handling. Audit tables are not claimed to be tamper-proof against privileged DB administrators.
 
-- Chỉ frontend/API qua HTTPS được công khai; DB và Redis trên mạng nội bộ.  
-- Tệp audio/học liệu cần kiểm tra quyền; dùng URL giới hạn thời gian khi cần truy cập trực tiếp.  
-- Secrets và thông tin provider được cấu hình phía server.  
-- Sao lưu PostgreSQL và tệp; có quy trình thử phục hồi. Một VPS không có khả năng chịu lỗi toàn máy tương đương hệ thống nhiều node.  
-- Log dùng requestId, revisionId, gradingRunId, reviewId để liên kết quá trình; tránh ghi toàn văn bài và thông tin cá nhân tràn lan vào log.  
-- Theo dõi thời gian chờ queue, độ trễ chấm, lỗi provider, số lần retry, invalid output, tồn đọng review và lượng sử dụng mô hình.  
-- Báo cáo chuyên môn tách AI trước duyệt, kết quả sau duyệt và công sức giáo viên.
+## 13\. Evaluation Plan and Acceptance Criteria
 
-Audit của ứng dụng lưu thao tác quan trọng như đổi quyền, sửa điểm, chấm lại, mở lại lượt nộp và xử lý báo cáo. Không đồng nhất bảng audit với một hệ thống lưu trữ chống can thiệp tuyệt đối.
+| Component | Baseline | Evaluation Method |
+| :--- | :--- | :--- |
+| AI Grading | Structured prompt on same model without proposed pipeline | MAE on ground-truth labels, large-error rate, evidence validity, latency/cost |
+| Moderation/Review | Random sampling under equal review budget | Major errors caught and instructor time; separated from pre-review AI accuracy |
+| Recommendation | Proposal's lowest-criterion rule and fixed path | Instructor rating on fit, prerequisite compliance, repetition, and explainability |
+| Learning | If a properly designed real pilot is conducted | Performance on new prompts with independent raters; do not use simulator for band-gain claims |
+| Reliability | Controlled fault-injection scenarios | Zero lost submissions, no duplicate results, no overwritten versions/decisions |
 
-## 13\. Kế hoạch đánh giá và tiêu chí nghiệm thu
+Use a development set for tuning prompts/policies and a held-out set for evaluation. Never leak test ground-truth scores into prompts. Revisions of the same essay must not span both splits. The original 20–30 essays and MAE ≤0.5 are initial targets, not achieved results or generalization guarantees.
 
-| Phần | Đối chứng | Cách đánh giá |
-| :---- | :---- | :---- |
-| AI chấm | Structured prompt gọi cùng mô hình nhưng chưa có quy trình đề xuất | MAE trên nhãn có thật, sai lệch lớn, kiểm tra bằng chứng, thời gian/chi phí |
-| Kiểm duyệt | Chọn ngẫu nhiên bài với cùng ngân sách duyệt | Số lỗi lớn được phát hiện và thời gian giáo viên; tách khỏi độ chính xác AI trước duyệt |
-| Recommendation | Quy tắc criterion thấp nhất của proposal và lộ trình cố định | Giáo viên đánh giá mức phù hợp, tuân thủ tiên quyết, độ lặp và khả năng giải thích |
-| Học tập | Nếu có pilot thật với thiết kế phù hợp | Kết quả trên đề mới và người chấm độc lập; không dùng simulator để khẳng định tăng band |
-| Tin cậy | Các tình huống lỗi có kiểm soát | Không mất bài, không nhân kết quả, không ghi đè phiên bản/quyết định |
+Core acceptance scenario: learner submits Task 2 → AI generates findings → validator flags or accepts evidence → instructor confirms → skills update from accepted source → two distinct profiles receive different practice activities → new essay demonstrates transfer evidence for follow-up.
 
-&nbsp;
+## 14\. MVP Scope
 
-Tập phát triển dùng để chỉnh prompt/policy, tập giữ riêng để đánh giá. Không gửi điểm đáp án của bài kiểm thử vào prompt. Các bản sửa cùng bài không nằm ở hai tập. Bộ 20–30 bài và MAE ≤0.5 của bản gốc là kế hoạch/mục tiêu ban đầu, không phải kết quả đã đạt hay bảo đảm tổng quát.
+### Mandatory MVP for Revised Design
 
-Kịch bản nghiệm thu trọng tâm: học viên nộp Task 2 → AI sinh finding → validator phát hiện hoặc chấp nhận evidence → giáo viên xác nhận → kỹ năng được cập nhật từ nguồn chấp nhận → hai hồ sơ khác nhau nhận bài luyện khác nhau → bài viết mới cho thấy bằng chứng cần kiểm tra tiếp.
-
-## 14\. MVP&nbsp;
-
-### MVP bắt buộc cho phương án mới
-
-- Core LMS và ba vai trò.  
-- Writing Task 2, một provider adapter, schema và kiểm tra bằng chứng.  
-- Revision, grading run, rubric/prompt/config version, teacher decision và lịch sử.  
-- Kiểm duyệt theo chính sách bài, yêu cầu xem lại và công bố kết quả.  
-- Kho bài luyện gắn kỹ năng; có thể bắt đầu ba kỹ năng khi học và mở rộng 6–10 khi hoàn thiện.  
-- Accepted evidence, rule-based recommendation có lý do và baseline.  
-- Worker, outbox, retry có giới hạn, xử lý trùng và đối soát.  
-- Bộ dữ liệu đánh giá, kết quả thực nghiệm và tình huống lỗi có thể trình diễn.
+- Core LMS and three roles.  
+- Writing Task 2, one provider adapter, schema validation, and evidence checks.  
+- Revisions, grading runs, versioned rubric/prompt/config, instructor decisions, and history.  
+- Policy-based moderation/review, appeals, and result publication.  
+- Skill-tagged practice bank; can start with 3 skills during development and expand to 6–10 for completion.  
+- Accepted evidence, explainable rule-based recommendation, and baseline comparison.  
+- Worker, outbox, bounded retries, deduplication, and reconciliation.  
+- Evaluation dataset, empirical results, and demonstrable fault-handling scenarios.
 
 &nbsp;
 
