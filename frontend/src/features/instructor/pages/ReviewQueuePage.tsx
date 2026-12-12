@@ -170,12 +170,6 @@ export default function ReviewQueuePage() {
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-            <Link
-              to="/teacher/reports"
-              className="ui-btn-secondary min-h-10 whitespace-nowrap"
-            >
-              Grading operations report
-            </Link>
             <button
               type="button"
               disabled={loading}

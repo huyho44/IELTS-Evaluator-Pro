@@ -8,8 +8,13 @@ import {
   type CourseAnalytics,
 } from "./analyticsApi";
 
-// A7: course analytics. Admins see every course; instructors see their own.
-export default function AnalyticsPage() {
+// A7: course analytics. The admin workspace reports every course; the instructor
+// workspace only assigned courses, even when the user is also an admin.
+export default function AnalyticsPage({
+  mode = "admin",
+}: {
+  mode?: "admin" | "instructor";
+}) {
   const [report, setReport] = useState<AnalyticsReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -18,7 +23,7 @@ export default function AnalyticsPage() {
   useEffect(() => {
     let active = true;
     analyticsApi
-      .report()
+      .report({ assignedOnly: mode === "instructor" })
       .then((data) => {
         if (active) {
           setReport(data);
@@ -34,7 +39,7 @@ export default function AnalyticsPage() {
     return () => {
       active = false;
     };
-  }, [refreshKey]);
+  }, [refreshKey, mode]);
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-8 sm:py-7">

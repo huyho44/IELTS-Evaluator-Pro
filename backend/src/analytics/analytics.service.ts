@@ -34,13 +34,18 @@ export type AuditQuery = {
 export class AnalyticsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async scope(actor: Actor, courseId?: string) {
+  private async courses(
+    actor: Actor,
+    { courseId, scope }: { courseId?: string; scope?: string },
+  ) {
     const admin = actor.roles.includes('ADMIN');
     if (!admin && !actor.roles.includes('INSTRUCTOR'))
       throw new ForbiddenException('INSTRUCTOR or ADMIN role required');
+    if (scope !== undefined && scope !== 'assigned')
+      throw new BadRequestException('scope must be "assigned"');
     const where: Prisma.CourseWhereInput = {
       ...(courseId ? { id: uuid(courseId, 'courseId') } : {}),
-      ...(admin
+      ...(admin && scope !== 'assigned'
         ? {}
         : { courseInstructors: { some: { instructorId: actor.id } } }),
     };
@@ -52,9 +57,13 @@ export class AnalyticsService {
     });
   }
 
-  // GET admin/analytics?courseId=
-  async analytics(actor: Actor, courseId?: string, now = new Date()) {
-    const courses = await this.scope(actor, courseId);
+  // GET admin/analytics?courseId=&scope=assigned
+  async analytics(
+    actor: Actor,
+    filters: { courseId?: string; scope?: string } = {},
+    now = new Date(),
+  ) {
+    const courses = await this.courses(actor, filters);
     const ids = courses.map((course) => course.id);
     const since = new Date(now.getTime() - ACTIVE_WINDOW_DAYS * 86400000);
     const byCourse = { assignment: { courseId: { in: ids } } };

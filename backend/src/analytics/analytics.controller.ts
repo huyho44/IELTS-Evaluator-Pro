@@ -8,14 +8,19 @@ export class AnalyticsController {
     private readonly analytics: AnalyticsService,
     private readonly auth: AuthService,
   ) {}
-  // GET /admin/analytics?courseId= (admins and assigned instructors)
+  // GET /admin/analytics?courseId=&scope=assigned (admins and assigned instructors)
+  // scope=assigned limits an admin who also teaches to their assigned courses.
   @Header('Cache-Control', 'private, no-store')
   @Get('analytics')
   async report(
     @Query('courseId') courseId?: string,
+    @Query('scope') scope?: string,
     @Headers('authorization') h?: string,
   ) {
-    return this.analytics.analytics(await this.auth.authenticate(h), courseId);
+    return this.analytics.analytics(await this.auth.authenticate(h), {
+      courseId,
+      scope,
+    });
   }
   // GET /admin/audit-events?actorId=&action=&entityType=&entityKey=&from=&to=&cursor=&limit=
   @Header('Cache-Control', 'private, no-store')

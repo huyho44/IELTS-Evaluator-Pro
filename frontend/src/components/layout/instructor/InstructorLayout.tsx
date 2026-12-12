@@ -9,7 +9,6 @@ const ICONS = {
   moderation: "shield",
   analytics: "gauge",
   "course-authoring": "book",
-  "grading-reports": "barChart",
 } as const;
 
 const GROUPS = [

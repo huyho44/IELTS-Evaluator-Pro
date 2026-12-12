@@ -3,7 +3,6 @@ import InstructorLayout from "../../components/layout/instructor/InstructorLayou
 import InstructorGate from "./InstructorGate";
 import { accountRoutes } from "../auth/workspaceRoutes";
 import AuthoringPage from "../management/AuthoringPage";
-import GradingReportPage from "../management/GradingReportPage";
 import ReviewDetailPage from "./pages/ReviewDetailPage";
 import ReviewQueuePage from "./pages/ReviewQueuePage";
 import StaffDiscussionsPage from "../discussions/StaffDiscussionsPage";
@@ -19,13 +18,17 @@ export function instructorRoutes() {
         <Route path="reviews/:id" element={<ReviewDetailPage />} />
         <Route path="discussions" element={<StaffDiscussionsPage />} />
         <Route path="moderation" element={<ModerationPage />} />
-        <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="analytics" element={<AnalyticsPage mode="instructor" />} />
         <Route path="authoring" element={<AuthoringPage />} />
         <Route
           path="courses"
           element={<Navigate to="/teacher/authoring" replace />}
         />
-        <Route path="reports" element={<GradingReportPage />} />
+        {/* The grading report is an admin screen; old links go to the queue. */}
+        <Route
+          path="reports"
+          element={<Navigate to="/teacher/reviews" replace />}
+        />
         {accountRoutes()}
       </Route>
     </Route>

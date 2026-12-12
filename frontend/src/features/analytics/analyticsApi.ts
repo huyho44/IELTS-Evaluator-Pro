@@ -62,10 +62,10 @@ export function percent(value: number | null) {
 }
 
 export const analyticsApi = {
-  async report(courseId?: string) {
+  async report({ assignedOnly = false }: { assignedOnly?: boolean } = {}) {
     return (
       await axiosClient.get<AnalyticsReport>("/admin/analytics", {
-        params: courseId ? { courseId } : undefined,
+        params: assignedOnly ? { scope: "assigned" } : undefined,
       })
     ).data;
   },

@@ -26,7 +26,6 @@ function emptyDraft(position: number): QuizDraft {
     promptText: "",
     instructions: "Answer all questions.",
     difficulty: 2,
-    expectedMinutes: 10,
     skillIds: [],
     questions: [newQuestion()],
   };
@@ -121,12 +120,11 @@ export default function QuizBuilder({
             ))}
           </select>
         </label>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {(
             [
               ["position", "Order", 1, 9999],
               ["difficulty", "Difficulty", 1, 5],
-              ["expectedMinutes", "Minutes", 1, 240],
             ] as const
           ).map(([key, label, min, max]) => (
             <label key={key} className="block text-sm font-medium text-slate-800">

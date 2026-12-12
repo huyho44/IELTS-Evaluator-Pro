@@ -54,7 +54,7 @@ npm run start:prod
 npm run start:worker
 ```
 
-Entrypoint sau build: `dist/main.js` và `dist/worker.js`. `/health` kiểm tra kết nối database. `/grading-report` hiển thị thống kê theo toàn bộ khóa với admin hoặc khóa được phân công với instructor. Số run/review bao phủ scope; latency/token/error chỉ lấy 500 provider calls gần nhất và thể hiện số call thiếu metadata.
+Entrypoint sau build: `dist/main.js` và `dist/worker.js`. `/health` kiểm tra kết nối database. `/grading-report` hiển thị thống kê theo toàn bộ khóa cho admin (instructor được chuyển về hàng đợi chấm bài). Số run/review bao phủ scope; latency/token/error chỉ lấy 500 provider calls gần nhất và thể hiện số call thiếu metadata.
 
 Worker poll mỗi 3 giây, lease 120 giây, timeout provider 45 giây, tối đa 3 attempts với backoff. Không chạy worker trên bản build cũ sau khi đổi mã nguồn. Khóa AI phải có ở tiến trình worker; chỉ cấu hình API sẽ không cấp key cho terminal worker đang chạy.
 

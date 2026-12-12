@@ -3,8 +3,7 @@ export type InstructorSectionKey =
   | "discussions"
   | "moderation"
   | "analytics"
-  | "course-authoring"
-  | "grading-reports";
+  | "course-authoring";
 
 export interface InstructorNavItem {
   key: InstructorSectionKey;
@@ -37,10 +36,5 @@ export const INSTRUCTOR_NAV_ITEMS: InstructorNavItem[] = [
     key: "course-authoring",
     label: "Course Authoring",
     to: "/teacher/authoring",
-  },
-  {
-    key: "grading-reports",
-    label: "Grading Reports",
-    to: "/teacher/reports",
   },
 ];

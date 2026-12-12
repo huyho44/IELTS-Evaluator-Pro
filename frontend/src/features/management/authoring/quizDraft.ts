@@ -18,7 +18,6 @@ export type QuizDraft = {
   promptText: string;
   instructions: string;
   difficulty: number;
-  expectedMinutes: number;
   skillIds: string[];
   questions: DraftQuestion[];
 };
@@ -102,7 +101,6 @@ export function quizPayload(draft: QuizDraft) {
     promptText: draft.promptText.trim(),
     instructions: draft.instructions.trim(),
     difficulty: draft.difficulty,
-    expectedMinutes: draft.expectedMinutes,
     skillIds: draft.skillIds,
     questions: draft.questions.map((question) =>
       question.type === "SHORT_ANSWER"

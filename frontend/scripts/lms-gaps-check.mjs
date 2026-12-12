@@ -27,6 +27,19 @@ const stubs = (path) =>
       ? { __esModule: true, default: {} }
       : {};
 
+// Writing tools are offered only for courses that can contain Writing.
+const { offersWriting } = load("../src/features/management/authoring/courseWriting.ts");
+const courseWith = (title, ...areas) => ({
+  title,
+  learningItems: areas.map((skillArea) => ({ practiceActivity: { skillArea } })),
+});
+assert.equal(offersWriting(courseWith("IELTS Writing Task 2")), true);
+assert.equal(offersWriting(courseWith("Reading and Writing")), true);
+assert.equal(offersWriting(courseWith("IELTS Foundations")), true, "no skill named");
+assert.equal(offersWriting(courseWith("IELTS Reading Foundations", "READING")), false);
+assert.equal(offersWriting(courseWith("Listening Basics")), false);
+assert.equal(offersWriting(courseWith("Reading Lab", "WRITING")), true, "existing Writing practice");
+
 // A9 quiz builder.
 const quiz = load("../src/features/management/authoring/quizDraft.ts");
 const draft = {
@@ -37,7 +50,6 @@ const draft = {
   promptText: " Passage ",
   instructions: "Answer",
   difficulty: 2,
-  expectedMinutes: 10,
   skillIds: ["skill-1"],
   questions: [
     { ...quiz.newQuestion("SINGLE_CHOICE"), prompt: "Q1", options: [{ text: "A", correct: true }, { text: "B", correct: false }] },

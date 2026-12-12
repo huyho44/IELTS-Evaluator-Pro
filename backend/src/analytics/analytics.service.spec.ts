@@ -142,9 +142,23 @@ describe('AnalyticsService', () => {
     await expect(service.analytics(learner)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
-    await expect(service.analytics(admin, 'nope')).rejects.toBeInstanceOf(
+    await expect(service.analytics(admin, { courseId: 'nope' })).rejects.toBeInstanceOf(
       BadRequestException,
     );
+  });
+
+  it('limits an admin who also teaches to assigned courses with scope=assigned', async () => {
+    const { service, calls } = fixture();
+    const both = actor('both', ['ADMIN', 'INSTRUCTOR']);
+    await service.analytics(both);
+    expect(calls.courseWhere).toEqual({});
+    await service.analytics(both, { scope: 'assigned' });
+    expect(calls.courseWhere).toEqual({
+      courseInstructors: { some: { instructorId: both.id } },
+    });
+    await expect(
+      service.analytics(both, { scope: 'all' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('pages the audit log for admins with validated filters', async () => {

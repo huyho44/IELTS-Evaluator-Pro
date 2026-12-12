@@ -6,7 +6,9 @@ import ContentEditor from "./authoring/ContentEditor";
 import { LessonLinksInput } from "./authoring/LessonLinks";
 import { cleanLinks } from "./authoring/lessonLinkUtils";
 import PrerequisitesEditor from "./authoring/PrerequisitesEditor";
+import SkillCheckboxes from "./authoring/SkillCheckboxes";
 import QuizBuilder from "./authoring/QuizBuilder";
+import { offersWriting } from "./authoring/courseWriting";
 import {
   managementRequest as request,
   managementError,
@@ -32,6 +34,10 @@ const COURSE_STATUS_BADGES: Record<string, string> = {
   HIDDEN: "border border-slate-200 bg-slate-100 text-slate-700",
   ARCHIVED: "border border-rose-200 bg-rose-50 text-rose-800",
 };
+
+// The API requires an estimate for Writing activities, but no screen shows it;
+// the enforced limit is set when the activity is assigned.
+const WRITING_EXPECTED_MINUTES = 40;
 
 type WorkspaceTab = "curriculum" | "assignments" | "rubrics";
 type CurriculumSubTab =
@@ -75,6 +81,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
 
   const isAdminMode = mode === "admin";
   const variant = isAdminMode ? "admin" : "instructor";
+  const userId = session?.user.id;
 
   useEffect(() => {
     let active = true;
@@ -84,13 +91,20 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
     ])
       .then(([data, t]) => {
         if (active) {
-          setCatalog(data);
+          // The API returns every course to an admin who also teaches, so the
+          // instructor workspace keeps only the assigned ones.
+          const visible = isAdminMode
+            ? data.courses
+            : data.courses.filter((c) =>
+                c.courseInstructors.some((i) => i.instructorId === userId),
+              );
+          setCatalog({ ...data, courses: visible });
           setTemplate(t);
           setCourseId((previous) => {
-            if (previous && data.courses.some((c) => c.id === previous)) {
+            if (previous && visible.some((c) => c.id === previous)) {
               return previous;
             }
-            return data.courses[0]?.id || "";
+            return visible[0]?.id || "";
           });
         }
       })
@@ -103,7 +117,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
     return () => {
       active = false;
     };
-  }, [refresh]);
+  }, [refresh, isAdminMode, userId]);
 
   async function run<T = unknown>(
     method: "POST" | "PATCH" | "PUT",
@@ -138,6 +152,9 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
   const selected = courses.find((c) => c.id === courseId);
   const instructor =
     mode === "instructor" && session?.user.roles.includes("INSTRUCTOR");
+  const showRubrics = isAdminMode || !selected || offersWriting(selected);
+  const currentTab =
+    activeTab === "rubrics" && !showRubrics ? "curriculum" : activeTab;
 
   const keyword = courseQuery.trim().toLowerCase();
   const filteredCourses = courses.filter((c) => {
@@ -482,13 +499,15 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                 : `Rubrics (${catalog?.rubrics.length ?? 0})`,
             },
           ] as const
-        ).map((tab) => (
+        )
+          .filter((tab) => tab.id !== "rubrics" || showRubrics)
+          .map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
             className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-              activeTab === tab.id
+              currentTab === tab.id
                 ? "bg-brand-700 text-white shadow-2xs"
                 : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
             }`}
@@ -498,7 +517,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
         ))}
       </div>
 
-      {(activeTab === "curriculum" || activeTab === "assignments") && !selected && (
+      {(currentTab === "curriculum" || currentTab === "assignments") && !selected && (
         <div className={`${panel} text-sm text-slate-600`}>
           Select or create a course above to view or edit its curriculum and assignments.
         </div>
@@ -511,6 +530,11 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
           course.courseInstructors.some(
             (item) => item.instructorId === session?.user.id,
           );
+        const writing = offersWriting(course);
+        const subTab =
+          curriculumSubTab === "activity" && !writing
+            ? "settings"
+            : curriculumSubTab;
         // Writing/Speaking activities need a rubric; quizzes use their answer key.
         const practiceActivities = course.learningItems
           .filter((i) => i.practiceActivity)
@@ -526,7 +550,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
             key={course.id}
             className={isCurrentCourse ? "space-y-6" : "hidden"}
           >
-            <div className={activeTab === "curriculum" ? "space-y-6" : "hidden"}>
+            <div className={currentTab === "curriculum" ? "space-y-6" : "hidden"}>
               <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -598,13 +622,15 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                             { id: "activity", label: "+ Writing activity" },
                             { id: "quiz", label: "+ Auto-graded quiz" },
                           ] as const
-                        ).map((sub) => (
+                        )
+                          .filter((sub) => sub.id !== "activity" || writing)
+                          .map((sub) => (
                           <button
                             key={sub.id}
                             type="button"
                             onClick={() => setCurriculumSubTab(sub.id)}
                             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                              curriculumSubTab === sub.id
+                              subTab === sub.id
                                 ? "bg-brand-700 text-white shadow-2xs"
                                 : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                             }`}
@@ -616,7 +642,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
 
                       <div
                         className={
-                          curriculumSubTab === "settings" ? "block" : "hidden"
+                          subTab === "settings" ? "block" : "hidden"
                         }
                       >
                         <ActionForm
@@ -681,7 +707,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
 
                       <div
                         className={
-                          curriculumSubTab === "section" ? "block" : "hidden"
+                          subTab === "section" ? "block" : "hidden"
                         }
                       >
                         <ActionForm
@@ -720,7 +746,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
 
                       <div
                         className={
-                          curriculumSubTab === "lesson" ? "block" : "hidden"
+                          subTab === "lesson" ? "block" : "hidden"
                         }
                       >
                         <ActionForm
@@ -786,9 +812,10 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                         </ActionForm>
                       </div>
 
+                      {writing && (
                       <div
                         className={
-                          curriculumSubTab === "activity" ? "block" : "hidden"
+                          subTab === "activity" ? "block" : "hidden"
                         }
                       >
                         <ActionForm
@@ -804,7 +831,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                               promptText: data.get("prompt"),
                               instructions: data.get("instructions"),
                               difficulty: Number(data.get("difficulty")),
-                              expectedMinutes: Number(data.get("minutes")),
+                              expectedMinutes: WRITING_EXPECTED_MINUTES,
                               skillIds: data.getAll("skills"),
                             })
                           }
@@ -837,24 +864,13 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                               />
                             </label>
                           </div>
-                          <label className="block text-sm font-medium text-slate-800">
-                            Target skills (select one or more)
-                            <select
-                              required
-                              multiple
-                              name="skills"
-                              className={`${field} mt-1 min-h-32`}
-                            >
-                              {catalog?.skills
-                                .filter((s) => s.skillArea === "WRITING")
-                                .map((s) => (
-                                  <option key={s.id} value={s.id}>
-                                    {s.name}
-                                  </option>
-                                ))}
-                            </select>
-                          </label>
-                          <div className="grid grid-cols-3 gap-3">
+                          <SkillCheckboxes
+                            name="skills"
+                            skills={(catalog?.skills ?? []).filter(
+                              (s) => s.skillArea === "WRITING",
+                            )}
+                          />
+                          <div className="grid grid-cols-2 gap-3">
                             <label className="text-sm font-medium text-slate-800">
                               Difficulty
                               <input
@@ -864,18 +880,6 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                                 max={5}
                                 name="difficulty"
                                 defaultValue={2}
-                                className={`${field} mt-1`}
-                              />
-                            </label>
-                            <label className="text-sm font-medium text-slate-800">
-                              Minutes
-                              <input
-                                required
-                                type="number"
-                                min={1}
-                                max={240}
-                                name="minutes"
-                                defaultValue={40}
                                 className={`${field} mt-1`}
                               />
                             </label>
@@ -893,11 +897,12 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                           </div>
                         </ActionForm>
                       </div>
+                      )}
 
-                      {curriculumSubTab === "content" && (
+                      {subTab === "content" && (
                         <ContentEditor course={course} busy={busy} run={run} />
                       )}
-                      {curriculumSubTab === "prerequisites" && (
+                      {subTab === "prerequisites" && (
                         <PrerequisitesEditor
                           key={(course.prerequisites ?? [])
                             .map((row) => row.prerequisiteCourseId)
@@ -907,7 +912,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                           run={run}
                         />
                       )}
-                      {curriculumSubTab === "quiz" && (
+                      {subTab === "quiz" && (
                         <QuizBuilder
                           course={course}
                           busy={busy}
@@ -998,7 +1003,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
               </div>
             </div>
 
-            <div className={activeTab === "assignments" ? "space-y-4" : "hidden"}>
+            <div className={currentTab === "assignments" ? "space-y-4" : "hidden"}>
               <div className="flex flex-wrap items-center gap-2 xl:hidden">
                 <a
                   href={`#course-assignments-list-${course.id}`}
@@ -1079,8 +1084,11 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                             opensAt: iso(data.get("opensAt")),
                             dueAt: iso(data.get("dueAt")),
                             allowLate: data.get("allowLate") === "on",
-                            ...(data.get("seconds")
-                              ? { timeLimitSeconds: Number(data.get("seconds")) }
+                            ...(data.get("timeLimitMinutes")
+                              ? {
+                                  timeLimitSeconds:
+                                    Number(data.get("timeLimitMinutes")) * 60,
+                                }
                               : {}),
                             releasePolicyJson: {
                               releaseMode,
@@ -1126,6 +1134,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                           ))}
                         </select>
                       </label>
+                      {writing && (
                       <label className="block text-sm font-medium text-slate-800">
                         Rubric (Writing only; leave empty for quizzes)
                         <select
@@ -1142,6 +1151,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                             ))}
                         </select>
                       </label>
+                      )}
                       <label className="block text-sm font-medium text-slate-800">
                         Assessment mode
                         <select name="mode" className={`${selectField} mt-1`}>
@@ -1194,11 +1204,12 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
                         </label>
                       </div>
                       <label className="block text-sm font-medium text-slate-800">
-                        Time limit in seconds (blank for none)
+                        Time limit in minutes (blank for none)
                         <input
-                          name="seconds"
+                          name="timeLimitMinutes"
                           type="number"
-                          min={60}
+                          min={1}
+                          max={1440}
                           className={`${field} mt-1`}
                         />
                       </label>
@@ -1247,7 +1258,7 @@ function Content({ mode }: { mode: "admin" | "instructor" }) {
         );
       })}
 
-      <div className={activeTab === "rubrics" ? "space-y-6" : "hidden"}>
+      <div className={currentTab === "rubrics" ? "space-y-6" : "hidden"}>
           <div className="grid items-start gap-6 lg:grid-cols-2">
             {instructor && template && (
               <ActionForm
